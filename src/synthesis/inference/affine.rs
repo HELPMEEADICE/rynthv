@@ -1,6 +1,8 @@
 //! Dense affine reference: y = W x, followed by an optional bias addition.
 
 mod batch;
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+mod wasm;
 
 use std::sync::Arc;
 
@@ -50,13 +52,7 @@ impl Affine {
     pub fn execute_accumulate(&self, input: &[f32], output: &mut [f32]) -> Result<(), MatrixError> {
         check_length("affine input", self.input_channels(), input.len())?;
         check_length("affine output", self.output_channels(), output.len())?;
-        for (channel, target) in output.iter_mut().enumerate() {
-            let mut value = baseline_dot_from(self.matrix.row(channel), input, *target);
-            if let Some(bias) = &self.bias {
-                value += bias[channel];
-            }
-            *target = value;
-        }
+        self.execute_frame::<true>(input, output);
         Ok(())
     }
 
@@ -93,10 +89,23 @@ impl Affine {
     pub(super) fn shared_bias(&self) -> Option<&Arc<[f32]>> {
         self.bias.as_ref()
     }
-}
 
-fn baseline_dot(weights: &[f32], input: &[f32]) -> f32 {
-    baseline_dot_from(weights, input, 0.0)
+    #[inline]
+    fn execute_frame<const ACCUMULATE: bool>(&self, input: &[f32], output: &mut [f32]) {
+        #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+        let first_scalar = wasm::execute::<ACCUMULATE>(&self.matrix, self.bias(), input, output);
+        #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+        let first_scalar = 0;
+
+        for (channel, target) in output.iter_mut().enumerate().skip(first_scalar) {
+            let initial = if ACCUMULATE { *target } else { 0.0 };
+            let mut value = baseline_dot_from(self.matrix.row(channel), input, initial);
+            if let Some(bias) = &self.bias {
+                value += bias[channel];
+            }
+            *target = value;
+        }
+    }
 }
 
 fn baseline_dot_from(weights: &[f32], input: &[f32], mut sum: f32) -> f32 {

@@ -36,7 +36,7 @@ function receive(slot, entry, { done, error, packet }) {
     if (slots.get(slot) !== entry || !entry.busy) return;
     if (done) entry.busy = false;
     if (stopping) {
-        if (!done) entry.worker.postMessage({ ack: true });
+        acknowledgePcm(entry, done, packet);
         if ([...slots.values()].every(item => !item.busy)) {
             const resolve = stopping;
             stopping = undefined;
@@ -46,6 +46,10 @@ function receive(slot, entry, { done, error, packet }) {
         inbox.push([slot, done, error, packet]);
         wakeCpuPool();
     }
+}
+
+function acknowledgePcm(entry, done, packet) {
+    if (!done && packet[1]) entry?.worker.postMessage({ ack: true });
 }
 
 function fail(slot, entry, error) {
@@ -83,7 +87,10 @@ export function start_cpu_job(slot, job) {
 
 export function poll_cpu_packet() {
     const message = inbox.shift();
-    if (message && !message[1]) slots.get(message[0])?.worker.postMessage({ ack: true });
+    if (message) {
+        const [slot, done, , packet] = message;
+        acknowledgePcm(slots.get(slot), done, packet);
+    }
     return message;
 }
 
@@ -99,8 +106,8 @@ export function cancel_cpu_job(slot) {
 
 export function stop_cpu_jobs() {
     for (const slot of slots.keys()) cancel_cpu_job(slot);
-    for (const [slot, done] of inbox.splice(0)) {
-        if (!done) slots.get(slot)?.worker.postMessage({ ack: true });
+    for (const [slot, done, , packet] of inbox.splice(0)) {
+        acknowledgePcm(slots.get(slot), done, packet);
     }
     if ([...slots.values()].every(entry => !entry.busy)) return Promise.resolve();
     return new Promise(resolve => {

@@ -31,7 +31,7 @@ extern "C" {
 
 #[wasm_bindgen(raw_module = "./cpu-worker-bridge.js")]
 extern "C" {
-    fn cpu_progress(message: &str, pcm: Option<Float32Array>) -> Promise;
+    fn cpu_progress(message: &str, pcm: Option<Float32Array>) -> Option<Promise>;
 }
 
 pub(crate) fn wait_packets() -> Result<(), String> {
@@ -47,7 +47,7 @@ pub(crate) fn progress(
     samples: Option<&[f32]>,
 ) -> Result<(), String> {
     let message = serde_json::to_string(event).map_err(|error| error.to_string())?;
-    wait(cpu_progress(&message, samples.map(Float32Array::from)))
+    cpu_progress(&message, samples.map(Float32Array::from)).map_or(Ok(()), wait)
 }
 
 fn wait(promise: Promise) -> Result<(), String> {

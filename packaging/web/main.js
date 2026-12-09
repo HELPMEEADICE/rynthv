@@ -1,4 +1,5 @@
 import { set_wasm_module } from "./browser.js";
+import { fetch_font } from "./documents.js";
 import { strings } from "./strings.js";
 
 const status = document.querySelector("#status");
@@ -15,6 +16,9 @@ async function start() {
     if (!navigator.storage?.getDirectory || !globalThis.indexedDB) {
         throw new Error(strings.storage);
     }
+    const font = fetch_font();
+    // Retain the result for Rust to handle after WASM initializes.
+    void font.catch(() => {});
     const [module, { default: init, BrowserEditor }] = await Promise.all([
         WebAssembly.compileStreaming(fetch(new URL("./rynthv_bg.wasm", import.meta.url))),
         import("./rynthv.js"),
@@ -22,7 +26,7 @@ async function start() {
     await init({ module_or_path: module });
     set_wasm_module(module);
     const editor = new BrowserEditor();
-    await editor.start(canvas);
+    await editor.start(canvas, font);
     status.remove();
     window.addEventListener("pagehide", event => {
         if (!event.persisted) editor.destroy();

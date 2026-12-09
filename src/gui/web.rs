@@ -17,10 +17,14 @@ impl BrowserEditor {
         Self(eframe::WebRunner::new())
     }
 
-    pub async fn start(&self, canvas: web_sys::HtmlCanvasElement) -> Result<(), JsValue> {
+    pub async fn start(
+        &self,
+        canvas: web_sys::HtmlCanvasElement,
+        font: js_sys::Promise,
+    ) -> Result<(), JsValue> {
         documents::install_drop(&canvas);
         audio::install_audio(&canvas);
-        let start = Startup::load().await;
+        let start = Startup::load(font).await;
         #[cfg(feature = "webgpu-renderer")]
         let wgpu_setup = setup_webgpu().await?;
         #[cfg(not(feature = "webgpu-renderer"))]

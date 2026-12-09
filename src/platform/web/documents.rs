@@ -19,7 +19,6 @@ extern "C" {
     pub fn write_record(key: &str, value: &str) -> Promise;
     pub fn save_project(id: &str, name: &str, snapshot: &str) -> Promise;
     pub fn project_index() -> Promise;
-    fn fetch_font() -> Promise;
 }
 
 pub async fn json<T: DeserializeOwned>(promise: Promise) -> Result<T, String> {
@@ -46,7 +45,7 @@ pub async fn record(key: &str) -> Result<Option<String>, String> {
         .map_err(js_error)
 }
 
-pub async fn font() -> Result<Vec<u8>, String> {
-    let value = JsFuture::from(fetch_font()).await.map_err(js_error)?;
+pub async fn font(promise: Promise) -> Result<Vec<u8>, String> {
+    let value = JsFuture::from(promise).await.map_err(js_error)?;
     Ok(Uint8Array::new(&value).to_vec())
 }

@@ -1,6 +1,6 @@
 //! Parallelize independent frames, retaining the reduction order of every dot.
 
-use super::{Affine, MatrixError, baseline_dot};
+use super::{Affine, MatrixError};
 use crate::synthesis::execution::{self, Cancellation};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::synthesis::inference::parallel;
@@ -88,14 +88,7 @@ impl Affine {
             if cancellation.is_some_and(Cancellation::is_cancelled) {
                 return Err(MatrixError::Cancelled);
             }
-            for (channel, target) in output.iter_mut().enumerate() {
-                let mut value = baseline_dot(self.matrix.row(channel), input);
-                // Bias remains after the dot product, matching the scalar path.
-                if let Some(bias) = &self.bias {
-                    value += bias[channel];
-                }
-                *target = value;
-            }
+            self.execute_frame::<false>(input, output);
         }
         Ok(())
     }

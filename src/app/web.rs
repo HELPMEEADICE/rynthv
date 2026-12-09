@@ -32,12 +32,12 @@ pub(crate) struct Startup {
 }
 
 impl Startup {
-    pub(crate) async fn load() -> Self {
+    pub(crate) async fn load(font: js_sys::Promise) -> Self {
         Self {
             view: read("workspace").await,
             preferences: read("preferences").await,
             recovery: read("recovery").await,
-            font: documents::font().await,
+            font: documents::font(font).await,
         }
     }
 }
