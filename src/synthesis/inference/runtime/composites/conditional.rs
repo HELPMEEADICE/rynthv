@@ -1,3 +1,4 @@
+#[path = "conditional/history.rs"]
 mod history;
 
 use super::{ModelRuntime, queue::SumQueue};

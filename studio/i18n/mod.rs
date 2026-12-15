@@ -149,3 +149,10 @@ macro_rules! lformat {
         $crate::i18n::format($template,format!($template $($arguments)*))
     };
 }
+
+#[macro_export]
+macro_rules! tr {
+    ($text:expr $(,)?) => {
+        $crate::i18n::t($text)
+    };
+}

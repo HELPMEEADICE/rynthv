@@ -225,8 +225,7 @@ impl<'network, 'tree> Program<'network, 'tree> {
         self.timbre_rows = timbre_range.end;
         #[cfg(feature = "acoustic-diagnostic")]
         super::super::probe::capture("0x1d4184", &data, &condition)?;
-        let hidden = runtime.execute_conditioned(children[4], &data, &condition, final_batch)?;
-        let latent = runtime.execute(children[5], &hidden, final_batch)?;
+        let latent = runtime.execute_conditioned_projected(children[4],children[5],&data,&condition,final_batch)?;
         let decoded = runtime.execute(decoder, &latent, final_batch)?;
         let decoded = self
             .decoder_hold
@@ -236,13 +235,12 @@ impl<'network, 'tree> Program<'network, 'tree> {
         let (refined, decoded) = align(&mut self.refined_spectral, &mut self.decoded, final_batch)?;
         #[cfg(feature = "acoustic-diagnostic")]
         super::super::probe::capture("0x1f66b2", &refined, &decoded)?;
-        let spectral = runtime.execute_conditioned(
-            layout.spectral_network,
+        let spectral = runtime.execute_conditioned_projected(
+            layout.spectral_network, layout.spectral_head,
             &refined,
             &decoded,
             final_batch,
         )?;
-        let spectral = runtime.execute(layout.spectral_head, &spectral, final_batch)?;
         self.spectral_auxiliary.push(&spectral)?;
         self.spectral_output.push(&spectral)?;
         let (refined, spectral) = align(
@@ -252,13 +250,12 @@ impl<'network, 'tree> Program<'network, 'tree> {
         )?;
         #[cfg(feature = "acoustic-diagnostic")]
         super::super::probe::capture("0x1f6b29", &refined, &spectral)?;
-        let auxiliary = runtime.execute_conditioned(
-            layout.auxiliary_network,
+        let auxiliary = runtime.execute_conditioned_projected(
+            layout.auxiliary_network, layout.auxiliary_head,
             &refined,
             &spectral,
             final_batch,
         )?;
-        let auxiliary = runtime.execute(layout.auxiliary_head, &auxiliary, final_batch)?;
         self.auxiliary_output.push(&auxiliary)?;
         if final_batch
             && (self.spectral_output.len() != self.auxiliary_output.len()

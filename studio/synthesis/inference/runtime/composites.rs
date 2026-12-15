@@ -1,8 +1,11 @@
 //! Persistent programs for composite operators with independently ready branches.
 
+#[path = "../../../../src/synthesis/inference/runtime/composites/conditional.rs"]
 mod conditional;
 mod gated;
+#[path = "../../../../src/synthesis/inference/runtime/composites/queue.rs"]
 mod queue;
+#[path = "../../../../src/synthesis/inference/runtime/composites/sampler.rs"]
 mod sampler;
 
 use super::ModelRuntime;

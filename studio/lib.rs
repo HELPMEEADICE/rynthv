@@ -1,11 +1,5 @@
 extern crate self as rynthv;
 pub use crate::lformat as trf;
-#[macro_export]
-macro_rules! tr {
-    ($text:expr $(,)?) => {
-        $crate::i18n::t($text)
-    };
-}
 mod agent_bridge;
 mod app;
 pub mod audio_analysis;

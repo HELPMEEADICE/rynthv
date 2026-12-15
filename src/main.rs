@@ -56,5 +56,5 @@ fn launch_gui(path: Option<std::path::PathBuf>) -> Result<(), String> {
             return Ok(());
         }
     }
-    rynthv::gui::run_desktop(path).map_err(|error| error.to_string())
+    rynthv_studio::run_desktop(path).map_err(|error| error.to_string())
 }

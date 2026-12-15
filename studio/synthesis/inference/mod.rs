@@ -7,6 +7,7 @@ pub(crate) fn compute_pool() -> Result<&'static rayon::ThreadPool, String> {
 #[path = "../../../src/synthesis/inference/activation.rs"]
 pub mod activation;
 pub mod affine;
+#[path = "../../../src/synthesis/inference/compute.rs"]
 pub mod compute;
 pub mod convolution;
 pub mod extent;
@@ -14,7 +15,7 @@ pub mod extent;
 pub(crate) mod frame_queue;
 #[path = "../../../src/synthesis/inference/gpu/mod.rs"]
 mod gpu;
-pub(crate) use gpu::VocoderBranches;
+pub(crate) use gpu::{VocoderBranches,VocoderBand,VocoderBandState};
 pub mod matrix;
 pub mod noise;
 pub mod ops;

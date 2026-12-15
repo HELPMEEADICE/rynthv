@@ -18,11 +18,12 @@ pub mod postfilter;
 mod render;
 pub mod sampling;
 pub mod source;
+#[path = "../../../../src/synthesis/stages/vocoder/spectral_heads.rs"]
 pub mod spectral_heads;
 mod stage;
 mod stream;
 mod stream_parameters;
-mod stream_queue;
+use crate::synthesis::inference::frame_queue as stream_queue;
 mod stream_signals;
 mod sv2_packets;
 pub use render::VocoderOutput;

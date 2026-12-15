@@ -3,8 +3,7 @@ const __handles = [SV];
 const __handleIds = new Map([[SV, 0]]);
 function __pack(value) {
   if (value == null) return null;
-  if (__bridgeKind(value) || value === __mainEditor || value === __arrangement ||
-      value instanceof CoordinateSystem || value instanceof EditorView || value instanceof Selection) {
+  if (__bridgeKind(value)) {
     if (!__handleIds.has(value)) __handleIds.set(value, __handles.push(value) - 1);
     const members = __bridgeMembers(value);
     const fields = {};
