@@ -72,7 +72,6 @@ impl Registry {
 
 impl Drop for Registry {
     fn drop(&mut self) {
-
         for counter in self.counters.values() {
             counter.lock().active = false;
         }
@@ -129,7 +128,6 @@ struct Task<'a> {
 
 impl Drop for Task<'_> {
     fn drop(&mut self) {
-
         let elapsed = self.started.elapsed();
         let mut state = self.counter.lock();
         state.running -= 1;

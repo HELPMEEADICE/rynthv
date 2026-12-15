@@ -2,7 +2,6 @@ use super::ModelRuntime;
 use crate::synthesis::voice::{PreparedModule, Result};
 
 impl ModelRuntime<'_> {
-
     pub fn input_channels(&self, index: usize) -> Result<Option<usize>> {
         let node = self.tree.node(index)?;
         Ok(match &node.module {

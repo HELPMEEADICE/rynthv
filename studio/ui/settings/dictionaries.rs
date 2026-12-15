@@ -80,8 +80,12 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
         ui.push_id(&model.id, |ui| {
             ui.collapsing(model.label(), |ui| {
                 crate::ui::voice_library::path_label(ui, Some(&model.path));
-                let languages: Vec<_> = model.required_languages().map(|l|t(l.label())).collect();
-                ui.weak(format!("{} · {}",t("Required voice languages"),languages.join(" · ")));
+                let languages: Vec<_> = model.required_languages().map(|l| t(l.label())).collect();
+                ui.weak(format!(
+                    "{} · {}",
+                    t("Required voice languages"),
+                    languages.join(" · ")
+                ));
             });
         });
     }

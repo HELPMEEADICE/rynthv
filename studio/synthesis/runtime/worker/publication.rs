@@ -13,20 +13,51 @@ use crate::synthesis::{
 };
 use std::sync::Arc;
 
-pub(super) fn phonemes(events: &Events, revision: u64, owners: &[OwnerId], input: &Arc<OwnerInput>, phones: &PhonemeTrack) {
-    let snapshot = PhonemeSnapshot { input: Arc::clone(input), phones: phones.clone() };
+pub(super) fn phonemes(
+    events: &Events,
+    revision: u64,
+    owners: &[OwnerId],
+    input: &Arc<OwnerInput>,
+    phones: &PhonemeTrack,
+) {
+    let snapshot = PhonemeSnapshot {
+        input: Arc::clone(input),
+        phones: phones.clone(),
+    };
     for &owner in owners {
-        let _ = events.send(Event::Phonemes { revision, owner, snapshot: snapshot.clone() });
+        let _ = events.send(Event::Phonemes {
+            revision,
+            owner,
+            snapshot: snapshot.clone(),
+        });
     }
 }
 
-pub(super) fn morph_input(plan: &crate::synthesis::plan::RenderPlan, events: &Events, revision: u64,
-    mirrors: &[OwnerId], pcm: Option<Arc<crate::synthesis::audio::RenderedAudio>>, start: Option<i64>)
-{
-    let owners = mirrors.iter().copied().filter(|id| plan.output_controls.get(id)
-        .is_some_and(|out| (out.rocoflex || mixer::has_effects(&out.mixer)) && !out.reference_muted)).collect::<Vec<_>>();
+pub(super) fn morph_input(
+    plan: &crate::synthesis::plan::RenderPlan,
+    events: &Events,
+    revision: u64,
+    mirrors: &[OwnerId],
+    pcm: Option<Arc<crate::synthesis::audio::RenderedAudio>>,
+    start: Option<i64>,
+) {
+    let owners = mirrors
+        .iter()
+        .copied()
+        .filter(|id| {
+            plan.output_controls.get(id).is_some_and(|out| {
+                (out.rocoflex || mixer::has_effects(&out.mixer)) && !out.reference_muted
+            })
+        })
+        .collect::<Vec<_>>();
     if !owners.is_empty() {
-        let _ = events.send(Event::MorphInput { revision, owners, pcm, start, complete:false });
+        let _ = events.send(Event::MorphInput {
+            revision,
+            owners,
+            pcm,
+            start,
+            complete: false,
+        });
     }
 }
 
@@ -51,8 +82,14 @@ impl<'network, 'tree> WorkState<'network, 'tree> {
                     for &mirror in &mirrors {
                         live.prepared(mirror, session.prepared.model_samples())?;
                     }
-                    morph_input(&self.plan, events, self.revision, &mirrors, None,
-                        Some(session.prepared.model_samples().start));
+                    morph_input(
+                        &self.plan,
+                        events,
+                        self.revision,
+                        &mirrors,
+                        None,
+                        Some(session.prepared.model_samples().start),
+                    );
                     for audio in session
                         .prepared
                         .ready_audio()
@@ -60,7 +97,14 @@ impl<'network, 'tree> WorkState<'network, 'tree> {
                     {
                         let audio = Arc::new(audio);
                         live.publish_for(&mirrors, Arc::clone(&audio))?;
-                        morph_input(&self.plan, events, self.revision, &mirrors, Some(audio), None);
+                        morph_input(
+                            &self.plan,
+                            events,
+                            self.revision,
+                            &mirrors,
+                            Some(audio),
+                            None,
+                        );
                     }
                 }
                 Ok::<_, String>(live)
@@ -107,11 +151,18 @@ impl<'network, 'tree> WorkState<'network, 'tree> {
             let mut owners = snapshot.unwrap_or_else(|| self.cache.snapshot());
             for owner in &owners {
                 if mixer::has_effects(&owner.controls.mixer) {
-                    let _=events.send(Event::MorphInput {revision:self.revision,owners:vec![owner.owner],
-                        pcm:Some(Arc::clone(&owner.audio)),start:None,complete:true});
+                    let _ = events.send(Event::MorphInput {
+                        revision: self.revision,
+                        owners: vec![owner.owner],
+                        pcm: Some(Arc::clone(&owner.audio)),
+                        start: None,
+                        complete: true,
+                    });
                 }
             }
-            if !complete { owners.retain(|owner| owner.controls.rocoflex); }
+            if !complete {
+                owners.retain(|owner| owner.controls.rocoflex);
+            }
             let audio = if complete {
                 match mixer::mix(&owners, &self.solo_tracks) {
                     Ok(audio) => audio,
@@ -139,8 +190,21 @@ impl<'network, 'tree> WorkState<'network, 'tree> {
     pub fn publish_prepared(&mut self, owner: OwnerId, events: &Events) -> Result<(), String> {
         if let Some(session) = self.sessions.get_mut(&owner) {
             let mirrors = equivalent_owners(&self.plan, owner);
-            morph_input(&self.plan, events, self.revision, &mirrors, None, Some(session.prepared.model_samples().start));
-            phonemes(events, self.revision, &mirrors, &session.job.request.input, &session.visuals.phonemes);
+            morph_input(
+                &self.plan,
+                events,
+                self.revision,
+                &mirrors,
+                None,
+                Some(session.prepared.model_samples().start),
+            );
+            phonemes(
+                events,
+                self.revision,
+                &mirrors,
+                &session.job.request.input,
+                &session.visuals.phonemes,
+            );
             if !self.rebuild_source
                 && let Some(live) = &mut self.live
             {
@@ -160,7 +224,14 @@ impl<'network, 'tree> WorkState<'network, 'tree> {
                 {
                     live.publish_for(&mirrors, Arc::clone(&audio))?;
                 }
-                morph_input(&self.plan, events, self.revision, &mirrors, Some(audio), None);
+                morph_input(
+                    &self.plan,
+                    events,
+                    self.revision,
+                    &mirrors,
+                    Some(audio),
+                    None,
+                );
             }
             visuals::publish(
                 events,
@@ -179,7 +250,6 @@ impl<'network, 'tree> WorkState<'network, 'tree> {
         chunks: Vec<crate::synthesis::audio::RenderedAudio>,
         events: &Events,
     ) -> Result<(), String> {
-
         let owner = session.job.request.owner;
         let mirrors = equivalent_owners(&self.plan, owner);
         let mut patches = Vec::new();
@@ -193,7 +263,14 @@ impl<'network, 'tree> WorkState<'network, 'tree> {
             {
                 live.publish_for(&mirrors, Arc::clone(&audio))?;
             }
-            morph_input(&self.plan, events, self.revision, &mirrors, Some(audio), None);
+            morph_input(
+                &self.plan,
+                events,
+                self.revision,
+                &mirrors,
+                Some(audio),
+                None,
+            );
         }
         visuals::publish(events, &self.plan, self.revision, owner, patches);
         Ok(())

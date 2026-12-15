@@ -21,7 +21,6 @@ pub struct F0Sampler {
 }
 
 pub struct SamplerOutput {
-
     pub normalized_pitch: Vec<f32>,
 
     pub predicted_controls: SamplerStatistics,
@@ -29,7 +28,9 @@ pub struct SamplerOutput {
 
 impl F0Sampler {
     #[cfg(feature = "acoustic-diagnostic")]
-    pub(super) fn child_slot(&self,index:usize)->Option<usize> {self.children.iter().position(|child|*child==index)}
+    pub(super) fn child_slot(&self, index: usize) -> Option<usize> {
+        self.children.iter().position(|child| *child == index)
+    }
 
     pub fn prepare(tree: &PreparedTree, index: usize) -> Result<Self> {
         #[cfg(feature = "synth-profile")]
@@ -40,10 +41,11 @@ impl F0Sampler {
             return Err(VoiceError::new("Invalid F0 sampler type or configuration"));
         }
 
-        let children: [usize; 13] =
-            node.children.as_slice().try_into().map_err(|_| {
-                VoiceError::new("Unsupported F0 sampler layout")
-            })?;
+        let children: [usize; 13] = node
+            .children
+            .as_slice()
+            .try_into()
+            .map_err(|_| VoiceError::new("Unsupported F0 sampler layout"))?;
         for &child in &children[9..11] {
             if tree.node(child)?.type_id != CONDITIONAL_TYPE_ID {
                 return Err(VoiceError::new("Unexpected F0 conditional-network type"));

@@ -26,7 +26,9 @@ pub(super) fn file_field(ui: &mut Ui, path: &mut Option<PathBuf>) -> bool {
 
 pub(in crate::ui) fn model_field(ui: &mut Ui, label: &str, path: &mut Option<PathBuf>) -> bool {
     let mut value = path.clone().unwrap_or_default();
-    if !path_field(ui, label, &mut value, |dialog| dialog.add_filter("DNNI", &["dnni"]).pick_file()) {
+    if !path_field(ui, label, &mut value, |dialog| {
+        dialog.add_filter("DNNI", &["dnni"]).pick_file()
+    }) {
         return false;
     }
     *path = (!value.as_os_str().is_empty()).then_some(value);
@@ -58,8 +60,15 @@ pub(super) fn path_field(
         if path.as_os_str().is_empty() {
             ui.label(t("尚未指定"));
         } else {
-            ui.add(egui::Label::new(path.file_name().unwrap_or(path.as_os_str()).to_string_lossy()).truncate())
-                .on_hover_text(path.display().to_string());
+            ui.add(
+                egui::Label::new(
+                    path.file_name()
+                        .unwrap_or(path.as_os_str())
+                        .to_string_lossy(),
+                )
+                .truncate(),
+            )
+            .on_hover_text(path.display().to_string());
         }
     });
     changed

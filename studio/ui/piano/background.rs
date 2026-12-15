@@ -31,10 +31,6 @@ pub fn draw(app: &App, ui: &Ui, canvas: Rect) {
             BLACK_ROW()
         };
         painter.rect_filled(r, 0, fill);
-        painter.hline(
-            r.x_range(),
-            y,
-            Stroke::new(0.5, palette::tokens().row_line),
-        );
+        painter.hline(r.x_range(), y, Stroke::new(0.5, palette::tokens().row_line));
     }
 }

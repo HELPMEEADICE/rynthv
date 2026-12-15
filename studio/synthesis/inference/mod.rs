@@ -1,30 +1,32 @@
 //! Numerical operators and stateful execution for prepared synthesis models.
 
 pub(crate) mod legacy_activation;
-pub(crate) fn compute_pool()->Result<&'static rayon::ThreadPool,String> {parallel::pool()}
-#[path="../../../src/synthesis/inference/activation.rs"]
+pub(crate) fn compute_pool() -> Result<&'static rayon::ThreadPool, String> {
+    parallel::pool()
+}
+#[path = "../../../src/synthesis/inference/activation.rs"]
 pub mod activation;
 pub mod affine;
 pub mod compute;
 pub mod convolution;
 pub mod extent;
-#[path="../../../src/synthesis/inference/frame_queue.rs"]
+#[path = "../../../src/synthesis/inference/frame_queue.rs"]
 pub(crate) mod frame_queue;
-#[path="../../../src/synthesis/inference/gpu/mod.rs"]
+#[path = "../../../src/synthesis/inference/gpu/mod.rs"]
 mod gpu;
 pub(crate) use gpu::VocoderBranches;
 pub mod matrix;
 pub mod noise;
 pub mod ops;
 #[cfg(not(target_arch = "wasm32"))]
-#[path="../../../src/synthesis/inference/parallel.rs"]
+#[path = "../../../src/synthesis/inference/parallel.rs"]
 mod parallel;
-#[path="../../../src/synthesis/inference/pooling.rs"]
+#[path = "../../../src/synthesis/inference/pooling.rs"]
 pub mod pooling;
 pub mod recurrent;
 pub mod runtime;
 pub use runtime::ModelRuntime;
-#[path="../../../src/synthesis/inference/sequence.rs"]
+#[path = "../../../src/synthesis/inference/sequence.rs"]
 mod sequence;
 pub use sequence::Sequence;
 

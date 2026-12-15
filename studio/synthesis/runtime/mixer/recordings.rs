@@ -22,7 +22,7 @@ pub(crate) fn recordings(
         let Some(clip) = track.audio_clip() else {
             continue;
         };
-        let (window_begin,window_end) = track.audio_window().unwrap();
+        let (window_begin, window_end) = track.audio_window().unwrap();
         let origin = (clip.onset_seconds * 48_000.0).round() as i64;
         let start = (window_begin * 48_000.0).round() as i64;
         let end = (window_end * 48_000.0).ceil() as usize;
@@ -34,9 +34,13 @@ pub(crate) fn recordings(
         if let Some(asset) = library.asset(&clip.path) {
             let source_start = start.saturating_sub(origin).max(0) as usize;
             let available = asset.audio.frames().saturating_sub(source_start);
-            let frames = ((window_end * 48_000.0).round() as i64).saturating_sub(start).max(0) as usize;
+            let frames = ((window_end * 48_000.0).round() as i64)
+                .saturating_sub(start)
+                .max(0) as usize;
             let frames = frames.min(available);
-            if frames == 0 { continue; }
+            if frames == 0 {
+                continue;
+            }
             let (left, right) = controls.gains(asset.audio.layout());
             let gains = [left as f32, right as f32];
             if gains.iter().any(|gain| !gain.is_finite()) {
@@ -52,7 +56,9 @@ pub(crate) fn recordings(
             });
         } else {
             let begin = start.max(0) as usize;
-            if begin < end { mix.pending.push(begin..end); }
+            if begin < end {
+                mix.pending.push(begin..end);
+            }
         }
     }
     Ok(mix)

@@ -87,7 +87,9 @@ impl LanguagePack {
         if !dict.is_file() {
             match kind {
                 Some(Language::English) => dict = directory.join("cmudict-07b.txt"),
-                Some(Language::Portuguese) => dict = directory.join("portuguese-brazil-xsampa-dict.txt"),
+                Some(Language::Portuguese) => {
+                    dict = directory.join("portuguese-brazil-xsampa-dict.txt")
+                }
                 _ => {}
             }
         }

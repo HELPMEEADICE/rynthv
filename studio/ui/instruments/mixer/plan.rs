@@ -57,7 +57,8 @@ pub(super) fn show(
                 }
             });
         if let Err(error) = rooms {
-            ui.colored_label(ui.visuals().error_fg_color, "!").on_hover_text(error);
+            ui.colored_label(ui.visuals().error_fg_color, "!")
+                .on_hover_text(error);
         }
     });
     let fit = scale / 0.75;

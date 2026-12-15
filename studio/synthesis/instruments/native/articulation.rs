@@ -1,5 +1,5 @@
-use super::{Result, score::Note};
 use super::super::articulation::{self, Vocabularies};
+use super::{Result, score::Note};
 
 pub(super) fn encode(vocabulary: &Vocabularies, notes: &mut [Note]) -> Result<()> {
     let supported = vocabulary.supported();
@@ -10,8 +10,12 @@ pub(super) fn encode(vocabulary: &Vocabularies, notes: &mut [Note]) -> Result<()
             }
         }
         note.encoded_articulations = articulation::features(
-            &note.articulations, &vocabulary.auxiliary, Vocabularies::AUXILIARY_CHANNELS,
-        )?.try_into().map_err(|_| "Invalid auxiliary articulation width")?;
+            &note.articulations,
+            &vocabulary.auxiliary,
+            Vocabularies::AUXILIARY_CHANNELS,
+        )?
+        .try_into()
+        .map_err(|_| "Invalid auxiliary articulation width")?;
     }
     Ok(())
 }

@@ -52,7 +52,7 @@ pub(super) fn execute(
             .phones
             .iter()
             .map(|phone| {
-                tree.resolve_phone_alphabet(&phone.language, &phone.token,phone.xsampa)
+                tree.resolve_phone_alphabet(&phone.language, &phone.token, phone.xsampa)
                     .map(|phone| phone.source_class)
             })
             .collect::<Result<Vec<_>>>()?;
@@ -94,7 +94,6 @@ pub(super) fn execute(
 }
 
 fn borrow_onset(seconds: f64, phones: &[f64], classes: &[Option<&str>], carry: &mut f64) -> f64 {
-
     let mut target = seconds;
     if *carry > 0.0 {
         if seconds <= *carry * 4.0 {
@@ -142,7 +141,6 @@ fn redistribute(phones: &mut [f64], classes: &[Option<&str>], target: f64) -> Re
     }
     let pairs = phones.len() & !1;
     for (index, seconds) in phones.iter_mut().enumerate() {
-
         *seconds = if index < pairs {
             *seconds * (target / sum)
         } else {

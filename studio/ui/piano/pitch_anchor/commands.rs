@@ -26,7 +26,7 @@ fn selected(app: &App) -> Vec<PitchControl> {
         .collect()
 }
 
-pub fn anchor_copy(app: &mut App,ctx:&eframe::egui::Context)->bool {
+pub fn anchor_copy(app: &mut App, ctx: &eframe::egui::Context) -> bool {
     if !ready(app) {
         return false;
     }
@@ -34,18 +34,39 @@ pub fn anchor_copy(app: &mut App,ctx:&eframe::egui::Context)->bool {
     if controls.is_empty() {
         return false;
     }
-    let offset=app.editor.active_ref().unwrap().blick_offset;
-    let mut controls=controls;
-    for c in &mut controls {match c {PitchControl::Point(p)=>p.pos=p.pos.saturating_add(offset),PitchControl::Curve(p)=>p.pos=p.pos.saturating_add(offset),_=>{}}}
-    let data=rynthv::clipboard::Content{pitch_controls:controls,position_set:true,..Default::default()};
-    match rynthv::clipboard::write(&data){Ok(text)=>{ctx.copy_text(text);true},Err(error)=>{app.error=Some(error);false}}
+    let offset = app.editor.active_ref().unwrap().blick_offset;
+    let mut controls = controls;
+    for c in &mut controls {
+        match c {
+            PitchControl::Point(p) => p.pos = p.pos.saturating_add(offset),
+            PitchControl::Curve(p) => p.pos = p.pos.saturating_add(offset),
+            _ => {}
+        }
+    }
+    let data = rynthv::clipboard::Content {
+        pitch_controls: controls,
+        position_set: true,
+        ..Default::default()
+    };
+    match rynthv::clipboard::write(&data) {
+        Ok(text) => {
+            ctx.copy_text(text);
+            true
+        }
+        Err(error) => {
+            app.error = Some(error);
+            false
+        }
+    }
 }
 
-pub fn anchor_cut(app: &mut App,ctx:&eframe::egui::Context) {
+pub fn anchor_cut(app: &mut App, ctx: &eframe::egui::Context) {
     if !ready(app) || app.piano_anchor.ids.is_empty() {
         return;
     }
-    if !anchor_copy(app,ctx){return;}
+    if !anchor_copy(app, ctx) {
+        return;
+    }
     let ids = app.piano_anchor.ids.clone();
     app.editor.begin(crate::i18n::t("剪切音高控制点"));
     if let Some(group) = app.editor.group_mut() {
@@ -60,15 +81,32 @@ pub fn anchor_cut(app: &mut App,ctx:&eframe::egui::Context) {
     app.piano_anchor.ids.clear();
 }
 
-pub fn anchor_paste_text(app: &mut App,text:&str) {
+pub fn anchor_paste_text(app: &mut App, text: &str) {
     if !ready(app) {
         return;
     }
     let at = app.editor.transport.position;
-    let before:BTreeSet<_>=app.editor.group().into_iter().flat_map(|g|&g.pitch_controls).filter_map(id).map(str::to_owned).collect();
-    match app.paste_text(text,at){
-        Ok(_)=>app.piano_anchor.ids=app.editor.group().into_iter().flat_map(|g|&g.pitch_controls).filter_map(id).filter(|s|!before.contains(*s)).map(str::to_owned).collect(),
-        Err(error)=>app.error=Some(error),
+    let before: BTreeSet<_> = app
+        .editor
+        .group()
+        .into_iter()
+        .flat_map(|g| &g.pitch_controls)
+        .filter_map(id)
+        .map(str::to_owned)
+        .collect();
+    match app.paste_text(text, at) {
+        Ok(_) => {
+            app.piano_anchor.ids = app
+                .editor
+                .group()
+                .into_iter()
+                .flat_map(|g| &g.pitch_controls)
+                .filter_map(id)
+                .filter(|s| !before.contains(*s))
+                .map(str::to_owned)
+                .collect()
+        }
+        Err(error) => app.error = Some(error),
     }
 }
 
@@ -98,7 +136,13 @@ pub fn anchor_duplicate(app: &mut App) {
     }
     let pitch_offset = reference.pitch_offset;
     let at = left.saturating_add(reference.blick_offset);
-    insert(app, controls, pitch_offset, at, crate::i18n::t("复制音高控制点"));
+    insert(
+        app,
+        controls,
+        pitch_offset,
+        at,
+        crate::i18n::t("复制音高控制点"),
+    );
 }
 
 pub fn anchor_shift_octave(app: &mut App, up: bool) {

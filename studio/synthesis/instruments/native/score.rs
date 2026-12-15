@@ -24,7 +24,7 @@ pub struct Note {
     #[serde(default)]
     pub articulations: Vec<String>,
     #[serde(skip)]
-    pub encoded_articulations: [f32;16],
+    pub encoded_articulations: [f32; 16],
     #[serde(default = "one")]
     pub vibrato_depth: f32,
     #[serde(default)]
@@ -59,8 +59,12 @@ pub struct Note {
 fn four() -> u32 {
     4
 }
-fn half() -> f32 { 0.5 }
-fn one() -> f32 { 1.0 }
+fn half() -> f32 {
+    0.5
+}
+fn one() -> f32 {
+    1.0
+}
 
 impl Note {
     pub(super) fn vibrato_control(&self, frame: usize) -> f32 {
@@ -80,31 +84,49 @@ pub struct Record {
 }
 pub fn records(notes: &[Note]) -> Result<Vec<Record>> {
     for note in notes {
-        if !note.dynamics_curve.is_empty() && (note.dynamics_curve.len() != note.length
-            || note.dynamics_curve.iter().any(|value| !value.is_finite())) {
+        if !note.dynamics_curve.is_empty()
+            && (note.dynamics_curve.len() != note.length
+                || note.dynamics_curve.iter().any(|value| !value.is_finite()))
+        {
             return fail("Invalid instrument note dynamics curve");
         }
-        if !note.time_dispersion.is_finite() || !(0.0..=2.0).contains(&note.time_dispersion)
-            || !note.pitch_dispersion.is_finite() || !(0.0..=2.0).contains(&note.pitch_dispersion) {
+        if !note.time_dispersion.is_finite()
+            || !(0.0..=2.0).contains(&note.time_dispersion)
+            || !note.pitch_dispersion.is_finite()
+            || !(0.0..=2.0).contains(&note.pitch_dispersion)
+        {
             return fail("Invalid instrument ensemble spread");
         }
         super::super::direction::index(&note.direction)?;
         super::super::articulation::validate(&note.articulations)?;
-        if !note.vibrato_depth.is_finite() || !(0.0..=2.0).contains(&note.vibrato_depth)
-            || !note.vibrato_frequency.is_finite() || !(-1.0..=1.0).contains(&note.vibrato_frequency)
-            || note.vibrato_hz.is_some_and(|hz| !hz.is_finite() || !(4.0..=8.0).contains(&hz))
-            || note.vibrato_phase.is_some_and(|phase| !phase.is_finite()
-                || !(-std::f32::consts::PI..=std::f32::consts::PI).contains(&phase))
+        if !note.vibrato_depth.is_finite()
+            || !(0.0..=2.0).contains(&note.vibrato_depth)
+            || !note.vibrato_frequency.is_finite()
+            || !(-1.0..=1.0).contains(&note.vibrato_frequency)
+            || note
+                .vibrato_hz
+                .is_some_and(|hz| !hz.is_finite() || !(4.0..=8.0).contains(&hz))
+            || note.vibrato_phase.is_some_and(|phase| {
+                !phase.is_finite()
+                    || !(-std::f32::consts::PI..=std::f32::consts::PI).contains(&phase)
+            })
         {
             return fail("Invalid instrument vibrato depth or frequency");
         }
-        if !note.vibrato_envelope.is_empty() && (note.vibrato_envelope.len()!=note.length
-            || note.vibrato_envelope.iter().any(|value|!value.is_finite())) {
+        if !note.vibrato_envelope.is_empty()
+            && (note.vibrato_envelope.len() != note.length
+                || note.vibrato_envelope.iter().any(|value| !value.is_finite()))
+        {
             return fail("Invalid instrument vibrato envelope");
         }
     }
     if notes.is_empty()
-        || notes.iter().any(|n| n.length == 0 || !n.pitch.is_finite() || !n.dynamic.is_finite() || !(0.0..=1.0).contains(&n.dynamic))
+        || notes.iter().any(|n| {
+            n.length == 0
+                || !n.pitch.is_finite()
+                || !n.dynamic.is_finite()
+                || !(0.0..=1.0).contains(&n.dynamic)
+        })
         || notes
             .windows(2)
             .any(|p| p[0].start + p[0].length > p[1].start)
@@ -154,20 +176,32 @@ pub fn basic(recs: &[Record], width: usize, notes: &[Note]) -> Tensor {
         a[i * width] = if r.note.is_none() { 1. } else { 0. };
         a[i * width + 1] = r.pitch as f32;
         a[i * width + 2] = r.length as f32;
-        if let Some(note)=r.note && let Some(direction)=super::super::direction::index(&notes[note].direction).expect("validated direction") {
-            a[i*width+width-5+direction]=1.;
+        if let Some(note) = r.note
+            && let Some(direction) =
+                super::super::direction::index(&notes[note].direction).expect("validated direction")
+        {
+            a[i * width + width - 5 + direction] = 1.;
         }
     }
     Tensor::new(vec![1, recs.len(), width], a)
 }
-pub fn main_basic(recs: &[Record], notes: &[Note], vocabulary: &[super::super::articulation::Row], channels: usize) -> Result<Tensor> {
+pub fn main_basic(
+    recs: &[Record],
+    notes: &[Note],
+    vocabulary: &[super::super::articulation::Row],
+    channels: usize,
+) -> Result<Tensor> {
     let width = 8 + channels;
     let mut result = basic(recs, width, notes);
     let data = std::sync::Arc::make_mut(&mut result.data);
     for (row, record) in recs.iter().enumerate() {
         if let Some(note) = record.note {
             data[row * width + 3..row * width + 3 + channels].copy_from_slice(
-                &super::super::articulation::features(&notes[note].articulations, vocabulary, channels)?,
+                &super::super::articulation::features(
+                    &notes[note].articulations,
+                    vocabulary,
+                    channels,
+                )?,
             );
         }
     }
@@ -211,8 +245,17 @@ fn note_hash(notes: &[Note], index: usize, context: u32, kind: Option<u32>) -> [
             n.start, n.length, n.articulation_in, n.articulation_out
         ));
         if let Some(k) = kind {
-            text.push_str(&format!("*{:x}", domain(if k == 0 { 1 } else { 3 },
-                if k == 0 { n.articulation_seed } else { n.dynamics_seed })));
+            text.push_str(&format!(
+                "*{:x}",
+                domain(
+                    if k == 0 { 1 } else { 3 },
+                    if k == 0 {
+                        n.articulation_seed
+                    } else {
+                        n.dynamics_seed
+                    }
+                )
+            ));
         }
         text.push_str(&format!(".{context:x}"));
     }
@@ -238,7 +281,9 @@ pub fn record_seeds(notes: &[Note], recs: &[Record], kind: u32) -> Tensor {
     )
 }
 pub fn timing_seeds(notes: &[Note], recs: &[Record], explicit_vibrato: bool) -> Tensor {
-    if !explicit_vibrato { return record_seeds(notes, recs, 1); }
+    if !explicit_vibrato {
+        return record_seeds(notes, recs, 1);
+    }
     let mut data = Vec::with_capacity(recs.len() * 8);
     for record in recs {
         let dynamics = note_hash(notes, record.owner, record.context, Some(1));
@@ -259,7 +304,13 @@ fn segment_hash(notes: &[Note], index: usize, context: u32, base: u64) -> [u8; 1
     h.extend(domain(base, seed).to_le_bytes());
     xxhash_rust::xxh3::xxh3_128(&h).to_le_bytes()
 }
-pub(super) fn segment_seeds(notes: &[Note], index: usize, context: u32, base: u64, count: usize) -> Vec<f32> {
+pub(super) fn segment_seeds(
+    notes: &[Note],
+    index: usize,
+    context: u32,
+    base: u64,
+    count: usize,
+) -> Vec<f32> {
     words(segment_hash(notes, index, context, base), count)
 }
 fn fallback_pitch(notes: &[Note], frames: usize) -> Vec<f32> {
@@ -274,8 +325,14 @@ fn fallback_pitch(notes: &[Note], frames: usize) -> Vec<f32> {
         let mut walk = 0f32;
         for local in 0..end - begin {
             walk += random.next();
-            if walk.abs() > 5. { walk = 0.; }
-            let frame = if context == 1 { end - 1 - local } else { begin + local };
+            if walk.abs() > 5. {
+                walk = 0.;
+            }
+            let frame = if context == 1 {
+                end - 1 - local
+            } else {
+                begin + local
+            };
             output[frame] = walk + 40.;
         }
     }
@@ -295,14 +352,20 @@ pub fn clock_seeds(notes: &[Note], frames: usize, base: u64, step: usize) -> Ten
 }
 pub fn wave_seeds(notes: &[Note], frames: usize, source_seed: u32) -> Tensor {
     let mut output = vec![0.; frames * 4];
-    let salt = u64::from(source_seed).wrapping_mul(M).wrapping_add(0x86d247d3a65e6b6a);
+    let salt = u64::from(source_seed)
+        .wrapping_mul(M)
+        .wrapping_add(0x86d247d3a65e6b6a);
     for (begin, end, owner, context) in segments(notes, frames) {
         let mut input = segment_hash(notes, owner, context, 9).to_vec();
         input.extend(salt.to_le_bytes());
         let hash = xxhash_rust::xxh3::xxh3_128(&input).to_le_bytes();
         let values = words(hash, end - begin);
         for frame in begin..end {
-            let local = if context == 1 { end - 1 - frame } else { frame - begin };
+            let local = if context == 1 {
+                end - 1 - frame
+            } else {
+                frame - begin
+            };
             output[frame * 4..(frame + 1) * 4].copy_from_slice(&values[local * 4..(local + 1) * 4]);
         }
     }
@@ -357,7 +420,10 @@ pub fn pitch_features(
         for t in begin..end {
             x[t * 522 + 512] = notes[i].dynamic;
             let note = &notes[i];
-            let trill = note.articulations.iter().any(|name| name.starts_with("Trill "));
+            let trill = note
+                .articulations
+                .iter()
+                .any(|name| name.starts_with("Trill "));
             if !trill || trill_vibrato {
                 x[t * 522 + 518] = note.vibrato_control(t);
                 x[t * 522 + 519] = notes[i].vibrato_frequency;
@@ -396,7 +462,9 @@ pub fn latent_features(
         let mut dynamics = vec![0.; frames];
         for note in notes {
             for (offset, &value) in note.dynamics_curve.iter().enumerate() {
-                if let Some(slot) = dynamics.get_mut(note.start + offset) { *slot = value; }
+                if let Some(slot) = dynamics.get_mut(note.start + offset) {
+                    *slot = value;
+                }
             }
         }
         for (row, control) in controls.chunks_mut(2).enumerate() {
@@ -406,7 +474,9 @@ pub fn latent_features(
     for note in notes.iter().filter(|n| n.linked_before && n.linked_after) {
         let begin = (note.start / 4).min(frames / 4);
         let end = ((note.start + note.length) / 4).min(frames / 4);
-        for t in begin..end { controls[t * 2] = super::naturalness::timbre(players); }
+        for t in begin..end {
+            controls[t * 2] = super::naturalness::timbre(players);
+        }
     }
     for t in 0..frames {
         x[t * 518..t * 518 + 512].copy_from_slice(&e.data[t * 512..(t + 1) * 512]);

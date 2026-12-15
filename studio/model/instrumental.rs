@@ -24,10 +24,14 @@ impl AudioClip {
     pub fn end_seconds(&self) -> f64 {
         self.onset_seconds + self.duration_seconds
     }
-    pub fn window(&self) -> (f64,f64) {
-        let begin=self.onset_seconds.max(self.trim_begin_seconds.unwrap_or(self.onset_seconds));
-        let end=self.end_seconds().min(self.trim_end_seconds.unwrap_or(self.end_seconds()));
-        (begin,end.max(begin))
+    pub fn window(&self) -> (f64, f64) {
+        let begin = self
+            .onset_seconds
+            .max(self.trim_begin_seconds.unwrap_or(self.onset_seconds));
+        let end = self
+            .end_seconds()
+            .min(self.trim_end_seconds.unwrap_or(self.end_seconds()));
+        (begin, end.max(begin))
     }
 
     pub fn name(&self) -> &str {

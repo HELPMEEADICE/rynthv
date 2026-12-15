@@ -73,7 +73,6 @@ pub(super) fn build<T: SizedSample + FromSample<f32>>(
                             cursor = range.wrap(cursor);
                         }
                     } else {
-
                         buffering = true;
                         project_active = false;
                     }

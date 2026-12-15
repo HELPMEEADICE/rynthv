@@ -3,7 +3,9 @@ use crate::synthesis::{runtime::VoiceState, settings::VoiceSelection, voice::Voi
 
 impl App {
     pub fn voice_name(&self) -> Option<&str> {
-        if let Some(key)=self.voice_selection() && let Some(entry)=self.synthesis.library.entry(&key) {
+        if let Some(key) = self.voice_selection()
+            && let Some(entry) = self.synthesis.library.entry(&key)
+        {
             return Some(entry.localized_display_name());
         }
         let track = self.editor.current_track();
@@ -17,7 +19,9 @@ impl App {
             .filter(|s| !s.is_empty())
     }
     pub fn has_voice(&self) -> bool {
-        if self.editor.current_track().is_instrument(){return false;}
+        if self.editor.current_track().is_instrument() {
+            return false;
+        }
         self.editor.current_track().references().any(|r| {
             ["name", "id"].iter().any(|key| {
                 r.database
@@ -46,20 +50,26 @@ impl App {
         self.synthesis.voice_error(&self.voice_selection()?)
     }
     pub fn select_voice(&mut self, selection: VoiceSelection) {
-        if self.editor.current_track().is_instrument(){return;}
+        if self.editor.current_track().is_instrument() {
+            return;
+        }
         let Some(entry) = self.synthesis.library.entry(&selection) else {
             return;
         };
         if !entry.availability.is_loadable() {
             return;
         }
-        let Some(family) = entry.family else { return; };
+        let Some(family) = entry.family else {
+            return;
+        };
         let name = entry.display_name.clone();
         self.commit_lyric();
-        if let Err(error) =
-            self.editor
-                .set_track_voice(Some((&selection.database_id, &name, selection.revision, family)))
-        {
+        if let Err(error) = self.editor.set_track_voice(Some((
+            &selection.database_id,
+            &name,
+            selection.revision,
+            family,
+        ))) {
             self.error = Some(error);
             return;
         }

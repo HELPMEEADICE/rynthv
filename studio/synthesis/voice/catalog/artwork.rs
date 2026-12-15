@@ -1,5 +1,5 @@
-use std::{path::PathBuf,sync::Arc};
 use serde::Serialize;
+use std::{path::PathBuf, sync::Arc};
 
 pub(super) enum ArtworkRole {
     Avatar,
@@ -22,24 +22,41 @@ impl ArtworkRole {
     }
 }
 
-#[derive(Clone,Debug,Serialize)]
-#[serde(tag="source",rename_all="camelCase")]
+#[derive(Clone, Debug, Serialize)]
+#[serde(tag = "source", rename_all = "camelCase")]
 pub enum VoiceArtwork {
-    File {path:PathBuf},
-    Embedded {uri:String,#[serde(skip)] bytes:Arc<[u8]>},
+    File {
+        path: PathBuf,
+    },
+    Embedded {
+        uri: String,
+        #[serde(skip)]
+        bytes: Arc<[u8]>,
+    },
 }
 
 impl VoiceArtwork {
-    pub(super) fn embedded(bytes:Vec<u8>) -> super::Result<Self> {
-        if bytes.len()<24 || !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+    pub(super) fn embedded(bytes: Vec<u8>) -> super::Result<Self> {
+        if bytes.len() < 24 || !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
             return Err(super::super::VoiceError::new("声库图像不是 PNG"));
         }
-        let width=u32::from_be_bytes(bytes[16..20].try_into().unwrap());
-        let height=u32::from_be_bytes(bytes[20..24].try_into().unwrap());
-        if width==0 || height==0 || width>8192 || height>16384 || u64::from(width)*u64::from(height)>32_000_000 {
+        let width = u32::from_be_bytes(bytes[16..20].try_into().unwrap());
+        let height = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
+        if width == 0
+            || height == 0
+            || width > 8192
+            || height > 16384
+            || u64::from(width) * u64::from(height) > 32_000_000
+        {
             return Err(super::super::VoiceError::new("声库图像尺寸无效或超过限制"));
         }
-        let uri=format!("bytes://voice-artwork/{:032x}.png",xxhash_rust::xxh3::xxh3_128(&bytes));
-        Ok(Self::Embedded {uri,bytes:bytes.into()})
+        let uri = format!(
+            "bytes://voice-artwork/{:032x}.png",
+            xxhash_rust::xxh3::xxh3_128(&bytes)
+        );
+        Ok(Self::Embedded {
+            uri,
+            bytes: bytes.into(),
+        })
     }
 }

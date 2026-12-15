@@ -43,25 +43,39 @@ impl VisualTimeline {
             return;
         };
         self.completed = None;
-        let first = self.pieces.partition_point(|piece| piece.range.end <= range.start);
-        let end = self.pieces.partition_point(|piece| piece.range.start < range.end);
+        let first = self
+            .pieces
+            .partition_point(|piece| piece.range.end <= range.start);
+        let end = self
+            .pieces
+            .partition_point(|piece| piece.range.start < range.end);
         let covered = &self.pieces[first..end];
-        let left = covered.first().filter(|piece| piece.range.start < range.start).map(|piece| VisualPiece {
-            range: piece.range.start..range.start,
-            snapshot: piece.snapshot.clone(),
-        });
-        let right = covered.last().filter(|piece| range.end < piece.range.end).map(|piece| VisualPiece {
-            range: range.end..piece.range.end,
-            snapshot: piece.snapshot.clone(),
-        });
+        let left = covered
+            .first()
+            .filter(|piece| piece.range.start < range.start)
+            .map(|piece| VisualPiece {
+                range: piece.range.start..range.start,
+                snapshot: piece.snapshot.clone(),
+            });
+        let right = covered
+            .last()
+            .filter(|piece| range.end < piece.range.end)
+            .map(|piece| VisualPiece {
+                range: range.end..piece.range.end,
+                snapshot: piece.snapshot.clone(),
+            });
         let has_data = patch.data.is_some();
         let middle = patch.data.map(|data| VisualPiece {
             range: range.clone(),
-            snapshot: VisualSnapshot { data, input: patch.input },
+            snapshot: VisualSnapshot {
+                data,
+                input: patch.input,
+            },
         });
         let replacement = [left, middle, right];
         let neighbors = first + replacement.iter().flatten().count();
-        self.pieces.splice(first..end, replacement.into_iter().flatten());
+        self.pieces
+            .splice(first..end, replacement.into_iter().flatten());
         let mut index = first.saturating_sub(1);
         let mut limit = neighbors.min(self.pieces.len().saturating_sub(1));
         while index < limit {
@@ -82,7 +96,6 @@ impl VisualTimeline {
         if patch.highlight || !has_data {
             self.replace_flashes(&range, now);
         } else {
-
             self.flashes.retain(|flash| flash.intensity(now) > 0.0);
         }
         if patch.highlight && has_data {

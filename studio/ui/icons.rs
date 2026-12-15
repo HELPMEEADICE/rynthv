@@ -46,8 +46,21 @@ pub enum Icon {
     Effects,
     Dynamics,
     InstrumentAutomation,
-    Staccato, Tenuto, Accent, Slur, Portamento, Tremolo, Breath, Harmonics, Scoop, Doit, Fall, Stopped, Trill,
-    Reset, SmartArticulation,
+    Staccato,
+    Tenuto,
+    Accent,
+    Slur,
+    Portamento,
+    Tremolo,
+    Breath,
+    Harmonics,
+    Scoop,
+    Doit,
+    Fall,
+    Stopped,
+    Trill,
+    Reset,
+    SmartArticulation,
 }
 impl Icon {
     pub fn image(self) -> Image<'static> {
@@ -56,7 +69,9 @@ impl Icon {
             Self::Tenuto => Image::new(include_image!("../../assets/icons/rinstx/tenuto.svg")),
             Self::Accent => Image::new(include_image!("../../assets/icons/rinstx/accent.svg")),
             Self::Slur => Image::new(include_image!("../../assets/icons/rinstx/legato.svg")),
-            Self::Portamento => Image::new(include_image!("../../assets/icons/rinstx/portamento.svg")),
+            Self::Portamento => {
+                Image::new(include_image!("../../assets/icons/rinstx/portamento.svg"))
+            }
             Self::Scoop => Image::new(include_image!("../../assets/icons/rinstx/scoop.svg")),
             Self::Doit => Image::new(include_image!("../../assets/icons/rinstx/doit.svg")),
             Self::Stopped => Image::new(include_image!("../../assets/icons/rinstx/stopped.svg")),
@@ -66,17 +81,24 @@ impl Icon {
             Self::Fall => Image::new(include_image!("../../assets/icons/rinstx/fall.svg")),
             Self::Trill => Image::new(include_image!("../../assets/icons/rinstx/trill.svg")),
             Self::Reset => Image::new(include_image!("../../assets/icons/rinstx/reset.svg")),
-            Self::SmartArticulation => Image::new(include_image!("../../assets/icons/rinstx/auto.svg")),
-            Self::Instrument => Image::new(include_image!("../../assets/icons/rinstx/instrument.svg")),
+            Self::SmartArticulation => {
+                Image::new(include_image!("../../assets/icons/rinstx/auto.svg"))
+            }
+            Self::Instrument => {
+                Image::new(include_image!("../../assets/icons/rinstx/instrument.svg"))
+            }
             Self::MicMixer => Image::new(include_image!("../../assets/icons/rinstx/mixer.svg")),
             Self::Effects => Image::new(include_image!("../../assets/icons/rinstx/effects.svg")),
             Self::Dynamics => Image::new(include_image!("../../assets/icons/rinstx/dynamics.svg")),
-            Self::InstrumentAutomation => Image::new(include_image!("../../assets/icons/rinstx/automation.svg")),
+            Self::InstrumentAutomation => {
+                Image::new(include_image!("../../assets/icons/rinstx/automation.svg"))
+            }
             Self::ChevronDown => Image::new(include_image!("../../assets/icons/chevron-down.svg")),
             Self::ChevronRight => {
                 Image::new(include_image!("../../assets/icons/chevron-right.svg"))
             }
-            Self::ChevronLeft => Image::new(include_image!("../../assets/icons/chevron-right.svg")).rotate(std::f32::consts::PI,vec2(0.5,0.5)),
+            Self::ChevronLeft => Image::new(include_image!("../../assets/icons/chevron-right.svg"))
+                .rotate(std::f32::consts::PI, vec2(0.5, 0.5)),
             Self::Plus => Image::new(include_image!("../../assets/icons/plus.svg")),
             Self::Close => Image::new(include_image!("../../assets/icons/close.svg")),
             Self::Link => Image::new(include_image!("../../assets/icons/link.svg")),
@@ -116,7 +138,9 @@ impl Icon {
     }
     pub fn paint(self, ui: &Ui, rect: Rect, tint: Color32) {
         let image = self.image().tint(tint).fit_to_exact_size(rect.size());
-        let size = image.load_and_calc_size(ui, rect.size()).unwrap_or(rect.size());
+        let size = image
+            .load_and_calc_size(ui, rect.size())
+            .unwrap_or(rect.size());
         image.paint_at(ui, Rect::from_center_size(rect.center(), size));
     }
 }
@@ -199,15 +223,20 @@ impl Widget for IconButton {
             };
             ui.painter().rect_filled(rect, 3, fill);
         }
-        if self.selected && let Some(color) = self.tint {
-            ui.painter().rect_stroke(rect, 3, Stroke::new(1.0, color), StrokeKind::Inside);
+        if self.selected
+            && let Some(color) = self.tint
+        {
+            ui.painter()
+                .rect_stroke(rect, 3, Stroke::new(1.0, color), StrokeKind::Inside);
         }
-        let tint = self.tint.unwrap_or_else(|| if self.selected {
-            TEXT()
-        } else if self.framed {
-            ICON_TOOL()
-        } else {
-            MUTED()
+        let tint = self.tint.unwrap_or_else(|| {
+            if self.selected {
+                TEXT()
+            } else if self.framed {
+                ICON_TOOL()
+            } else {
+                MUTED()
+            }
         });
         let tint = if enabled {
             tint

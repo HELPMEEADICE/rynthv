@@ -230,7 +230,6 @@ impl<'a> Sv1F0Stage<'a> {
         };
         let mut pitch = Vec::with_capacity(sampled.pitch.len());
         for frame in 0..sampled.pitch.len() {
-
             let left = if frame > 1 {
                 sampled.pitch[frame - 1] * 0.25
             } else {

@@ -1,10 +1,10 @@
-mod dnni;
 mod artwork;
+mod dnni;
+mod flat;
 pub(super) mod metadata;
+mod names;
 mod nofs;
 mod resource;
-mod flat;
-mod names;
 
 use std::{
     fs,
@@ -15,12 +15,11 @@ use rayon::prelude::*;
 use serde::Serialize;
 
 use super::{Result, VoiceFamily, VoiceRevision};
-use metadata::MetadataIndex;
 pub use artwork::VoiceArtwork;
+use metadata::MetadataIndex;
 
 #[derive(Clone, Debug, Serialize)]
 pub enum VoiceAvailability {
-
     Loadable,
     Unsupported(String),
 }
@@ -55,10 +54,14 @@ pub struct VoiceCatalogEntry {
 
 impl VoiceCatalogEntry {
     pub fn localized_display_name(&self) -> &str {
-        self.localized_names.get(crate::i18n::language().key()).map_or(self.display_name.as_str(), String::as_str)
+        self.localized_names
+            .get(crate::i18n::language().key())
+            .map_or(self.display_name.as_str(), String::as_str)
     }
     pub fn localized_vendor(&self) -> &str {
-        self.localized_vendors.get(crate::i18n::language().key()).map_or(self.vendor.as_str(), String::as_str)
+        self.localized_vendors
+            .get(crate::i18n::language().key())
+            .map_or(self.vendor.as_str(), String::as_str)
     }
 }
 
@@ -69,7 +72,6 @@ pub struct VoiceCatalog {
 }
 
 impl VoiceCatalog {
-
     pub fn scan(root: &Path) -> Result<Self> {
         let mut catalog = Self::scan_raw(root)?;
         names::localize(root, &mut catalog);
@@ -77,45 +79,75 @@ impl VoiceCatalog {
     }
 
     fn scan_raw(root: &Path) -> Result<Self> {
-        let selected=root.canonicalize()?;
-        let databases=selected.join("databases");
-        let database=selected.join("database");
-        let resolved=if databases.is_dir() {databases.canonicalize()?}
-            else if database.is_dir(){database.canonicalize()?}else{selected};
-        let root=resolved.as_path();
+        let selected = root.canonicalize()?;
+        let databases = selected.join("databases");
+        let database = selected.join("database");
+        let resolved = if databases.is_dir() {
+            databases.canonicalize()?
+        } else if database.is_dir() {
+            database.canonicalize()?
+        } else {
+            selected
+        };
+        let root = resolved.as_path();
         let mut catalog = Self::default();
-        if super::standard::is_profile(root) {
-            catalog.entries.push(super::standard::StdVoice::load(root)?.catalog_entry());
+        if super::packages::is_voice_path(root) {
+            catalog.entries.push(flat::profile_entry(root)?);
             return Ok(catalog);
         }
-        if let Some((entry,warnings))=super::standard::native_entry(root)? {
-            catalog.entries.push(entry);catalog.warnings.extend(warnings);return Ok(catalog);
+        if super::standard::is_profile(root) {
+            catalog
+                .entries
+                .push(super::standard::StdVoice::load(root)?.catalog_entry());
+            return Ok(catalog);
         }
-        let manifest=if root.is_dir() {root.join("manifest.json")}else{root.to_owned()};
+        if let Some((entry, warnings)) = super::standard::native_entry(root)? {
+            catalog.entries.push(entry);
+            catalog.warnings.extend(warnings);
+            return Ok(catalog);
+        }
+        let manifest = if root.is_dir() {
+            root.join("manifest.json")
+        } else {
+            root.to_owned()
+        };
         if super::materialized_flat::is_manifest(&manifest) {
-            catalog.entries.push(flat::entry(&manifest)?);return Ok(catalog);
+            catalog.entries.push(flat::entry(&manifest)?);
+            return Ok(catalog);
         }
         if super::nofs::is_file(root) {
-            bank_entry(root,&mut catalog)?;
+            bank_entry(root, &mut catalog)?;
             return Ok(catalog);
         }
         if let Some(parent) = root.parent()
-            && let Some(version) = root.file_name().and_then(|name| name.to_str())
+            && let Some(version) = root
+                .file_name()
+                .and_then(|name| name.to_str())
                 .and_then(|name| name.parse::<VoiceRevision>().ok())
-            && let Some(id) = parent.file_name().and_then(|name| name.to_str())
+            && let Some(id) = parent
+                .file_name()
+                .and_then(|name| name.to_str())
                 .and_then(|name| uuid::Uuid::parse_str(name).ok())
         {
             let metadata = MetadataIndex::load(parent.parent().unwrap_or(parent));
-            catalog.entries.push(dnni::revision(root.to_owned(), id, version, &metadata));
+            catalog
+                .entries
+                .push(dnni::revision(root.to_owned(), id, version, &metadata));
             return Ok(catalog);
         }
-        if let Some(id)=root.file_name().and_then(|n|n.to_str()).and_then(|n|uuid::Uuid::parse_str(n).ok()) {
-            let metadata=MetadataIndex::load(root.parent().unwrap_or(root));
-            dnni::scan(root,id,&mut catalog,&metadata)?;
-            if !catalog.entries.is_empty() {return Ok(catalog);}
+        if let Some(id) = root
+            .file_name()
+            .and_then(|n| n.to_str())
+            .and_then(|n| uuid::Uuid::parse_str(n).ok())
+        {
+            let metadata = MetadataIndex::load(root.parent().unwrap_or(root));
+            dnni::scan(root, id, &mut catalog, &metadata)?;
+            if !catalog.entries.is_empty() {
+                return Ok(catalog);
+            }
         }
         for path in super::nofs::paths(root)? {
-            bank_entry(&path,&mut catalog)?;
+            bank_entry(&path, &mut catalog)?;
         }
         let metadata = MetadataIndex::load(root);
         let mut databases = Vec::new();
@@ -125,8 +157,11 @@ impl VoiceCatalog {
                 databases.push(database.path());
             }
         }
-        let results: Vec<_> = databases.par_iter().with_min_len(8)
-            .map(|path| scan_bank(path, &metadata)).collect();
+        let results: Vec<_> = databases
+            .par_iter()
+            .with_min_len(8)
+            .map(|path| scan_bank(path, &metadata))
+            .collect();
         for result in results {
             let found = result?;
             catalog.entries.extend(found.entries);
@@ -146,9 +181,10 @@ impl VoiceCatalog {
             }
         }
         catalog.entries.sort_by(|left, right| {
-            left.display_name.to_lowercase()
+            left.display_name
+                .to_lowercase()
                 .cmp(&right.display_name.to_lowercase())
-                .then_with(||left.display_name.cmp(&right.display_name))
+                .then_with(|| left.display_name.cmp(&right.display_name))
                 .then_with(|| left.database_id.cmp(&right.database_id))
                 .then_with(|| right.revision.cmp(&left.revision))
         });
@@ -173,7 +209,9 @@ fn scan_bank(path: &Path, metadata: &MetadataIndex) -> Result<VoiceCatalog> {
         }
         Ok(None) => {}
         Err(error) => {
-            catalog.warnings.push(format!("{}: {error}", path.display()));
+            catalog
+                .warnings
+                .push(format!("{}: {error}", path.display()));
             return Ok(catalog);
         }
     }
@@ -185,7 +223,9 @@ fn scan_bank(path: &Path, metadata: &MetadataIndex) -> Result<VoiceCatalog> {
         }
         return Ok(catalog);
     }
-    if let Some(database_id) = path.file_name().and_then(|name| name.to_str())
+    if let Some(database_id) = path
+        .file_name()
+        .and_then(|name| name.to_str())
         .and_then(|name| uuid::Uuid::parse_str(name).ok())
     {
         dnni::scan(path, database_id, &mut catalog, metadata)?;
@@ -196,15 +236,20 @@ fn scan_bank(path: &Path, metadata: &MetadataIndex) -> Result<VoiceCatalog> {
                 bank_entry(&path, &mut catalog)?;
             }
         }
-        Err(error) => catalog.warnings.push(format!("???????? {}?{error}", path.display())),
+        Err(error) => catalog
+            .warnings
+            .push(format!("???????? {}?{error}", path.display())),
     }
     Ok(catalog)
 }
 
-fn bank_entry(path:&Path,catalog:&mut VoiceCatalog)->Result<()> {
+fn bank_entry(path: &Path, catalog: &mut VoiceCatalog) -> Result<()> {
     match super::standard::native_entry(path)? {
-        Some((entry,warnings))=>{catalog.entries.push(entry);catalog.warnings.extend(warnings);},
-        None=>catalog.entries.push(nofs::entry(path)?),
+        Some((entry, warnings)) => {
+            catalog.entries.push(entry);
+            catalog.warnings.extend(warnings);
+        }
+        None => catalog.entries.push(nofs::entry(path)?),
     }
     Ok(())
 }

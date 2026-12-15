@@ -13,7 +13,6 @@ const MAX_FADE_SAMPLES: usize = 1_024;
 
 #[derive(Debug)]
 pub struct HeadSplice {
-
     pub samples: [Vec<f32>; 2],
 
     pub shift_samples: i32,
@@ -21,7 +20,6 @@ pub struct HeadSplice {
 
 #[derive(Debug)]
 pub struct TailSplice {
-
     pub samples: [Vec<f32>; 2],
 
     pub anchor: usize,

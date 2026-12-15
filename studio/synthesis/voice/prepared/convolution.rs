@@ -17,7 +17,9 @@ pub struct PreparedConvolution {
 }
 
 impl PreparedConvolution {
-    pub(crate) fn operator(&self)->&Convolution{&self.operator}
+    pub(crate) fn operator(&self) -> &Convolution {
+        &self.operator
+    }
     pub(super) fn prepare(
         payload: &[u8],
         nodes: &[PreparedNode],

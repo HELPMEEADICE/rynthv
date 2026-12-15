@@ -21,7 +21,9 @@ pub(super) fn sample_log_hz(
     let output = match contract {
         Contract::Compatible => {
             if acoustic_pitch.len() != frames || acoustic_pitch.iter().any(|p| !p.is_finite()) {
-                return Err(VoiceError::new("Compatible acoustic pitch differs from its phone timeline"));
+                return Err(VoiceError::new(
+                    "Compatible acoustic pitch differs from its phone timeline",
+                ));
             }
 
             (0..frames)
@@ -50,7 +52,6 @@ fn native(pitch: &PitchResult, frames: usize, frame_seconds: f64) -> Vec<f32> {
     let mut right = 0;
     (0..frames)
         .map(|frame| {
-
             let time = frame as f64 * frame_seconds;
             while right < hz.len() && right as f64 * pitch.frame_seconds < time {
                 right += 1;

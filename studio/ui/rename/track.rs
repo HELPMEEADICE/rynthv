@@ -1,9 +1,15 @@
 use super::{Rename, Target};
 use crate::{app::App, model::EntityId};
-use eframe::egui::{*, text::{CCursor, CCursorRange}};
+use eframe::egui::{
+    text::{CCursor, CCursorRange},
+    *,
+};
 
 pub fn field(app: &mut App, ui: &mut Ui, rect: Rect, id: EntityId) -> bool {
-    if !app.rename.as_ref().is_some_and(|r| matches!(r.target, Target::Track(target) if target == id))
+    if !app
+        .rename
+        .as_ref()
+        .is_some_and(|r| matches!(r.target, Target::Track(target) if target == id))
         || !ui.is_rect_visible(rect)
     {
         return false;
@@ -13,14 +19,20 @@ pub fn field(app: &mut App, ui: &mut Ui, rect: Rect, id: EntityId) -> bool {
     let cancel = ui.input(|i| i.key_pressed(Key::Escape));
     let enter = ui.input(|i| i.key_pressed(Key::Enter));
     let edit_id = Id::new(("track-name", id));
-    let response = ui.put(rect, TextEdit::singleline(&mut rename.text)
-        .id(edit_id).font(FontId::proportional(12.0))
-        .margin(vec2(3.0, 2.0)).desired_width(rect.width()));
+    let response = ui.put(
+        rect,
+        TextEdit::singleline(&mut rename.text)
+            .id(edit_id)
+            .font(FontId::proportional(12.0))
+            .margin(vec2(3.0, 2.0))
+            .desired_width(rect.width()),
+    );
     if focusing {
         response.request_focus();
         if let Some(mut state) = TextEdit::load_state(ui.ctx(), edit_id) {
             state.cursor.set_char_range(Some(CCursorRange::two(
-                CCursor::new(0), CCursor::new(rename.text.chars().count()),
+                CCursor::new(0),
+                CCursor::new(rename.text.chars().count()),
             )));
             state.store(ui.ctx(), edit_id);
         }
@@ -42,8 +54,12 @@ pub fn field(app: &mut App, ui: &mut Ui, rect: Rect, id: EntityId) -> bool {
 }
 
 pub(super) fn end_frame(app: &mut App, ctx: &Context) {
-    let Some(rename) = app.rename.as_mut() else { return };
-    let Target::Track(id) = rename.target else { return };
+    let Some(rename) = app.rename.as_mut() else {
+        return;
+    };
+    let Target::Track(id) = rename.target else {
+        return;
+    };
     let Some(index) = app.editor.project.tracks.iter().position(|t| t.id == id) else {
         app.rename = None;
         return;

@@ -56,9 +56,15 @@ impl TensorStorage {
                 input_exponent,
                 scales,
                 values,
-            } => {
-                DenseMatrix::from_quantized_execution(*rows, *columns, *bits, *input_exponent, scales, values,*legacy_integer_execution)
-            }
+            } => DenseMatrix::from_quantized_execution(
+                *rows,
+                *columns,
+                *bits,
+                *input_exponent,
+                scales,
+                values,
+                *legacy_integer_execution,
+            ),
             Self::FloatVector { .. } => return Err(VoiceError::new("Expected matrix storage")),
         };
         result.map_err(|error| VoiceError::new(error.to_string()))

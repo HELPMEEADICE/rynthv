@@ -35,7 +35,9 @@ impl RecordLayout {
         let mut groups = Vec::with_capacity(sources.len());
         let mut seen = BTreeSet::new();
         for source in sources {
-            while ids.get(cursor)==Some(&None) {cursor+=1;}
+            while ids.get(cursor) == Some(&None) {
+                cursor += 1;
+            }
             if !seen.insert(source.id) || ids.get(cursor) != Some(&Some(source.id)) {
                 return Err(invalid());
             }
@@ -74,7 +76,7 @@ impl RecordLayout {
         let first = if sources.start == 0 {
             0
         } else {
-            self.sources[sources.start-1].end
+            self.sources[sources.start - 1].end
         };
         let end = if sources.end == self.sources.len() {
             self.boundaries.len() - 1

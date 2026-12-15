@@ -62,7 +62,7 @@ pub(super) fn load(path: &Path) -> Result<VoiceInventory> {
         configuration_parsed: true,
     };
     let mut inventory = VoiceInventory {
-        standard:None,
+        standard: None,
         database_id: nofs::database_id(path)?,
         directory: archive.path,
         display_name: description.configuration.name.clone(),
@@ -77,7 +77,10 @@ pub(super) fn load(path: &Path) -> Result<VoiceInventory> {
         vocoder_override: None,
     };
     let names = inventory.embedded_style_names()?;
-    inventory.configuration.as_mut().expect("NOFS configuration")
+    inventory
+        .configuration
+        .as_mut()
+        .expect("NOFS configuration")
         .resolve_embedded_styles(&names)?;
     Ok(inventory)
 }

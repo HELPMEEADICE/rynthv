@@ -11,8 +11,8 @@ pub(super) struct Japanese {
 }
 
 impl Japanese {
-    pub(super) fn load(directory: &Path, catalog:&crate::model::PhonemeCatalog) -> Result<Self> {
-        let phones = romaji(directory,catalog)?;
+    pub(super) fn load(directory: &Path, catalog: &crate::model::PhonemeCatalog) -> Result<Self> {
+        let phones = romaji(directory, catalog)?;
         let mut kana = HashMap::new();
         for name in [
             "japanese-hira2romaji-dict.txt",
@@ -36,8 +36,11 @@ impl Japanese {
             phones,
             kana,
             words,
-            fricatives: catalog.for_language(crate::model::Language::Japanese)
-                .filter(|p|p.category == "fricative").map(|p|p.symbol.clone()).collect(),
+            fricatives: catalog
+                .for_language(crate::model::Language::Japanese)
+                .filter(|p| p.category == "fricative")
+                .map(|p| p.symbol.clone())
+                .collect(),
         })
     }
 
@@ -51,12 +54,17 @@ impl Japanese {
             let mut rest = word;
             while !rest.is_empty() {
                 let latin = rest.as_bytes()[0].is_ascii_alphabetic();
-                let end = rest.find(|c: char| c.is_ascii_alphabetic() != latin).unwrap_or(rest.len());
+                let end = rest
+                    .find(|c: char| c.is_ascii_alphabetic() != latin)
+                    .unwrap_or(rest.len());
                 let (run, next) = rest.split_at(end);
                 rest = next;
                 if latin {
                     result.extend(self.phones.segment(&run.to_ascii_lowercase())?);
-                } else if run.chars().all(|ch| self.kana.contains_key(&ch) || matches!(ch, 'ー' | 'っ' | 'ッ')) {
+                } else if run
+                    .chars()
+                    .all(|ch| self.kana.contains_key(&ch) || matches!(ch, 'ー' | 'っ' | 'ッ'))
+                {
                     result.extend(self.resolve_kana(run)?);
                 } else {
                     for reading in self.words.resolve(run, false)? {
@@ -114,9 +122,11 @@ impl Japanese {
                 chars.next();
             }
             let phones = self.phones.get(&romanized)?;
-            if let Some(first) = phones.first().filter(|p|self.fricatives.contains(*p)) {
+            if let Some(first) = phones.first().filter(|p| self.fricatives.contains(*p)) {
                 for closure in &mut pending {
-                    if closure == "cl" { closure.clone_from(first); }
+                    if closure == "cl" {
+                        closure.clone_from(first);
+                    }
                 }
             }
             pending.extend(phones);
@@ -133,15 +143,13 @@ impl Japanese {
     }
 }
 
-fn romaji(directory: &Path, catalog:&crate::model::PhonemeCatalog) -> Result<PhoneTable> {
+fn romaji(directory: &Path, catalog: &crate::model::PhonemeCatalog) -> Result<PhoneTable> {
     let mut table = PhoneTable::load(&directory.join("japanese-romaji-dict.txt"), false)?;
     for entry in catalog.for_language(crate::model::Language::Japanese) {
         if matches!(
-                entry.category.as_str(),
-                "stop" | "fricative" | "affricate" | "aspirate" | "liquid" | "nasal" | "semivowel"
-            )
-        {
-
+            entry.category.as_str(),
+            "stop" | "fricative" | "affricate" | "aspirate" | "liquid" | "nasal" | "semivowel"
+        ) {
             table.include_literal(&entry.symbol);
         }
     }

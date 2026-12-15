@@ -38,7 +38,7 @@ pub struct Sv1TimbreNetwork<'a> {
     sampler: Sampler,
     bank: Vec<f32>,
     styles: TimbreStyles,
-    style_node:usize,
+    style_node: usize,
     decoder: [usize; 4],
 }
 
@@ -51,7 +51,10 @@ impl<'a> Sv1TimbreNetwork<'a> {
         Self::prepare_contract(tree, Contract::Native)
     }
 
-    pub fn prepare_native_with_language_precision(tree: &'a PreparedTree, half: bool) -> Result<Self> {
+    pub fn prepare_native_with_language_precision(
+        tree: &'a PreparedTree,
+        half: bool,
+    ) -> Result<Self> {
         Self::prepare_execution(tree, Contract::Native, half)
     }
 
@@ -59,7 +62,11 @@ impl<'a> Sv1TimbreNetwork<'a> {
         Self::prepare_execution(tree, contract, false)
     }
 
-    fn prepare_execution(tree: &'a PreparedTree, contract: Contract, half_language: bool) -> Result<Self> {
+    fn prepare_execution(
+        tree: &'a PreparedTree,
+        contract: Contract,
+        half_language: bool,
+    ) -> Result<Self> {
         let root = tree.node(tree.root_index())?;
         if root.type_id != types::TIMBRE_TYPE_ID
             || !tree.payload(tree.root_index())?.is_empty()
@@ -92,7 +99,7 @@ impl<'a> Sv1TimbreNetwork<'a> {
             sampler: Sampler::prepare(tree, nodes[3])?,
             bank,
             styles: TimbreStyles::prepare(tree, root.children[1])?,
-            style_node:root.children[1],
+            style_node: root.children[1],
             decoder: nodes[4..].try_into().unwrap(),
         })
     }

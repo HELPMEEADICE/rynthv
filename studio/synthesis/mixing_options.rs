@@ -6,7 +6,10 @@ pub(super) fn validate_project_mixer(value: Option<&Value>) -> Result<(), String
         return Ok(());
     };
     let object = value.as_object().ok_or("工程 projectMixer 必须为对象")?;
-    if object.get("linkRoomSettings").is_some_and(|value| !value.is_boolean()) {
+    if object
+        .get("linkRoomSettings")
+        .is_some_and(|value| !value.is_boolean())
+    {
         return Err("projectMixer.linkRoomSettings must be a boolean".into());
     }
     Ok(())
@@ -36,14 +39,18 @@ pub(super) fn validate_track_mixer(track: &Track) -> Result<(), String> {
         validate_mixer(&track.mixer)
     }
 }
-pub(super) fn validate_instrument_mixer(mixer:&Extra)->Result<(),String> {
-    let mut rest=mixer.clone();
-    if let Some(value)=rest.get("fxParams") {
+pub(super) fn validate_instrument_mixer(mixer: &Extra) -> Result<(), String> {
+    let mut rest = mixer.clone();
+    if let Some(value) = rest.get("fxParams") {
         if super::effects::Configuration::read(value)?.room.is_some() {
-            return Err("Room Sound is a voice effect; instruments use their microphone room".into());
+            return Err(
+                "Room Sound is a voice effect; instruments use their microphone room".into(),
+            );
         }
     }
-    if let Some(value)=rest.remove("micParams") {super::instruments::microphones::Configuration::parse(&value)?;}
+    if let Some(value) = rest.remove("micParams") {
+        super::instruments::microphones::Configuration::parse(&value)?;
+    }
     validate_mixer(&rest)
 }
 
@@ -58,14 +65,26 @@ impl ExportBypass {
     pub fn read(config: &Extra) -> Result<Self, String> {
         let flag = |key: &str| match config.get(key) {
             None => Ok(false),
-            Some(value) => value.as_bool().ok_or_else(|| format!("导出选项 {key} 必须为布尔值")),
+            Some(value) => value
+                .as_bool()
+                .ok_or_else(|| format!("导出选项 {key} 必须为布尔值")),
         };
-        Ok(Self { pan: flag("bypassPan")?, gain: flag("bypassGain")?, effects: flag("bypassEffects")? })
+        Ok(Self {
+            pan: flag("bypassPan")?,
+            gain: flag("bypassGain")?,
+            effects: flag("bypassEffects")?,
+        })
     }
 
     pub fn apply(self, mixer: &mut Extra) {
-        if self.pan { mixer.insert("pan".into(), 0.0.into()); }
-        if self.gain { mixer.insert("gainDecibel".into(), 0.0.into()); }
-        if self.effects { mixer.remove("fxParams"); }
+        if self.pan {
+            mixer.insert("pan".into(), 0.0.into());
+        }
+        if self.gain {
+            mixer.insert("gainDecibel".into(), 0.0.into());
+        }
+        if self.effects {
+            mixer.remove("fxParams");
+        }
     }
 }

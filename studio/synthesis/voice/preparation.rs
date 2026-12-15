@@ -107,7 +107,9 @@ impl PreparedVoice {
 
     pub fn with_dds_half_precision_language(mut self, enabled: bool) -> Result<Self> {
         if self.family != VoiceFamily::Sv1 {
-            return Err(VoiceError::new("Language precision requires a native DDS voice"));
+            return Err(VoiceError::new(
+                "Language precision requires a native DDS voice",
+            ));
         }
         self.dds_half_precision_language = enabled;
         self.summary = OnceLock::new();
@@ -115,8 +117,8 @@ impl PreparedVoice {
     }
 
     pub(super) fn with_acoustic_version(mut self, version: &str) -> Self {
-        self.retained_acoustic_noise_only = self.family == VoiceFamily::Sv2
-            && super::noise_cadence::retained_only(version);
+        self.retained_acoustic_noise_only =
+            self.family == VoiceFamily::Sv2 && super::noise_cadence::retained_only(version);
         self
     }
 
@@ -147,17 +149,21 @@ impl PreparedVoice {
         }
         let duration = self.model("duration")?;
         match self.family {
-            VoiceFamily::R1Std | VoiceFamily::R2Std => return Err(VoiceError::new("STD banks do not use neural stage preparation")),
+            VoiceFamily::R1Std | VoiceFamily::R2Std => {
+                return Err(VoiceError::new(
+                    "STD banks do not use neural stage preparation",
+                ));
+            }
             VoiceFamily::Sv1 => {
                 crate::synthesis::stages::sv1_duration::Sv1DurationStage::prepare(duration)?;
                 let enhancement = self.f0_enhancement.ok_or_else(|| {
-                    VoiceError::new(
-                        "SV1 voice is missing an F0 enhancement configuration",
-                    )
+                    VoiceError::new("SV1 voice is missing an F0 enhancement configuration")
                 })?;
                 Sv1F0Stage::prepare_native(self.model("f0")?, enhancement)?;
                 Sv1TimbreNetwork::prepare_native_with_language_precision(
-                    self.model("timbre")?, self.dds_half_precision_language)?;
+                    self.model("timbre")?,
+                    self.dds_half_precision_language,
+                )?;
             }
             VoiceFamily::Sv2Compatible => {
                 CompatibleDurationStage::validate(duration)?;
@@ -172,9 +178,17 @@ impl PreparedVoice {
                 super::DurationConfiguration::parse(
                     &duration.resource_bytes(duration.root_index())?,
                 )?;
-                crate::synthesis::stages::duration::conditioning(duration, root.children[1], self.speaker)?;
+                crate::synthesis::stages::duration::conditioning(
+                    duration,
+                    root.children[1],
+                    self.speaker,
+                )?;
                 F0Stage::prepare(self.model("f0")?, self.speaker)?;
-                TimbreNetwork::prepare(self.model("timbre")?, self.speaker, self.retained_acoustic_noise_only)?;
+                TimbreNetwork::prepare(
+                    self.model("timbre")?,
+                    self.speaker,
+                    self.retained_acoustic_noise_only,
+                )?;
             }
         }
         VocoderStage::prepare(self.model("vocoder")?)?;
@@ -182,15 +196,20 @@ impl PreparedVoice {
     }
 
     pub fn member(&self, speaker: &super::Speaker) -> Result<Self> {
-        if self
-            .speakers
-            .get(speaker.id)
-            .is_none_or(|entry| entry.name != speaker.name || entry.part != speaker.part || entry.gain_db.to_bits()!=speaker.gain_db.to_bits())
-        {
+        if self.speakers.get(speaker.id).is_none_or(|entry| {
+            entry.name != speaker.name
+                || entry.part != speaker.part
+                || entry.gain_db.to_bits() != speaker.gain_db.to_bits()
+        }) {
             return Err(VoiceError::new("Speaker is not a member of this choir"));
         }
-        let catalogue=self.member_vocal_modes.iter().find(|m|m.speaker_id==speaker.id)
-            .ok_or_else(||VoiceError::new("Choir member vocal-mode catalogue has not been prepared"))?;
+        let catalogue = self
+            .member_vocal_modes
+            .iter()
+            .find(|m| m.speaker_id == speaker.id)
+            .ok_or_else(|| {
+                VoiceError::new("Choir member vocal-mode catalogue has not been prepared")
+            })?;
         Ok(Self {
             files: self.files.clone(),
             vocoder_override: self.vocoder_override.clone(),
@@ -206,41 +225,78 @@ impl PreparedVoice {
         })
     }
 
-    pub fn selected_speaker(&self) -> Option<usize> {self.speaker}
-
-    pub(crate) fn with_vocoder(&self,source:&Self)->Result<Self> {
-        if source.family!=self.family {return Err(VoiceError::new("Vocoder selection requires matching voice generations"));}
-        let tree=source.shared_model("vocoder")?;
-        let mut files=self.files.clone();
-        for model in files.iter_mut().flat_map(|f|&mut f.trees) {if model.role=="vocoder" {model.tree=Arc::clone(&tree);}}
-        Ok(Self {files,vocoder_override:self.vocoder_override.clone(),family:self.family,f0_enhancement:self.f0_enhancement,
-            dds_half_precision_language:self.dds_half_precision_language,retained_acoustic_noise_only:self.retained_acoustic_noise_only,
-            vocal_modes:self.vocal_modes.clone(),speakers:self.speakers.clone(),member_vocal_modes:Arc::clone(&self.member_vocal_modes),
-            speaker:self.speaker,summary:OnceLock::new()})
+    pub fn selected_speaker(&self) -> Option<usize> {
+        self.speaker
     }
 
-    pub(super) fn with_vocoder_override(mut self, tree: Option<Arc<super::vocoder_override::VocoderOverride>>) -> Self {
+    pub(crate) fn with_vocoder(&self, source: &Self) -> Result<Self> {
+        if source.family != self.family {
+            return Err(VoiceError::new(
+                "Vocoder selection requires matching voice generations",
+            ));
+        }
+        let tree = source.shared_model("vocoder")?;
+        let mut files = self.files.clone();
+        for model in files.iter_mut().flat_map(|f| &mut f.trees) {
+            if model.role == "vocoder" {
+                model.tree = Arc::clone(&tree);
+            }
+        }
+        Ok(Self {
+            files,
+            vocoder_override: self.vocoder_override.clone(),
+            family: self.family,
+            f0_enhancement: self.f0_enhancement,
+            dds_half_precision_language: self.dds_half_precision_language,
+            retained_acoustic_noise_only: self.retained_acoustic_noise_only,
+            vocal_modes: self.vocal_modes.clone(),
+            speakers: self.speakers.clone(),
+            member_vocal_modes: Arc::clone(&self.member_vocal_modes),
+            speaker: self.speaker,
+            summary: OnceLock::new(),
+        })
+    }
+
+    pub(super) fn with_vocoder_override(
+        mut self,
+        tree: Option<Arc<super::vocoder_override::VocoderOverride>>,
+    ) -> Self {
         self.vocoder_override = tree;
         self.summary = OnceLock::new();
         self
     }
 
-    pub fn has_vocoder_override(&self) -> bool { self.vocoder_override.is_some() }
+    pub fn has_vocoder_override(&self) -> bool {
+        self.vocoder_override.is_some()
+    }
 
     pub(crate) fn require_vocoder_override(&self, required: bool) -> Result<()> {
         if required && self.family.requires_identity() {
-            self.vocoder_override.as_ref().ok_or_else(|| VoiceError::new("VOCODER_OVERRIDE_REQUIRED"))?.validate_current()?;
+            self.vocoder_override
+                .as_ref()
+                .ok_or_else(|| VoiceError::new("VOCODER_OVERRIDE_REQUIRED"))?
+                .validate_current()?;
         }
         Ok(())
     }
 
     pub fn model(&self, role: &str) -> Result<&PreparedTree> {
-        if role == "vocoder" && let Some(model) = &self.vocoder_override { model.validate_current()?; return Ok(&model.tree); }
+        if role == "vocoder"
+            && let Some(model) = &self.vocoder_override
+        {
+            model.validate_current()?;
+            return Ok(&model.tree);
+        }
         Ok(self.find_model(role)?.tree.as_ref())
     }
 
     pub(crate) fn shared_model(&self, role: &str) -> Result<Arc<PreparedTree>> {
-        if role == "vocoder" && let Some(model) = &self.vocoder_override { model.validate_current()?; return Ok(Arc::clone(&model.tree)); }
+        if role == "vocoder"
+            && let Some(model) = &self.vocoder_override
+        {
+            model.validate_current()?;
+            return Ok(Arc::clone(&model.tree));
+        }
         Ok(Arc::clone(&self.find_model(role)?.tree))
     }
 

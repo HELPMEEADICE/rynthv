@@ -49,8 +49,8 @@ pub(crate) fn convert_with_checkpoint(
             }
         }
     } else {
-        use kernels::{RADIUS, PHASES};
-        let kernels=kernels::get(audio.sample_rate(),rate);
+        use kernels::{PHASES, RADIUS};
+        let kernels = kernels::get(audio.sample_rate(), rate);
         for frame in 0..count / channels {
             if frame % 1024 == 0 {
                 checkpoint()?;

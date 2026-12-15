@@ -13,36 +13,56 @@ pub(super) fn synthesize(
     phrase: &PreparedPhrase,
     checkpoint: impl FnMut(RenderStage) -> Result<()>,
 ) -> Result<RenderResult> {
-    synthesize_with(voice,identity,phrase,checkpoint,|v,i,p,c|super::render::synthesize_member(v,i,p,c))
+    synthesize_with(voice, identity, phrase, checkpoint, |v, i, p, c| {
+        super::render::synthesize_member(v, i, p, c)
+    })
 }
 
 pub(super) fn synthesize_with(
-    voice:&PreparedVoice,identity:Option<u64>,phrase:&PreparedPhrase,
-    mut checkpoint:impl FnMut(RenderStage)->Result<()>,
-    mut render:impl FnMut(&PreparedVoice,Option<u64>,&PreparedPhrase,&mut dyn FnMut(RenderStage)->Result<()>)->Result<RenderResult>,
-)->Result<RenderResult> {
-    let seating=phrase.unison.seating(&voice.speakers)?;
+    voice: &PreparedVoice,
+    identity: Option<u64>,
+    phrase: &PreparedPhrase,
+    mut checkpoint: impl FnMut(RenderStage) -> Result<()>,
+    mut render: impl FnMut(
+        &PreparedVoice,
+        Option<u64>,
+        &PreparedPhrase,
+        &mut dyn FnMut(RenderStage) -> Result<()>,
+    ) -> Result<RenderResult>,
+) -> Result<RenderResult> {
+    let seating = phrase.unison.seating(&voice.speakers)?;
     let mut mixed = Mix::default();
     let mut lead = None;
     let mut timings = StageTimings::default();
-    let mut pitch=super::ensemble_pitch::EnsemblePitch::default();
+    let mut pitch = super::ensemble_pitch::EnsemblePitch::default();
 
     let normalization = (1.0 / seating.count as f32).sqrt();
     let member_phrases = crate::synthesis::unison::prepare_members(voice, phrase, &seating)?;
     for index in 0..seating.count {
         crate::synthesis::execution::checkpoint()?;
-        let speaker=seating.speakers[seating.first+index].map(|id|voice.speakers.get(id)
-            .ok_or_else(||VoiceError::new("Seating references an undeclared choir member"))).transpose()?;
-        let selected=speaker.map(|speaker|voice.member(speaker)).transpose()?;
-        #[cfg(feature="acoustic-diagnostic")]
-        let _member_trace=crate::synthesis::stages::duration::diagnostic::member_scope(index,speaker.map(|s|s.id));
-        let member=selected.as_ref().unwrap_or(voice);
+        let speaker = seating.speakers[seating.first + index]
+            .map(|id| {
+                voice
+                    .speakers
+                    .get(id)
+                    .ok_or_else(|| VoiceError::new("Seating references an undeclared choir member"))
+            })
+            .transpose()?;
+        let selected = speaker.map(|speaker| voice.member(speaker)).transpose()?;
+        #[cfg(feature = "acoustic-diagnostic")]
+        let _member_trace = crate::synthesis::stages::duration::diagnostic::member_scope(
+            index,
+            speaker.map(|s| s.id),
+        );
+        let member = selected.as_ref().unwrap_or(voice);
         let member_phrase = &member_phrases[index];
         let result = render(member, identity, member_phrase, &mut checkpoint)?;
-        if seating.count>1 {pitch.add(&result.visuals.pitch)?;}
+        if seating.count > 1 {
+            pitch.add(&result.visuals.pitch)?;
+        }
         mixed.add(
             &result.state.components,
-            normalization * 10.0_f32.powf(speaker.map_or(0.0,|s|s.gain_db) / 20.0),
+            normalization * 10.0_f32.powf(speaker.map_or(0.0, |s| s.gain_db) / 20.0),
         )?;
         timings.duration_ms += result.timings.duration_ms;
         timings.pitch_ms += result.timings.pitch_ms;
@@ -55,7 +75,9 @@ pub(super) fn synthesize_with(
         }
     }
     let mut result = lead.ok_or_else(|| VoiceError::new("Choir produced no members"))?;
-    if seating.count>1 {pitch.finish(&mut result.visuals.pitch);}
+    if seating.count > 1 {
+        pitch.finish(&mut result.visuals.pitch);
+    }
     result.state.components = mixed.finish()?;
     result.audio = result
         .state

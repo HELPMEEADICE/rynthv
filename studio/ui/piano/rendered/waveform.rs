@@ -22,10 +22,29 @@ pub(super) fn draw(
     now: Instant,
 ) -> bool {
     let track = app.editor.current_track();
-    let inputs = Draw { app, painter, canvas, group, snapshot, notes, visuals, now };
+    let inputs = Draw {
+        app,
+        painter,
+        canvas,
+        group,
+        snapshot,
+        notes,
+        visuals,
+        now,
+    };
     if app.synthesis.morph_enabled(track.id) {
-        let left = seconds_at_x(app, &snapshot.input.tempo, canvas, painter.clip_rect().left());
-        let right = seconds_at_x(app, &snapshot.input.tempo, canvas, painter.clip_rect().right());
+        let left = seconds_at_x(
+            app,
+            &snapshot.input.tempo,
+            canvas,
+            painter.clip_rect().left(),
+        );
+        let right = seconds_at_x(
+            app,
+            &snapshot.input.tempo,
+            canvas,
+            painter.clip_rect().right(),
+        );
         let mut animating = false;
         for waveform in app.synthesis.morph_waveforms_in(track.id, left..right) {
             animating |= draw_waveform(&inputs, waveform);
@@ -37,8 +56,16 @@ pub(super) fn draw(
 }
 
 pub(super) fn active_notes(input: &OwnerInput) -> Vec<&NoteInput> {
-    input.notes.iter().filter(|note|
-        note.attributes.get("muted").and_then(serde_json::Value::as_bool) != Some(true)).collect()
+    input
+        .notes
+        .iter()
+        .filter(|note| {
+            note.attributes
+                .get("muted")
+                .and_then(serde_json::Value::as_bool)
+                != Some(true)
+        })
+        .collect()
 }
 
 #[derive(Clone, Copy)]
@@ -54,7 +81,16 @@ struct Draw<'a> {
 }
 
 fn draw_waveform(context: &Draw<'_>, waveform: &Waveform) -> bool {
-    let Draw { app, painter, canvas, group, snapshot, notes, visuals, now } = *context;
+    let Draw {
+        app,
+        painter,
+        canvas,
+        group,
+        snapshot,
+        notes,
+        visuals,
+        now,
+    } = *context;
     let input = &snapshot.input;
     let tempo = &input.tempo;
     let active = app.editor.reference == Some(group.reference.id);
@@ -71,7 +107,9 @@ fn draw_waveform(context: &Draw<'_>, waveform: &Waveform) -> bool {
     let audio_right = x_at_seconds(app, tempo, canvas, waveform.end_seconds());
     let visible_left = audio_left.max(clip.left());
     let visible_right = audio_right.min(clip.right());
-    if visible_right <= visible_left { return false; }
+    if visible_right <= visible_left {
+        return false;
+    }
     let onset_x = |note: &NoteInput| {
         x_at(
             canvas,
@@ -79,16 +117,19 @@ fn draw_waveform(context: &Draw<'_>, waveform: &Waveform) -> bool {
             beats(note.onset.0 + input.content_offset.0),
         )
     };
-    let first = notes.partition_point(|note| onset_x(note) <= visible_left).saturating_sub(1);
+    let first = notes
+        .partition_point(|note| onset_x(note) <= visible_left)
+        .saturating_sub(1);
     for (index, note) in notes.iter().enumerate().skip(first) {
-
         let left = if index == 0 {
             f32::NEG_INFINITY
         } else {
             onset_x(note)
         }
         .max(visible_left);
-        if left >= visible_right { break; }
+        if left >= visible_right {
+            break;
+        }
         let right = notes
             .get(index + 1)
             .map_or(audio_right, |next| onset_x(next))
@@ -102,8 +143,8 @@ fn draw_waveform(context: &Draw<'_>, waveform: &Waveform) -> bool {
             continue;
         }
         let mut mesh = Mesh::default();
-        let [r,g,b]=app.preferences.voice_accent;
-        let mut flash = Flash::new(clip, pixel, Color32::from_rgb(r,g,b));
+        let [r, g, b] = app.preferences.voice_accent;
+        let mut flash = Flash::new(clip, pixel, Color32::from_rgb(r, g, b));
         let columns = ((right - left) / pixel).ceil() as usize;
         mesh.reserve_vertices(columns * 4);
         mesh.reserve_triangles(columns * 2);

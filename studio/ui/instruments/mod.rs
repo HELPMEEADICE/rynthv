@@ -1,8 +1,8 @@
 pub mod dynamics;
-pub mod lanes;
 mod effects;
 mod ensemble;
-pub(crate) use effects::room::{apply_link as link_room_settings,linked as room_settings_linked};
+pub mod lanes;
+pub(crate) use effects::room::{apply_link as link_room_settings, linked as room_settings_linked};
 mod controls;
 mod smart;
 pub(crate) use smart::articulations as effective_articulations;
@@ -13,8 +13,8 @@ mod manager;
 mod manager_card;
 mod mixer;
 mod note;
-pub mod rewrite;
 mod panel;
+pub mod rewrite;
 mod selector;
 mod settings;
 pub mod visuals;
@@ -64,7 +64,11 @@ fn unavailable_versions(
         if failure.selection.database_id == database_id
             && instruments.entry(&failure.selection).is_none()
         {
-            let label = format!("{} · {}", failure.selection.revision, crate::i18n::t("加载失败"));
+            let label = format!(
+                "{} · {}",
+                failure.selection.revision,
+                crate::i18n::t("加载失败")
+            );
             ui.add_enabled(false, eframe::egui::Button::selectable(false, label))
                 .on_disabled_hover_text(failure.errors.join("\n"));
         }
@@ -115,13 +119,21 @@ pub fn toolbar(app: &mut App, ui: &mut eframe::egui::Ui) {
             app.piano_tool = tool;
         }
     }
-    for (tool,icon,label) in [
-        (Tool::PitchAnchor,Icon::PitchAnchor,"Pitch"),
-        (Tool::PitchDraw,Icon::PitchDraw,"Draw Pitch"),
+    for (tool, icon, label) in [
+        (Tool::PitchAnchor, Icon::PitchAnchor, "Pitch"),
+        (Tool::PitchDraw, Icon::PitchDraw, "Draw Pitch"),
     ] {
-        if ui.add(IconButton::new(icon,crate::i18n::t(label)).framed()
-            .selected(app.piano_tool==tool)).clicked() {
-            app.commit_lyric();app.piano_tool=tool;app.show_pitch=true;
+        if ui
+            .add(
+                IconButton::new(icon, crate::i18n::t(label))
+                    .framed()
+                    .selected(app.piano_tool == tool),
+            )
+            .clicked()
+        {
+            app.commit_lyric();
+            app.piano_tool = tool;
+            app.show_pitch = true;
         }
     }
 }

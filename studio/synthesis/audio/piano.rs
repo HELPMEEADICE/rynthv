@@ -54,7 +54,6 @@ pub(super) struct PianoSynth {
 }
 
 impl PianoSynth {
-
     pub fn new(sample_rate: u32, control: PianoControl) -> Self {
         let sample_rate = f64::from(sample_rate);
 
@@ -89,7 +88,6 @@ impl PianoSynth {
                 .iter()
                 .position(|voice| !voice.active())
                 .unwrap_or_else(|| {
-
                     self.voices
                         .iter()
                         .enumerate()

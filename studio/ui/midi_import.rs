@@ -6,7 +6,11 @@ use crate::{
 use eframe::egui::*;
 
 pub fn show(app: &mut App, ctx: &Context) {
-    if app.midi_import.as_ref().is_some_and(|import| import.mode == MidiImportMode::NewProject) {
+    if app
+        .midi_import
+        .as_ref()
+        .is_some_and(|import| import.mode == MidiImportMode::NewProject)
+    {
         return;
     }
     let Some(mut import) = app.midi_import.take() else {
@@ -53,7 +57,10 @@ pub fn show(app: &mut App, ctx: &Context) {
                     });
                 }
                 MidiImportPhase::Failed(error) => {
-                    ui.label(RichText::new(crate::i18n::message(error)).color(Color32::from_rgb(232, 147, 127)));
+                    ui.label(
+                        RichText::new(crate::i18n::message(error))
+                            .color(Color32::from_rgb(232, 147, 127)),
+                    );
                 }
                 MidiImportPhase::Ready { file, selected } => {
                     ui.horizontal(|ui| {
@@ -95,8 +102,12 @@ pub fn show(app: &mut App, ctx: &Context) {
                         .any(|(track, &selected)| selected && !track.notes.is_empty());
                     ui.label(
                         RichText::new(match import.mode {
-                            MidiImportMode::NewProject => crate::i18n::t("新建工程，使用 MIDI 的曲速和拍号。"),
-                            MidiImportMode::Tracks => crate::i18n::t("从工程起点追加音轨，保留当前曲速和拍号。"),
+                            MidiImportMode::NewProject => {
+                                crate::i18n::t("新建工程，使用 MIDI 的曲速和拍号。")
+                            }
+                            MidiImportMode::Tracks => {
+                                crate::i18n::t("从工程起点追加音轨，保留当前曲速和拍号。")
+                            }
                         })
                         .size(11.0)
                         .color(MUTED()),
@@ -107,21 +118,24 @@ pub fn show(app: &mut App, ctx: &Context) {
                             .color(MUTED()),
                     );
                     if !file.warnings.is_empty() {
-                        CollapsingHeader::new(crate::lformat!("导入提示（{}）", file.warnings.len())).show(
-                            ui,
-                            |ui| {
-                                ScrollArea::vertical()
-                                    .id_salt("midi-import-warnings")
-                                    .max_height(100.0)
-                                    .show(ui, |ui| {
-                                        for warning in &file.warnings {
-                                            ui.label(
-                                                RichText::new(crate::i18n::message(warning)).size(11.0).color(MUTED()),
-                                            );
-                                        }
-                                    });
-                            },
-                        );
+                        CollapsingHeader::new(crate::lformat!(
+                            "导入提示（{}）",
+                            file.warnings.len()
+                        ))
+                        .show(ui, |ui| {
+                            ScrollArea::vertical()
+                                .id_salt("midi-import-warnings")
+                                .max_height(100.0)
+                                .show(ui, |ui| {
+                                    for warning in &file.warnings {
+                                        ui.label(
+                                            RichText::new(crate::i18n::message(warning))
+                                                .size(11.0)
+                                                .color(MUTED()),
+                                        );
+                                    }
+                                });
+                        });
                     }
                     if file.tracks.iter().all(|track| track.notes.is_empty()) {
                         ui.label(crate::i18n::t("文件中没有可导入的音符。"));
@@ -129,16 +143,22 @@ pub fn show(app: &mut App, ctx: &Context) {
                 }
             }
             if let Some(error) = &import.validation_error {
-                ui.label(RichText::new(crate::i18n::message(error)).color(Color32::from_rgb(232, 147, 127)));
+                ui.label(
+                    RichText::new(crate::i18n::message(error))
+                        .color(Color32::from_rgb(232, 147, 127)),
+                );
             }
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 let size = vec2((ui.available_width() - 10.0) / 2.0, 34.0);
-                cancel = ui.add_sized(size, Button::new(crate::i18n::t("取消"))).clicked();
+                cancel = ui
+                    .add_sized(size, Button::new(crate::i18n::t("取消")))
+                    .clicked();
                 ui.add_space(2.0);
                 let accent = accent(ui);
                 let confirm = Button::new(RichText::new(crate::i18n::t("导入")).color(CANVAS()));
-                submit = super::prompt::action_button(ui, confirm, size, can_import, accent).clicked();
+                submit =
+                    super::prompt::action_button(ui, confirm, size, can_import, accent).clicked();
             });
         });
     if modal.is_top_modal && !modal.any_popup_open {

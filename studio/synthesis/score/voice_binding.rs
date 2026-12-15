@@ -15,10 +15,13 @@ pub fn validate_voice(
             "Loaded voice configuration has no name or version",
         ));
     }
-    let selected = crate::model::effective_singer_database(&input.voice.track_default_database, &input.voice.database);
+    let selected = crate::model::effective_singer_database(
+        &input.voice.track_default_database,
+        &input.voice.database,
+    );
     let database = selected
-            .as_object()
-            .ok_or_else(|| VoiceError::new("The selected voice database must be an object"))?;
+        .as_object()
+        .ok_or_else(|| VoiceError::new("The selected voice database must be an object"))?;
     if let Some(selected) = selector(database.get("name"), "name")?
         && selected != name
     {

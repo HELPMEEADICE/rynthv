@@ -26,7 +26,10 @@ pub(super) fn show(app: &mut App, ui: &mut Ui, selection: &PerformanceSelection,
                 .selected_text(label)
                 .show_ui(ui, |ui| {
                     if ui
-                        .selectable_label(selection.accent.as_deref() == Some(""), crate::i18n::t("自动"))
+                        .selectable_label(
+                            selection.accent.as_deref() == Some(""),
+                            crate::i18n::t("自动"),
+                        )
                         .clicked()
                     {
                         clicked = Some(None);
@@ -45,9 +48,9 @@ pub(super) fn show(app: &mut App, ui: &mut Ui, selection: &PerformanceSelection,
                     }
                 })
                 .response
-                .on_disabled_hover_text(
-                    crate::i18n::t("说唱声调仅用于汉语普通话，请选择语言均为汉语普通话的音符。"),
-                );
+                .on_disabled_hover_text(crate::i18n::t(
+                    "说唱声调仅用于汉语普通话，请选择语言均为汉语普通话的音符。",
+                ));
         });
         if let Some(value) = clicked {
             app.commit_lyric();

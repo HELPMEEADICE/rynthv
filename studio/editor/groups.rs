@@ -9,7 +9,6 @@ pub enum GroupEdit {
 }
 
 impl Editor {
-
     pub fn insert_group(&mut self, track_id: EntityId, start: i64, duration: i64) -> EntityId {
         let track = self
             .project
@@ -36,8 +35,8 @@ impl Editor {
             .push(reference);
         self.track = track_id;
         self.reference = Some(id);
-        self.track_focus=false;
-        self.track_anchor=track_id;
+        self.track_focus = false;
+        self.track_anchor = track_id;
         self.selected.clear();
         id
     }
@@ -61,9 +60,14 @@ impl Editor {
 
     pub fn exportable_group_ref(&self) -> Option<&GroupRef> {
         let track = self.current_track();
-        if track.is_instrumental() || track.is_instrument() { return None }
-        self.active_ref().filter(|r| self.project.group(&r.group_id)
-            .is_some_and(|group| group.notes.iter().any(|n| r.note_range(n).is_some())))
+        if track.is_instrumental() || track.is_instrument() {
+            return None;
+        }
+        self.active_ref().filter(|r| {
+            self.project
+                .group(&r.group_id)
+                .is_some_and(|group| group.notes.iter().any(|n| r.note_range(n).is_some()))
+        })
     }
 
     pub fn group_at(&self, global: i64) -> Option<EntityId> {

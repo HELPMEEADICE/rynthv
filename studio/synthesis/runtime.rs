@@ -1,22 +1,23 @@
 mod compute;
 mod context;
-mod effects;
 mod control;
+mod effects;
 mod events;
 mod export;
+mod imports;
 mod library;
 mod metronome;
-mod mixer;
 mod midi_input;
+mod mixer;
 mod playback;
 mod recordings;
-mod routing;
 mod rocoflex;
+mod routing;
 mod transport;
 mod visuals;
 mod voices;
 mod worker;
-#[cfg(feature="acoustic-diagnostic")]
+#[cfg(feature = "acoustic-diagnostic")]
 pub use worker::scheduling_diagnostic;
 
 use super::{
@@ -44,7 +45,8 @@ pub enum VoiceState {
 }
 
 pub struct Runtime {
-compute:compute::State,
+    imports: imports::Imports,
+    compute: compute::State,
     pub instruments: super::instruments::Instruments,
     morphs: rocoflex::Morphs,
     effects: effects::Effects,
@@ -86,10 +88,16 @@ compute:compute::State,
 
 impl Runtime {
     pub fn new(repaint: eframe::egui::Context) -> Self {
-        let library=VoiceLibrary::new(repaint.clone());
-        let instruments=super::instruments::Instruments::deferred(library.settings.instruments.clone());
+        let library = VoiceLibrary::new(repaint.clone());
+        let instruments =
+            super::instruments::Instruments::deferred(library.settings.instruments.clone());
         Self {
-            compute:compute::State::new(library.settings.compute_backend,library.settings.compute_adapter.clone(),repaint.clone()),
+            imports: Default::default(),
+            compute: compute::State::new(
+                library.settings.compute_backend,
+                library.settings.compute_adapter.clone(),
+                repaint.clone(),
+            ),
             instruments,
             morphs: Default::default(),
             effects: Default::default(),
@@ -131,10 +139,15 @@ impl Runtime {
     }
 
     pub fn poll(&mut self) {
-if self.compute.poll(){self.last_revision=None;}
-        if self.instruments.poll(&self.repaint){self.instruments_changed=true;}
+        if self.compute.poll() {
+            self.last_revision = None;
+        }
+        if self.instruments.poll(&self.repaint) {
+            self.instruments_changed = true;
+        }
         self.render_wake.begin_poll();
         self.instrumentals.poll();
+        self.poll_imports();
         self.poll_library();
         self.poll_context_import();
         self.poll_voices();
@@ -177,8 +190,10 @@ if self.compute.poll(){self.last_revision=None;}
     }
     pub fn reload_voice(&mut self, key: &VoiceSelection) {
         if let Some(voice) = self.voices.remove(key) {
-            self.morphs.forget_voice(voice.plan.requests.keys().copied());
-            self.effects.forget_sources(voice.plan.requests.keys().copied());
+            self.morphs
+                .forget_voice(voice.plan.requests.keys().copied());
+            self.effects
+                .forget_sources(voice.plan.requests.keys().copied());
         }
         self.last_revision = None;
         self.export_owners
@@ -190,7 +205,7 @@ if self.compute.poll(){self.last_revision=None;}
     pub fn reset_project(&mut self) {
         self.instruments.reset();
         self.morphs.reset();
-        self.effects=Default::default();
+        self.effects = Default::default();
         self.audition_key(None);
         self.clear_voices();
         self.instrumentals = super::instrumental::AudioLibrary::default();
@@ -245,7 +260,9 @@ if self.compute.poll(){self.last_revision=None;}
             .any(|v| matches!(v.state, VoiceState::Loading))
     }
     pub fn is_busy(&self) -> bool {
-        self.effects.busy() || self.instruments.busy() || self.library.is_scanning()
+        self.effects.busy()
+            || self.instruments.busy()
+            || self.library.is_scanning()
             || self.export.is_some()
             || self.morphs.busy()
             || self.voices.values().any(|v| {
@@ -259,13 +276,24 @@ if self.compute.poll(){self.last_revision=None;}
         self.voices.values().any(|v| v.audio.is_some()) || !self.recordings.layers.is_empty()
     }
     pub fn is_synthesizing(&self) -> bool {
-        self.effects.busy() || self.instruments.busy() || self.voices.values().any(|voice|voice.ready && (voice.waiting || voice.stats.running>0 || voice.stats.queued>0))
+        self.effects.busy()
+            || self.instruments.busy()
+            || self.voices.values().any(|voice| {
+                voice.ready && (voice.waiting || voice.stats.running > 0 || voice.stats.queued > 0)
+            })
     }
     pub fn visuals(&self, owner: OwnerId) -> impl Iterator<Item = &VisualTimeline> {
-        self.visuals.range(owner.reference()..=owner.reference().section(u64::MAX)).map(|(_, visuals)| visuals)
+        self.visuals
+            .range(owner.reference()..=owner.reference().section(u64::MAX))
+            .map(|(_, visuals)| visuals)
     }
-    pub fn phonemes(&self, owner: OwnerId) -> impl Iterator<Item = &crate::synthesis::rendered::PhonemeSnapshot> {
-        self.phonemes.range(owner.reference()..=owner.reference().section(u64::MAX)).map(|(_, phones)| phones)
+    pub fn phonemes(
+        &self,
+        owner: OwnerId,
+    ) -> impl Iterator<Item = &crate::synthesis::rendered::PhonemeSnapshot> {
+        self.phonemes
+            .range(owner.reference()..=owner.reference().section(u64::MAX))
+            .map(|(_, phones)| phones)
     }
     pub fn is_exporting(&self) -> bool {
         self.export.is_some()
@@ -280,11 +308,11 @@ if self.compute.poll(){self.last_revision=None;}
         (seconds > 0.0).then_some(seconds)
     }
     pub fn status(&self) -> &'static str {
-        if self.instruments.busy(){
+        if self.instruments.busy() {
             "Rendering Instrument"
-        }else if !self.instruments.errors.is_empty(){
+        } else if !self.instruments.errors.is_empty() {
             "Instrument rendering failed"
-        }else if self.recording_error.is_some() {
+        } else if self.recording_error.is_some() {
             "伴奏混音失败 · 查看渲染面板"
         } else if !self.recordings.pending.is_empty() {
             "伴奏未就绪 · 查看伴奏轨"

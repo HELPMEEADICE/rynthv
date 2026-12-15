@@ -26,10 +26,12 @@ pub fn recompute(
     mut checkpoint: impl FnMut(RenderStage) -> Result<()>,
 ) -> Result<RecomputedAcoustics> {
     if phrase.vocal_modes != base.prepared.phrase.vocal_modes {
-        return Err(VoiceError::new("Vocal-mode edits require whole-owner acoustic recomputation"));
+        return Err(VoiceError::new(
+            "Vocal-mode edits require whole-owner acoustic recomputation",
+        ));
     }
     let mut prepared_phrase = phrase.clone();
-    prepared_phrase.mode_coefficients = crate::synthesis::vocal_modes::for_phrase(voice,phrase)?;
+    prepared_phrase.mode_coefficients = crate::synthesis::vocal_modes::for_phrase(voice, phrase)?;
     let (base_pitch_features, base_timbre_features) = base.prepared.sv2_features()?;
     let mapping = topology::validate(phrase, &base.prepared.phrase, edit)?;
     checkpoint(RenderStage::Duration)?;
@@ -109,7 +111,11 @@ pub fn recompute(
 
     checkpoint(RenderStage::Timbre)?;
     let started = Instant::now();
-    let stage = TimbreNetwork::prepare(voice.model("timbre")?, voice.speaker, voice.retained_acoustic_noise_only)?;
+    let stage = TimbreNetwork::prepare(
+        voice.model("timbre")?,
+        voice.speaker,
+        voice.retained_acoustic_noise_only,
+    )?;
     let fresh = stage.prepare_features(&phrase.notes, &phones)?;
     let timbre_features =
         fresh.reuse_rows_from(base_timbre_features, &mapping.note_rows, &phone_rows)?;

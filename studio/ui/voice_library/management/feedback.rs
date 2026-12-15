@@ -17,7 +17,10 @@ pub(super) fn status(
             });
         }
         VoiceState::Loaded(_) if app.synthesis.voice_error(selection).is_none() => {
-            text(ui, RichText::new(crate::i18n::t("已加载")).color(crate::ui::theme::accent(ui)));
+            text(
+                ui,
+                RichText::new(crate::i18n::t("已加载")).color(crate::ui::theme::accent(ui)),
+            );
         }
         _ => {}
     }
@@ -75,10 +78,23 @@ pub(super) fn diagnostics(app: &App, ui: &mut Ui, entry: &VoiceCatalogEntry) {
         }
     }
     let required = app.synthesis.library.settings.experiments.r2_vocoder
-        && entry.family.is_some_and(|family| family.requires_identity());
+        && entry
+            .family
+            .is_some_and(|family| family.requires_identity());
     if required {
-        let active = app.synthesis.inventory(&entry.selection()).and_then(|v| v.preparation()).is_some_and(|v| v.has_vocoder_override());
-        text(ui, crate::i18n::t(if active { "VOCODER_OVERRIDE_ACTIVE" } else { "VOCODER_OVERRIDE_PENDING" }));
+        let active = app
+            .synthesis
+            .inventory(&entry.selection())
+            .and_then(|v| v.preparation())
+            .is_some_and(|v| v.has_vocoder_override());
+        text(
+            ui,
+            crate::i18n::t(if active {
+                "VOCODER_OVERRIDE_ACTIVE"
+            } else {
+                "VOCODER_OVERRIDE_PENDING"
+            }),
+        );
     }
 }
 

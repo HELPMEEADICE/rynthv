@@ -99,7 +99,6 @@ pub(crate) fn sinusoidal(value: f32, width: usize, output: &mut Vec<f32>) -> Res
     output.resize(start + width, 0.0);
     let half = width / 2;
     for index in 0..half {
-
         let divisor = 10000.0_f32.powf((2 * index) as f32 / width as f32);
         let (sin, cos) = (value / divisor).sin_cos();
         output[start + index] = sin;

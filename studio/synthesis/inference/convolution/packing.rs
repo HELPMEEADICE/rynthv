@@ -14,7 +14,6 @@ pub(super) struct PackedWeights {
 }
 
 impl PackedWeights {
-
     pub(super) fn new(taps: &[DenseMatrix]) -> Result<Self, MatrixError> {
         let input_channels = taps[0].columns();
         let output_channels = taps[0].rows();
@@ -27,8 +26,15 @@ impl PackedWeights {
             .div_ceil(OUTPUT_BLOCK)
             .checked_mul(block_length)
             .ok_or(MatrixError::InvalidShape)?;
-        let integer_taps=taps.iter().any(DenseMatrix::has_integer_execution).then(||Arc::from(taps));
-        let mut values = if integer_taps.is_some() {Vec::new()} else {vec![0.0; length]};
+        let integer_taps = taps
+            .iter()
+            .any(DenseMatrix::has_integer_execution)
+            .then(|| Arc::from(taps));
+        let mut values = if integer_taps.is_some() {
+            Vec::new()
+        } else {
+            vec![0.0; length]
+        };
         for (block, target) in values.chunks_exact_mut(block_length).enumerate() {
             let first_output = block * OUTPUT_BLOCK;
             let channels = (output_channels - first_output).min(OUTPUT_BLOCK);
@@ -58,8 +64,10 @@ impl PackedWeights {
         self.output_channels
     }
 
-    pub(in crate::synthesis::inference) fn values(&self)->&Arc<[f32]>{&self.values}
- pub(super) fn blocks(&self) -> std::slice::ChunksExact<'_, f32> {
+    pub(in crate::synthesis::inference) fn values(&self) -> &Arc<[f32]> {
+        &self.values
+    }
+    pub(super) fn blocks(&self) -> std::slice::ChunksExact<'_, f32> {
         self.values.chunks_exact(self.block_length)
     }
 }

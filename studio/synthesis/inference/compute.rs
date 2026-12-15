@@ -1,7 +1,7 @@
 //! Compute selection belongs to a render scope, independent of the editor renderer.
 
 use web_time::Instant;
-#[path="../../../src/synthesis/inference/compute/diagnostics.rs"]
+#[path = "../../../src/synthesis/inference/compute/diagnostics.rs"]
 mod diagnostics;
 
 use super::{

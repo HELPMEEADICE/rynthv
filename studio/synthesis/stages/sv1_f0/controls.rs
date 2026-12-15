@@ -16,7 +16,6 @@ pub(super) struct Controls {
 
 #[derive(Clone, Copy)]
 pub(super) struct Defaults {
-
     pub temperature: f32,
 
     pub flagged_temperature_scale: f32,
@@ -72,13 +71,10 @@ pub(super) fn prepare(
                     controls.map_or(0.0, |controls| controls.position_c),
                 )
             }
-            Contract::Native { enhancement } => {
-
-                (
-                    defaults.temperature,
-                    if note.kind == 1 { 0.0 } else { enhancement },
-                )
-            }
+            Contract::Native { enhancement } => (
+                defaults.temperature,
+                if note.kind == 1 { 0.0 } else { enhancement },
+            ),
         };
         temperature.extend(std::iter::repeat_n(note_temperature, count));
         position_c.extend(std::iter::repeat_n(value, count));
@@ -93,7 +89,6 @@ pub(super) fn prepare(
         .map(|((&temperature, a), c)| {
             let position_b = match contract {
                 Contract::Compatible => {
-
                     let scale = if f64::from(temperature) > 0.8 {
                         ((1.2 - f64::from(temperature)) / 0.4).max(0.0)
                     } else {
@@ -102,7 +97,6 @@ pub(super) fn prepare(
                     (f64::from(defaults.position_scale) * scale) as f32
                 }
                 Contract::Native { .. } => {
-
                     if temperature > 0.8 {
                         defaults.position_scale * (temperature * -2.5 + 3.0).max(0.0)
                     } else {
@@ -113,8 +107,12 @@ pub(super) fn prepare(
             [a, position_b, c]
         })
         .collect();
-    let tokens: Vec<&str> = phones.iter().map(|phone|
-        crate::synthesis::voice::resource_phone_symbol(&phone.token).unwrap_or(&phone.token)).collect();
+    let tokens: Vec<&str> = phones
+        .iter()
+        .map(|phone| {
+            crate::synthesis::voice::resource_phone_symbol(&phone.token).unwrap_or(&phone.token)
+        })
+        .collect();
     let mut phone_seeds = SeedSource::context(&tokens, phone_frames, "magic", 0)
         .map_err(|error| VoiceError::new(error.to_string()))?;
     let mut note_seeds = SeedSource::new(pitch_seeds, note_frames)

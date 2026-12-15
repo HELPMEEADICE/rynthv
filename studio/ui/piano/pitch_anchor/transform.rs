@@ -99,7 +99,6 @@ pub(super) fn apply(
                 Some(control.clone())
             }
         })
-
         .collect::<Option<Vec<_>>>()
         .unwrap_or_else(|| original.to_vec())
 }

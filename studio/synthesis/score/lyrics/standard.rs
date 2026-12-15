@@ -52,7 +52,8 @@ impl StandardLexicon {
             }
             Some(language @ (Language::English | Language::Cantonese))
                 if pack.dictionary.is_some()
-                    && (language == Language::English || directory.join("cedict-canto.txt").is_file()) =>
+                    && (language == Language::English
+                        || directory.join("cedict-canto.txt").is_file()) =>
             {
                 let catalog = PhonemeCatalog::from_inventory(language, &pack.phones);
                 WordSource::Dictionary {
@@ -61,7 +62,10 @@ impl StandardLexicon {
                 }
             }
             Some(Language::Spanish) => WordSource::Spanish {
-                rules: Spanish::load(&PhonemeCatalog::from_inventory(Language::Spanish, &pack.phones))?,
+                rules: Spanish::load(&PhonemeCatalog::from_inventory(
+                    Language::Spanish,
+                    &pack.phones,
+                ))?,
                 words: words()?,
                 symbols: symbols(),
             },
@@ -85,7 +89,9 @@ impl StandardLexicon {
     pub fn resolve(&self, text: &str) -> Result<Vec<Vec<String>>> {
         match &self.0 {
             WordSource::Mandarin(lexicon) => lexicon.resolve(text),
-            WordSource::Dictionary { dictionary, coda_l } => dictionary.resolve_with_coda(text, *coda_l),
+            WordSource::Dictionary { dictionary, coda_l } => {
+                dictionary.resolve_with_coda(text, *coda_l)
+            }
             WordSource::Korean(frontend) => frontend.resolve(text),
             WordSource::Direct {
                 words,
@@ -122,8 +128,8 @@ impl StandardLexicon {
                         .filter(|table| table.contains(&lower))
                         .map(|table| table.get(&lower))
                         .transpose()?;
-                    if let Some(phones) =
-                        reading.filter(|row| !row.is_empty() && row.iter().all(|p| symbols.contains(p)))
+                    if let Some(phones) = reading
+                        .filter(|row| !row.is_empty() && row.iter().all(|p| symbols.contains(p)))
                     {
                         result.extend(rules.split(phones));
                     } else {

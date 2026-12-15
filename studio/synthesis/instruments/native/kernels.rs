@@ -1,3 +1,4 @@
+pub use super::convolution::run as convolution;
 use super::{
     Result, fail, fourier,
     program::Node,
@@ -5,7 +6,6 @@ use super::{
     u32at,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
-pub use super::convolution::run as convolution;
 pub(super) struct Gru {
     hidden: usize,
     input: usize,
@@ -28,8 +28,16 @@ impl Gru {
             return fail("Instrument GRU dimensions");
         }
         let start = if zero { 8 + weights as usize * 4 } else { 8 };
-        let values = bytes[start..].chunks_exact(4).map(|b| f32::from_bits(u32at(b, 0))).collect();
-        Ok(Self { hidden, input, weights_end: if zero { 0 } else { weights as usize }, values })
+        let values = bytes[start..]
+            .chunks_exact(4)
+            .map(|b| f32::from_bits(u32at(b, 0)))
+            .collect();
+        Ok(Self {
+            hidden,
+            input,
+            weights_end: if zero { 0 } else { weights as usize },
+            values,
+        })
     }
 
     pub(super) fn run(&self, x: &Tensor, cancel: &AtomicBool) -> Result<Tensor> {
@@ -41,14 +49,16 @@ impl Gru {
         let zero = weights.is_empty();
         let ni = 3 * h * input;
         let (bi, bh) = biases.split_at(3 * h);
-        let projected = (!zero).then(|| affine(
-            &x.real_slice(),
-            x.shape[0] * x.shape[1],
-            input,
-            &weights[..ni],
-            3 * h,
-            Some(bi),
-        ));
+        let projected = (!zero).then(|| {
+            affine(
+                &x.real_slice(),
+                x.shape[0] * x.shape[1],
+                input,
+                &weights[..ni],
+                3 * h,
+                Some(bi),
+            )
+        });
         let mut out = vec![0.; x.shape[0] * x.shape[1] * h];
         for batch in 0..x.shape[0] {
             let mut hidden = vec![0.; h];
@@ -56,7 +66,8 @@ impl Gru {
                 if t % 64 == 0 && cancel.load(Ordering::Relaxed) {
                     return fail("Instrument render cancelled");
                 }
-                let recurrent = (!zero).then(|| affine(&hidden, 1, h, &weights[ni..], 3 * h, Some(bh)));
+                let recurrent =
+                    (!zero).then(|| affine(&hidden, 1, h, &weights[ni..], 3 * h, Some(bh)));
                 let off = (batch * x.shape[1] + t) * 3 * h;
                 let q = projected.as_ref().map_or(bi, |v| &v[off..off + 3 * h]);
                 let r = recurrent.as_deref().unwrap_or(bh);
@@ -74,13 +85,15 @@ impl Gru {
     }
 }
 pub fn execute(n: &Node, a: &[Tensor]) -> Result<Tensor> {
-    let x = a.first().ok_or_else(|| format!("Instrument operation {:04x} has no tensor input", n.opcode))?;
+    let x = a
+        .first()
+        .ok_or_else(|| format!("Instrument operation {:04x} has no tensor input", n.opcode))?;
     if (0x300..=0x303).contains(&n.opcode) && a.iter().any(|x| x.imag.is_some()) {
         return Tensor::complex_binary(x, &a[1], n.opcode);
     }
     let binary = |f: fn(f32, f32) -> f32| Tensor::binary(x, &a[1], f);
     Ok(match n.opcode {
-        0x200 => super::padding::apply(n,x,a.get(1))?,
+        0x200 => super::padding::apply(n, x, a.get(1))?,
         0x300 => binary(|a, b| a + b)?,
         0x301 => binary(|a, b| a - b)?,
         0x302 => binary(|a, b| a * b)?,
@@ -142,9 +155,13 @@ pub fn execute(n: &Node, a: &[Tensor]) -> Result<Tensor> {
         0x900 => fourier::rfft(x, n.p(0) != 0)?,
         0x902 => fourier::stft(x, &a[1], *n.shape.last().unwrap(), n.p(0))?,
         0x903 => fourier::istft(x, &a[1], n.p(0))?,
-        0xb00 => if let Some(phase) = a.get(1) {
-            super::oscillators::harmonics(x, phase, n.p(0), n.p(1))?
-        } else { fourier::harmonics(x, n.p(0), n.p(1))? },
+        0xb00 => {
+            if let Some(phase) = a.get(1) {
+                super::oscillators::harmonics(x, phase, n.p(0), n.p(1))?
+            } else {
+                fourier::harmonics(x, n.p(0), n.p(1))?
+            }
+        }
         0xb02 => super::oscillators::bank(x, &a[1], &a[2], n.p(0), n.p(1), n.p(2) != 0)?,
         0xa00 => {
             if x.shape.len() != 4 || x.shape[3] % 2 != 0 {

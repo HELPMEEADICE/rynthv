@@ -48,9 +48,24 @@ pub(super) fn extract(
         return result;
     }
     if app.editor.current_track().is_instrument() {
-        let bounds = Bounds {time,pitch,tolerance:VERTICAL_TOLERANCE};
-        let exclusions:Vec<_>=super::controls(app).iter().filter_map(exclusion).collect();
-        instrument_collect(app,reference,(time.0.saturating_add(reference.blick_offset),time.1.saturating_add(reference.blick_offset)),bounds,&exclusions,None,&mut result);
+        let bounds = Bounds {
+            time,
+            pitch,
+            tolerance: VERTICAL_TOLERANCE,
+        };
+        let exclusions: Vec<_> = super::controls(app).iter().filter_map(exclusion).collect();
+        instrument_collect(
+            app,
+            reference,
+            (
+                time.0.saturating_add(reference.blick_offset),
+                time.1.saturating_add(reference.blick_offset),
+            ),
+            bounds,
+            &exclusions,
+            None,
+            &mut result,
+        );
         return result;
     }
     let owner = OwnerId::new(reference.id);
@@ -72,13 +87,30 @@ pub(super) fn extract(
             .max(reference.blick_absolute_begin),
         right.saturating_add(QUARTER).min(reference.visible_end()),
     );
-    let bounds = Bounds { time, pitch, tolerance: VERTICAL_TOLERANCE };
+    let bounds = Bounds {
+        time,
+        pitch,
+        tolerance: VERTICAL_TOLERANCE,
+    };
     let exclusions: Vec<_> = super::controls(app).iter().filter_map(exclusion).collect();
-    for piece in app.synthesis.visuals(owner).flat_map(|v|v.pieces()) {
-
-        if !app.synthesis.planner.plan().requests.iter().any(|(id,request)|
-            id.0==owner.0 && *piece.snapshot.input==*request.input
-                && request.input.matches_project(&app.editor.project,app.editor.current_track(),reference,group)) {
+    for piece in app.synthesis.visuals(owner).flat_map(|v| v.pieces()) {
+        if !app
+            .synthesis
+            .planner
+            .plan()
+            .requests
+            .iter()
+            .any(|(id, request)| {
+                id.0 == owner.0
+                    && *piece.snapshot.input == *request.input
+                    && request.input.matches_project(
+                        &app.editor.project,
+                        app.editor.current_track(),
+                        reference,
+                        group,
+                    )
+            })
+        {
             continue;
         }
         let interval = (
@@ -120,66 +152,145 @@ fn exclusion(control: &PitchControl) -> Option<Bounds> {
     })
 }
 
-pub(crate) fn trace_selection(app: &App, tolerance: f64) -> Result<Option<Vec<PitchPoint>>, String> {
+pub(crate) fn trace_selection(
+    app: &App,
+    tolerance: f64,
+) -> Result<Option<Vec<PitchPoint>>, String> {
     let reference = app.editor.active_ref().ok_or("No active note group")?;
     let group = app.editor.group().ok_or("No active note group")?;
     if app.editor.current_track().is_instrument() {
-        if let Some(error)=app.synthesis.instruments.errors.get(&reference.id) {return Err(error.clone());}
-        let Some(output)=app.synthesis.instruments.outputs.get(&reference.id) else {return Ok(None)};
-        let exclusions:Vec<_>=group.pitch_controls.iter().filter_map(exclusion).collect();
-        let mut result=Vec::new();
-        for note in group.notes.iter().filter(|n|app.editor.selected.contains(&n.id)&&!n.muted()) {
-            let Some(interval)=reference.note_range(note) else {continue};
-            if !output.voices.iter().any(|voice|voice.notes.contains(&note.id)&&voice.players.first().is_some_and(|curve|!curve.is_empty())) {return Ok(None);}
-            let bounds=Bounds {time:(interval.0.saturating_sub(reference.blick_offset),interval.1.saturating_sub(reference.blick_offset)),pitch:(f64::NEG_INFINITY,f64::INFINITY),tolerance};
-            instrument_collect(app,reference,interval,bounds,&exclusions,Some(note.id),&mut result);
+        if let Some(error) = app.synthesis.instruments.errors.get(&reference.id) {
+            return Err(error.clone());
         }
-        result.sort_by(|a,b|a.pos.cmp(&b.pos).then_with(||a.pitch.total_cmp(&b.pitch)));
-        result.dedup_by(|a,b|a.pos==b.pos&&a.pitch==b.pitch);
+        let Some(output) = app.synthesis.instruments.outputs.get(&reference.id) else {
+            return Ok(None);
+        };
+        let exclusions: Vec<_> = group.pitch_controls.iter().filter_map(exclusion).collect();
+        let mut result = Vec::new();
+        for note in group
+            .notes
+            .iter()
+            .filter(|n| app.editor.selected.contains(&n.id) && !n.muted())
+        {
+            let Some(interval) = reference.note_range(note) else {
+                continue;
+            };
+            if !output.voices.iter().any(|voice| {
+                voice.notes.contains(&note.id)
+                    && voice.players.first().is_some_and(|curve| !curve.is_empty())
+            }) {
+                return Ok(None);
+            }
+            let bounds = Bounds {
+                time: (
+                    interval.0.saturating_sub(reference.blick_offset),
+                    interval.1.saturating_sub(reference.blick_offset),
+                ),
+                pitch: (f64::NEG_INFINITY, f64::INFINITY),
+                tolerance,
+            };
+            instrument_collect(
+                app,
+                reference,
+                interval,
+                bounds,
+                &exclusions,
+                Some(note.id),
+                &mut result,
+            );
+        }
+        result.sort_by(|a, b| a.pos.cmp(&b.pos).then_with(|| a.pitch.total_cmp(&b.pitch)));
+        result.dedup_by(|a, b| a.pos == b.pos && a.pitch == b.pitch);
         return Ok(Some(result));
     }
     let owner = OwnerId::new(reference.id);
     let requests = &app.synthesis.planner.plan().requests;
-    let mut pieces: Vec<_> = app.synthesis.visuals(owner).flat_map(|v| v.pieces()).collect();
+    let mut pieces: Vec<_> = app
+        .synthesis
+        .visuals(owner)
+        .flat_map(|v| v.pieces())
+        .collect();
     pieces.sort_unstable_by_key(|p| p.range.start);
     let exclusions: Vec<_> = group.pitch_controls.iter().filter_map(exclusion).collect();
     let mut intervals = Vec::new();
     for (id, request) in requests.iter().filter(|(id, _)| id.0 == owner.0) {
-        if let Some((_,error)) = app.synthesis.failures.iter().find(|(failed, _)| failed == id) {
+        if let Some((_, error)) = app
+            .synthesis
+            .failures
+            .iter()
+            .find(|(failed, _)| failed == id)
+        {
             return Err(error.clone());
         }
-        if !request.input.matches_project(&app.editor.project, app.editor.current_track(), reference, group) {
+        if !request.input.matches_project(
+            &app.editor.project,
+            app.editor.current_track(),
+            reference,
+            group,
+        ) {
             return Ok(None);
         }
     }
-    for note in group.notes.iter().filter(|note| app.editor.selected.contains(&note.id) && !note.muted()) {
-        let Some((left, right)) = reference.note_range(note) else { continue };
+    for note in group
+        .notes
+        .iter()
+        .filter(|note| app.editor.selected.contains(&note.id) && !note.muted())
+    {
+        let Some((left, right)) = reference.note_range(note) else {
+            continue;
+        };
         let mut cursor = left;
-        for &piece in pieces.iter().filter(|p| p.range.start < right && p.range.end > left) {
-            if !requests.iter().any(|(id, r)| id.0 == owner.0
-                && (std::sync::Arc::ptr_eq(&piece.snapshot.input, &r.input) || piece.snapshot.input == r.input)) {
+        for &piece in pieces
+            .iter()
+            .filter(|p| p.range.start < right && p.range.end > left)
+        {
+            if !requests.iter().any(|(id, r)| {
+                id.0 == owner.0
+                    && (std::sync::Arc::ptr_eq(&piece.snapshot.input, &r.input)
+                        || piece.snapshot.input == r.input)
+            }) {
                 continue;
             }
-            if piece.range.end <= cursor { continue; }
-            if piece.range.start > cursor { return Ok(None); }
+            if piece.range.end <= cursor {
+                continue;
+            }
+            if piece.range.start > cursor {
+                return Ok(None);
+            }
             let end = right.min(piece.range.end);
             let input = &piece.snapshot.input;
-            let (start_seconds, end_seconds) = (input.tempo.seconds_at(GlobalBlick(cursor)), input.tempo.seconds_at(GlobalBlick(end)));
-            if let Some(error) = piece.snapshot.data.phonemes.0.iter()
+            let (start_seconds, end_seconds) = (
+                input.tempo.seconds_at(GlobalBlick(cursor)),
+                input.tempo.seconds_at(GlobalBlick(end)),
+            );
+            if let Some(error) = piece
+                .snapshot
+                .data
+                .phonemes
+                .0
+                .iter()
                 .filter(|p| p.start_seconds < end_seconds && p.end_seconds > start_seconds)
-                .find_map(|p| p.error.as_ref()) {
+                .find_map(|p| p.error.as_ref())
+            {
                 return Err(error.to_string());
             }
             let bounds = Bounds {
-                time: (cursor.saturating_sub(reference.blick_offset), end.saturating_sub(reference.blick_offset)),
+                time: (
+                    cursor.saturating_sub(reference.blick_offset),
+                    end.saturating_sub(reference.blick_offset),
+                ),
                 pitch: (f64::NEG_INFINITY, f64::INFINITY),
                 tolerance,
             };
-            intervals.push((piece,(cursor,end),bounds));
+            intervals.push((piece, (cursor, end), bounds));
             cursor = end;
-            if cursor >= right { break; }
+            if cursor >= right {
+                break;
+            }
         }
-        if cursor < right { return Ok(None); }
+        if cursor < right {
+            return Ok(None);
+        }
     }
     let mut result = Vec::new();
     for (piece, interval, bounds) in intervals {
@@ -217,7 +328,6 @@ fn collect(
         .min(track.values.len());
     let mut samples = Vec::with_capacity(SAMPLE_BATCH.min(to.saturating_sub(from)));
     for segment in &track.segments {
-
         for index in from.max(segment.start)..to.min(segment.end) {
             let seconds = track.start_seconds + index as f64 * track.frame_seconds;
             let position = input.tempo.position_at(seconds).0;
@@ -275,7 +385,6 @@ fn emit(
         }
         if let Some(index) = worst {
             if depth == MAX_DEPTH {
-
                 keep[first + 1..last].fill(true);
             } else {
                 keep[index] = true;
@@ -313,24 +422,62 @@ fn residual(left: Sample, right: Sample, point: Sample) -> f64 {
     (left.pitch + slope * time - point.pitch).abs()
 }
 
-fn instrument_collect(app:&App,reference:&GroupRef,interval:(i64,i64),bounds:Bounds,
-    exclusions:&[Bounds],note:Option<u64>,result:&mut Vec<PitchPoint>) {
-    let Some(output)=app.synthesis.instruments.outputs.get(&reference.id) else {return};
-    let Ok(transpose)=crate::synthesis::instruments::tuning_transposition(reference) else {return};
+fn instrument_collect(
+    app: &App,
+    reference: &GroupRef,
+    interval: (i64, i64),
+    bounds: Bounds,
+    exclusions: &[Bounds],
+    note: Option<u64>,
+    result: &mut Vec<PitchPoint>,
+) {
+    let Some(output) = app.synthesis.instruments.outputs.get(&reference.id) else {
+        return;
+    };
+    let Ok(transpose) = crate::synthesis::instruments::tuning_transposition(reference) else {
+        return;
+    };
     for voice in &output.voices {
-        if note.is_some_and(|note|!voice.notes.contains(&note)) {continue;}
-        let Some(curve)=voice.players.first() else {continue};
-        let first=((app.editor.project.time.seconds_at(interval.0)-output.origin)*200.).ceil().max(0.) as usize;
-        let end=((app.editor.project.time.seconds_at(interval.1)-output.origin)*200.).ceil().max(0.) as usize;
-        let mut samples=Vec::new();
-        for (frame,&hz) in curve.iter().enumerate().take(end).skip(first) {
-            if !hz.is_finite()||hz<=0.0 {emit(&mut samples,bounds,exclusions,result);continue;}
-            let time=app.editor.project.time.position_at(output.origin+frame as f64/200.).saturating_sub(reference.blick_offset);
-            let pitch=69.+12.*(f64::from(hz)/440.).log2()-f64::from(reference.pitch_offset)-transpose;
-            if samples.last().is_some_and(|last:&Sample|time<=last.time) {continue;}
-            samples.push(Sample {time,pitch});
-            if samples.len()==SAMPLE_BATCH {let last=*samples.last().unwrap();emit(&mut samples,bounds,exclusions,result);samples.push(last);}
+        if note.is_some_and(|note| !voice.notes.contains(&note)) {
+            continue;
         }
-        emit(&mut samples,bounds,exclusions,result);
+        let Some(curve) = voice.players.first() else {
+            continue;
+        };
+        let first = ((app.editor.project.time.seconds_at(interval.0) - output.origin) * 200.)
+            .ceil()
+            .max(0.) as usize;
+        let end = ((app.editor.project.time.seconds_at(interval.1) - output.origin) * 200.)
+            .ceil()
+            .max(0.) as usize;
+        let mut samples = Vec::new();
+        for (frame, &hz) in curve.iter().enumerate().take(end).skip(first) {
+            if !hz.is_finite() || hz <= 0.0 {
+                emit(&mut samples, bounds, exclusions, result);
+                continue;
+            }
+            let time = app
+                .editor
+                .project
+                .time
+                .position_at(output.origin + frame as f64 / 200.)
+                .saturating_sub(reference.blick_offset);
+            let pitch = 69. + 12. * (f64::from(hz) / 440.).log2()
+                - f64::from(reference.pitch_offset)
+                - transpose;
+            if samples
+                .last()
+                .is_some_and(|last: &Sample| time <= last.time)
+            {
+                continue;
+            }
+            samples.push(Sample { time, pitch });
+            if samples.len() == SAMPLE_BATCH {
+                let last = *samples.last().unwrap();
+                emit(&mut samples, bounds, exclusions, result);
+                samples.push(last);
+            }
+        }
+        emit(&mut samples, bounds, exclusions, result);
     }
 }

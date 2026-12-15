@@ -1,7 +1,10 @@
 mod math;
 
+use crate::synthesis::{
+    inference::Sequence,
+    voice::{Result, VoiceError},
+};
 use std::collections::VecDeque;
-use crate::synthesis::{inference::Sequence, voice::{Result, VoiceError}};
 
 pub(crate) const LOOKAHEAD: usize = 2;
 
@@ -13,7 +16,11 @@ pub(crate) struct Smoother {
 
 impl Smoother {
     pub(crate) fn new() -> Self {
-        Self { rows: VecDeque::new(), previous: None, finished: false }
+        Self {
+            rows: VecDeque::new(),
+            previous: None,
+            finished: false,
+        }
     }
 
     pub(crate) fn process(&mut self, input: &Sequence, final_batch: bool) -> Result<Sequence> {
@@ -29,12 +36,18 @@ impl Smoother {
                 self.previous = Some(row);
             }
             self.rows.push_back(row);
-            if self.rows.len() < 5 { continue; }
+            if self.rows.len() < 5 {
+                continue;
+            }
             let mut maximum = -10.0_f32;
             let mut votes = 0.0_f32;
             for row in &self.rows {
                 votes += if row[0] > 0.5 { 1.0 } else { 0.0 };
-                for &value in &row[3..67] { if maximum < value { maximum = value; } }
+                for &value in &row[3..67] {
+                    if maximum < value {
+                        maximum = value;
+                    }
+                }
             }
             let fraction = votes / 5.0;
             let u = ((maximum + 4.0) * 0.5).clamp(0.0, 1.0);
@@ -44,7 +57,9 @@ impl Smoother {
             let mut output = self.rows[2];
             for i in 3..67 {
                 let delta = (output[i] - previous[i]) * inverse;
-                if !delta.is_finite() { return Err(VoiceError::new("DDS smoothing overflow")); }
+                if !delta.is_finite() {
+                    return Err(VoiceError::new("DDS smoothing overflow"));
+                }
                 output[i] = math::tanh(delta) * threshold + previous[i];
             }
             output[0] = if fraction > 0.5 { 1.0 } else { 0.0 };

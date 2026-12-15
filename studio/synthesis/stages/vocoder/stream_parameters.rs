@@ -30,7 +30,7 @@ pub(crate) struct ParameterStream<'a> {
     spectra: [FrameQueue; 3],
     harmonic: FrameQueue,
     excitation: VecDeque<ExcitationFrame>,
-    reference_shapes:VecDeque<f32>,
+    reference_shapes: VecDeque<f32>,
     metadata: VecDeque<FrameMetadata>,
 }
 
@@ -58,7 +58,7 @@ impl<'a> ParameterStream<'a> {
             spectra: std::array::from_fn(|_| FrameQueue::new(512)),
             harmonic: FrameQueue::new(10),
             excitation: VecDeque::new(),
-            reference_shapes:VecDeque::new(),
+            reference_shapes: VecDeque::new(),
             metadata: VecDeque::new(),
         })
     }
@@ -94,7 +94,8 @@ impl<'a> ParameterStream<'a> {
         }
         self.metadata.extend(metadata);
 
-        self.reference_shapes.extend(physical.values.chunks_exact(CHANNELS).map(|frame|frame[2]));
+        self.reference_shapes
+            .extend(physical.values.chunks_exact(CHANNELS).map(|frame| frame[2]));
         self.physical.push(physical.clone())?;
         self.normalized.push(normalized.clone())?;
         let features = {
@@ -119,7 +120,6 @@ impl<'a> ParameterStream<'a> {
                     final_batch,
                 )?
             } else {
-
                 self.runtime.execute(
                     self.stage.modules.conditioned_network,
                     &normalized,
@@ -168,7 +168,9 @@ impl<'a> ParameterStream<'a> {
     }
 
     fn take_ready(&mut self, final_batch: bool) -> Result<VocoderParameters> {
-        if self.stage.independent_branches {return self.take_independent(final_batch);}
+        if self.stage.independent_branches {
+            return self.take_independent(final_batch);
+        }
         let frames = self
             .spectra
             .iter()
@@ -199,7 +201,7 @@ impl<'a> ParameterStream<'a> {
                 || self.normalized.frames() != frames
                 || self.harmonic.frames() != frames
                 || self.excitation.len() != frames
-                || self.reference_shapes.len()!=frames
+                || self.reference_shapes.len() != frames
                 || self.metadata.len() != frames)
         {
             return Err(VoiceError::new(
@@ -213,10 +215,18 @@ impl<'a> ParameterStream<'a> {
             self.spectra[2].take(frames)?,
         ];
         let harmonic_parameters = self.harmonic.take(frames)?;
-        let excitation:Vec<_> = self.excitation.drain(..frames).collect();
-        let reference_shapes:Vec<_>=self.reference_shapes.drain(..frames).collect();
-        let effects=excitation.iter().enumerate().map(|(i,&e)|self.stage.effects.as_ref()
-            .map(|timeline|timeline.frame(self.output_frames+i,e,reference_shapes[i]))).collect();
+        let excitation: Vec<_> = self.excitation.drain(..frames).collect();
+        let reference_shapes: Vec<_> = self.reference_shapes.drain(..frames).collect();
+        let effects = excitation
+            .iter()
+            .enumerate()
+            .map(|(i, &e)| {
+                self.stage
+                    .effects
+                    .as_ref()
+                    .map(|timeline| timeline.frame(self.output_frames + i, e, reference_shapes[i]))
+            })
+            .collect();
         let metadata = self.metadata.drain(..frames).collect();
         self.output_frames = output_frames;
         Ok(VocoderParameters {
@@ -229,26 +239,63 @@ impl<'a> ParameterStream<'a> {
         })
     }
 
-    fn take_independent(&mut self,end:bool)->Result<VocoderParameters> {
-        let frames=self.excitation.len();
-        if self.normalized.frames()<frames||self.reference_shapes.len()<frames||self.metadata.len()<frames {
-            return Err(VoiceError::new("Compatible vocoder source branches are not aligned"));
+    fn take_independent(&mut self, end: bool) -> Result<VocoderParameters> {
+        let frames = self.excitation.len();
+        if self.normalized.frames() < frames
+            || self.reference_shapes.len() < frames
+            || self.metadata.len() < frames
+        {
+            return Err(VoiceError::new(
+                "Compatible vocoder source branches are not aligned",
+            ));
         }
-        let output_frames=self.output_frames.checked_add(frames).ok_or_else(||VoiceError::new("Vocoder source count overflows"))?;
-        if output_frames>self.input_frames||(end&&(output_frames!=self.input_frames||self.physical.frames()!=0||self.logits.frames()!=0
-            ||self.normalized.frames()!=frames||self.reference_shapes.len()!=frames||self.metadata.len()!=frames)) {
-            return Err(VoiceError::new("Compatible vocoder source did not cover its input timeline"));
+        let output_frames = self
+            .output_frames
+            .checked_add(frames)
+            .ok_or_else(|| VoiceError::new("Vocoder source count overflows"))?;
+        if output_frames > self.input_frames
+            || (end
+                && (output_frames != self.input_frames
+                    || self.physical.frames() != 0
+                    || self.logits.frames() != 0
+                    || self.normalized.frames() != frames
+                    || self.reference_shapes.len() != frames
+                    || self.metadata.len() != frames))
+        {
+            return Err(VoiceError::new(
+                "Compatible vocoder source did not cover its input timeline",
+            ));
         }
-        let normalized=self.normalized.take(frames)?;
-        let excitation:Vec<_>=self.excitation.drain(..frames).collect();
-        let shapes:Vec<_>=self.reference_shapes.drain(..frames).collect();
-        let effects=excitation.iter().enumerate().map(|(i,&e)|self.stage.effects.as_ref()
-            .map(|timeline|timeline.frame(self.output_frames+i,e,shapes[i]))).collect();
-        let metadata=self.metadata.drain(..frames).collect();
-        let counts=self.spectra.each_ref().map(FrameQueue::frames);
-        let spectra=[self.spectra[0].take(counts[0])?,self.spectra[1].take(counts[1])?,self.spectra[2].take(counts[2])?];
-        let count=self.harmonic.frames();let harmonic_parameters=self.harmonic.take(count)?;
-        self.output_frames=output_frames;
-        Ok(VocoderParameters{normalized,spectra,harmonic_parameters,excitation,metadata,effects})
+        let normalized = self.normalized.take(frames)?;
+        let excitation: Vec<_> = self.excitation.drain(..frames).collect();
+        let shapes: Vec<_> = self.reference_shapes.drain(..frames).collect();
+        let effects = excitation
+            .iter()
+            .enumerate()
+            .map(|(i, &e)| {
+                self.stage
+                    .effects
+                    .as_ref()
+                    .map(|timeline| timeline.frame(self.output_frames + i, e, shapes[i]))
+            })
+            .collect();
+        let metadata = self.metadata.drain(..frames).collect();
+        let counts = self.spectra.each_ref().map(FrameQueue::frames);
+        let spectra = [
+            self.spectra[0].take(counts[0])?,
+            self.spectra[1].take(counts[1])?,
+            self.spectra[2].take(counts[2])?,
+        ];
+        let count = self.harmonic.frames();
+        let harmonic_parameters = self.harmonic.take(count)?;
+        self.output_frames = output_frames;
+        Ok(VocoderParameters {
+            normalized,
+            spectra,
+            harmonic_parameters,
+            excitation,
+            metadata,
+            effects,
+        })
     }
 }

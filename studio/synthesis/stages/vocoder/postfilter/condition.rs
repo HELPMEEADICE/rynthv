@@ -12,7 +12,6 @@ pub struct ConditionUpsampler {
 }
 
 impl ConditionUpsampler {
-
     pub fn new(factor: usize) -> Result<Self> {
         if factor == 0 || factor > i32::MAX as usize {
             return Err(VoiceError::new("Invalid condition upsampling factor"));

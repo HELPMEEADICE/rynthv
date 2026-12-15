@@ -85,9 +85,7 @@ impl<'a> Frontend<'a> {
             };
             let pitch = note.pitch + note.pitch_offset + transpose;
             if !pitch.is_finite() || note.kind > 2 {
-                return Err(VoiceError::new(
-                    "Invalid DDS F0 note kind or pitch",
-                ));
+                return Err(VoiceError::new("Invalid DDS F0 note kind or pitch"));
             }
             if matches!(contract, Contract::Native { .. })
                 && note.tag.as_ref().is_some_and(|tag| !tag.is_empty())
@@ -99,7 +97,6 @@ impl<'a> Frontend<'a> {
             let row = &mut rows.values[index * 10..(index + 1) * 10];
             let breath = note.phones.first().is_some_and(|phone| phone == "br")
                 && match contract {
-
                     Contract::Compatible => true,
                     Contract::Native { .. } => note.phones.len() == 1,
                 };
@@ -110,14 +107,10 @@ impl<'a> Frontend<'a> {
             row[3] = (duration + 0.001).min(5.0).ln() as f32;
             let tones_enabled = match contract {
                 Contract::Compatible => {
-
                     row[4] = f32::from(note.flag);
                     true
                 }
-                Contract::Native { .. } => {
-
-                    false
-                }
+                Contract::Native { .. } => false,
             };
             if tones_enabled
                 && let Some(tag) = note.tag.as_deref()
@@ -144,8 +137,13 @@ impl<'a> Frontend<'a> {
                 ));
             }
             previous_note = phone.note_index;
-            let resolved =
-                crate::synthesis::voice::resolve_alphabet(&self.languages, self.unified, &phone.language, &phone.token,phone.xsampa)?;
+            let resolved = crate::synthesis::voice::resolve_alphabet(
+                &self.languages,
+                self.unified,
+                &phone.language,
+                &phone.token,
+                phone.xsampa,
+            )?;
             let unified = self
                 .unified
                 .lookup(resolved.unified_symbol)

@@ -25,7 +25,6 @@ pub struct PitchSession {
 
 impl Default for PitchSession {
     fn default() -> Self {
-
         Self {
             temperature: 1.0,
             note_flag_temperature: 1.0,
@@ -77,7 +76,6 @@ pub struct FrameModulation {
 }
 
 impl PitchSession {
-
     pub fn transposition(&self, pitches: impl IntoIterator<Item = f32>) -> Result<f32> {
         let mut maximum = 0_i32;
         for pitch in pitches {

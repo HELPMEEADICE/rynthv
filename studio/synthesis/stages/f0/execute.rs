@@ -134,19 +134,28 @@ impl F0Stage<'_> {
             }
             modulation.transpose = transpose;
         }
-        let gap_parts=super::frontend::gap_parts::prepare(&notes)?;
-        if let Some(parts)=&gap_parts {
-            modulation=parts.iter().map(|part| {
-                let mut value=modulation[part.source].clone();value.frames=part.frames;value
-            }).collect();
+        let gap_parts = super::frontend::gap_parts::prepare(&notes)?;
+        if let Some(parts) = &gap_parts {
+            modulation = parts
+                .iter()
+                .map(|part| {
+                    let mut value = modulation[part.source].clone();
+                    value.frames = part.frames;
+                    value
+                })
+                .collect();
         }
-        let frame_notes:Vec<_>=match &gap_parts {
-            Some(parts)=>parts.iter().map(|p|(&p.note,p.frames)).collect(),
-            None=>notes.iter().zip(&note_features.frame_counts).map(|(n,&f)|(n,f)).collect(),
+        let frame_notes: Vec<_> = match &gap_parts {
+            Some(parts) => parts.iter().map(|p| (&p.note, p.frames)).collect(),
+            None => notes
+                .iter()
+                .zip(&note_features.frame_counts)
+                .map(|(n, &f)| (n, f))
+                .collect(),
         };
         let mut syllables = Vec::with_capacity(frame_notes.len());
         let mut cursor = 0;
-        for (note,count) in frame_notes {
+        for (note, count) in frame_notes {
             let end = cursor + count;
             if cursor < frame_range.end && end > frame_range.start {
                 if cursor < frame_range.start || end > frame_range.end {
@@ -181,11 +190,18 @@ impl F0Stage<'_> {
         )?;
         let style = match request.vocal_modes {
             Some(modes) if modes.animated() => {
-                let mut rows=Vec::with_capacity(frames*self.style.dimensions);
-                for frame in 0..frames {rows.extend(self.style.frame(&modes.pitch_weights_at(&self.style.names,frame))?);}
+                let mut rows = Vec::with_capacity(frames * self.style.dimensions);
+                for frame in 0..frames {
+                    rows.extend(
+                        self.style
+                            .frame(&modes.pitch_weights_at(&self.style.names, frame))?,
+                    );
+                }
                 rows
             }
-            Some(modes) => self.style.constant_frames(frames, &modes.pitch_weights(&self.style.names))?,
+            Some(modes) => self
+                .style
+                .constant_frames(frames, &modes.pitch_weights(&self.style.names))?,
             None => self.style.neutral_frames(frames)?,
         };
         let style_condition = super::window::matrix(&style, frames, &frame_range)?;
@@ -222,9 +238,12 @@ impl F0Stage<'_> {
                 }
                 let input = Sequence::new(frames, input.len() / frames, input.to_vec())?;
                 #[cfg(feature = "acoustic-diagnostic")]
-                let slot=self.sampler.child_slot(index).ok_or_else(||VoiceError::new("Unknown F0 sampler child"))?;
+                let slot = self
+                    .sampler
+                    .child_slot(index)
+                    .ok_or_else(|| VoiceError::new("Unknown F0 sampler child"))?;
                 #[cfg(feature = "acoustic-diagnostic")]
-                super::diagnostic::capture(format!("sampler_{slot}_input"),&input)?;
+                super::diagnostic::capture(format!("sampler_{slot}_input"), &input)?;
                 let output = if let Some(condition) = condition {
                     if !condition.len().is_multiple_of(frames) {
                         return Err(VoiceError::new("Invalid F0 child condition sequence"));
@@ -232,7 +251,7 @@ impl F0Stage<'_> {
                     let condition =
                         Sequence::new(frames, condition.len() / frames, condition.to_vec())?;
                     #[cfg(feature = "acoustic-diagnostic")]
-                    super::diagnostic::capture(format!("sampler_{slot}_condition"),&condition)?;
+                    super::diagnostic::capture(format!("sampler_{slot}_condition"), &condition)?;
                     runtime.execute_conditioned(index, &input, &condition, true)?
                 } else {
                     runtime.execute(index, &input, true)?
@@ -241,7 +260,7 @@ impl F0Stage<'_> {
                     return Err(VoiceError::new("F0 sampler child changed the frame count"));
                 }
                 #[cfg(feature = "acoustic-diagnostic")]
-                super::diagnostic::capture(format!("sampler_{slot}_output"),&output)?;
+                super::diagnostic::capture(format!("sampler_{slot}_output"), &output)?;
                 Ok(output.values)
             },
             |input| {

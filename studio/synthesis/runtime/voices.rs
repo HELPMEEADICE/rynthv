@@ -116,11 +116,21 @@ impl Runtime {
                 }
             }
         }
-        if updates.status { self.aggregate_voice_status(); }
-        if updates.owners { self.aggregate_voice_owners(); }
-        if updates.morph || updates.owners { self.morphs.dirty = true; }
-        if updates.playback { self.refresh_playback(); }
-        if more { self.render_wake.request(); }
+        if updates.status {
+            self.aggregate_voice_status();
+        }
+        if updates.owners {
+            self.aggregate_voice_owners();
+        }
+        if updates.morph || updates.owners {
+            self.morphs.dirty = true;
+        }
+        if updates.playback {
+            self.refresh_playback();
+        }
+        if more {
+            self.render_wake.request();
+        }
     }
     fn receive_voice(&mut self, key: &VoiceSelection, event: worker::Event, updates: &mut Updates) {
         let Some(v) = self.voices.get_mut(key) else {
@@ -171,21 +181,42 @@ impl Runtime {
                 updates.owners = true;
                 self.complete_visuals(visuals);
             }
-            worker::Event::MorphInput { revision, owners, pcm, start, complete } if revision == v.revision => {
+            worker::Event::MorphInput {
+                revision,
+                owners,
+                pcm,
+                start,
+                complete,
+            } if revision == v.revision => {
                 for id in owners {
                     if let Some(request) = v.plan.requests.get(&id) {
-                        if v.plan.output_controls.get(&id).is_some_and(|out|out.rocoflex) {
-                            self.morphs.source(id, request.epoch, request.coverage, pcm.as_ref(), start);
+                        if v.plan
+                            .output_controls
+                            .get(&id)
+                            .is_some_and(|out| out.rocoflex)
+                        {
+                            self.morphs.source(
+                                id,
+                                request.epoch,
+                                request.coverage,
+                                pcm.as_ref(),
+                                start,
+                            );
                         }
-                        self.effects.source(id,request.epoch,pcm.as_ref(),start,complete);
+                        self.effects
+                            .source(id, request.epoch, pcm.as_ref(), start, complete);
                     }
                 }
             }
             worker::Event::VisualPatches { revision, patches } if revision == v.revision => {
                 self.patch_visuals(patches)
             }
-            worker::Event::Phonemes {revision,owner,snapshot} if revision==v.revision => {
-                self.prepared_phonemes(owner,snapshot);
+            worker::Event::Phonemes {
+                revision,
+                owner,
+                snapshot,
+            } if revision == v.revision => {
+                self.prepared_phonemes(owner, snapshot);
             }
             worker::Event::Source { revision, source } if revision == v.revision => {
                 let unchanged = match (&v.live, &source) {
@@ -221,7 +252,9 @@ impl Runtime {
 
     fn aggregate_voice_owners(&mut self) {
         self.export_owners.clear();
-        for voice in self.voices.values() { self.export_owners.extend_from_slice(&voice.owners); }
+        for voice in self.voices.values() {
+            self.export_owners.extend_from_slice(&voice.owners);
+        }
     }
 
     fn aggregate_voice_status(&mut self) {
@@ -270,7 +303,6 @@ impl Runtime {
         self.stats.failed += self.binding_errors.len();
     }
     pub(super) fn clear_voices(&mut self) {
-
         if !self
             .context_import
             .dialog

@@ -52,7 +52,7 @@ impl From<InferenceError> for RecurrentError {
 /// Immutable, shareable GRU weights. Runtime state belongs to each render stream.
 #[derive(Clone)]
 pub struct Gru {
- legacy_numeric:bool,
+    legacy_numeric: bool,
     // Input reset, input update, input candidate; then recurrent reset,
     // recurrent update, recurrent candidate, exactly as stored in the tree.
     layers: [Affine; 6],
@@ -102,10 +102,13 @@ impl Gru {
     /// Every pair must include its bias. Gate biases 0+3 and 1+4 are merged
     /// once before execution.
     pub fn new(serialized_layers: [Affine; 6]) -> Result<Self, MatrixError> {
-        Self::new_execution(serialized_layers,false)
-}
-pub(crate) fn new_execution(serialized_layers:[Affine;6],legacy_numeric:bool)->Result<Self,MatrixError> {
-let inputs = serialized_layers[0].input_channels();
+        Self::new_execution(serialized_layers, false)
+    }
+    pub(crate) fn new_execution(
+        serialized_layers: [Affine; 6],
+        legacy_numeric: bool,
+    ) -> Result<Self, MatrixError> {
+        let inputs = serialized_layers[0].input_channels();
         let hidden = serialized_layers[0].output_channels();
         for (index, layer) in serialized_layers.iter().enumerate() {
             if layer.output_channels() != hidden
@@ -147,7 +150,8 @@ let inputs = serialized_layers[0].input_channels();
                 Affine::new(hidden_update.matrix().clone(), None)?,
                 hidden_candidate,
             ],
-            legacy_numeric, gpu_weights: Arc::default(),
+            legacy_numeric,
+            gpu_weights: Arc::default(),
         })
     }
 
@@ -176,7 +180,11 @@ let inputs = serialized_layers[0].input_channels();
         check_length("GRU input", self.input_channels(), input.len())?;
         self.check_state(state)?;
         state.resident = None;
-        self.step_validated(input, state,crate::synthesis::execution::zero_gru_weights())
+        self.step_validated(
+            input,
+            state,
+            crate::synthesis::execution::zero_gru_weights(),
+        )
     }
 
     /// Consume a contiguous, frame-major chunk, retaining the final hidden state
@@ -221,7 +229,11 @@ let inputs = serialized_layers[0].input_channels();
             {
                 return Err(MatrixError::Cancelled.into());
             }
-            self.step_validated(input, state,crate::synthesis::execution::zero_gru_weights())?;
+            self.step_validated(
+                input,
+                state,
+                crate::synthesis::execution::zero_gru_weights(),
+            )?;
             output.copy_from_slice(&state.hidden);
         }
         Ok(())
@@ -268,13 +280,21 @@ let inputs = serialized_layers[0].input_channels();
         )
     }
 
-    fn step_validated(&self, input: &[f32], state: &mut GruState, zero: bool) -> Result<(), RecurrentError> {
+    fn step_validated(
+        &self,
+        input: &[f32],
+        state: &mut GruState,
+        zero: bool,
+    ) -> Result<(), RecurrentError> {
         let bias = |index: usize| self.layers[index].bias().expect("GRU bias");
-        for (index, gate) in [&mut state.reset, &mut state.update].into_iter().enumerate() {
+        for (index, gate) in [&mut state.reset, &mut state.update]
+            .into_iter()
+            .enumerate()
+        {
             if zero {
                 state.scratch.copy_from_slice(bias(index));
             } else {
-                self.layers[index].execute_frames(input, &mut state.scratch,1)?;
+                self.layers[index].execute_frames(input, &mut state.scratch, 1)?;
                 self.layers[index + 3].execute_accumulate(&state.hidden, &mut state.scratch)?;
             }
             self.sigmoid(&state.scratch, gate)?;
@@ -283,7 +303,7 @@ let inputs = serialized_layers[0].input_channels();
         if zero {
             state.candidate.copy_from_slice(bias(5));
         } else {
-            self.layers[5].execute_frames(&state.hidden, &mut state.candidate,1)?;
+            self.layers[5].execute_frames(&state.hidden, &mut state.candidate, 1)?;
         }
         for (candidate, reset) in state.candidate.iter_mut().zip(&state.reset) {
             *candidate *= reset;
@@ -295,8 +315,11 @@ let inputs = serialized_layers[0].input_channels();
         } else {
             self.layers[2].execute_accumulate(input, &mut state.candidate)?;
         }
-        if self.legacy_numeric {super::legacy_activation::tanh(&state.candidate,&mut state.scratch);}
-        else {tanh::apply(&state.candidate, &mut state.scratch);}
+        if self.legacy_numeric {
+            super::legacy_activation::tanh(&state.candidate, &mut state.scratch);
+        } else {
+            tanh::apply(&state.candidate, &mut state.scratch);
+        }
 
         for ((hidden, update), candidate) in state
             .hidden
@@ -304,7 +327,6 @@ let inputs = serialized_layers[0].input_channels();
             .zip(&state.update)
             .zip(&state.scratch)
         {
-
             *hidden *= update;
             let remaining = 1.0 - update;
             let contribution = candidate * remaining;
@@ -313,9 +335,13 @@ let inputs = serialized_layers[0].input_channels();
         Ok(())
     }
 
-    fn sigmoid(&self,input:&[f32],output:&mut[f32])->Result<(),InferenceError> {
-        if self.legacy_numeric {super::legacy_activation::sigmoid(input,output);Ok(())}
-        else {sigmoid(input,output)}
+    fn sigmoid(&self, input: &[f32], output: &mut [f32]) -> Result<(), InferenceError> {
+        if self.legacy_numeric {
+            super::legacy_activation::sigmoid(input, output);
+            Ok(())
+        } else {
+            sigmoid(input, output)
+        }
     }
 }
 

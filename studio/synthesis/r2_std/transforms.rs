@@ -21,10 +21,14 @@ pub(super) fn fft(values: &mut [Complex], inverse: bool) -> Result<()> {
     if n == 0 || !n.is_power_of_two() || n > 65536 {
         return Err(Error::Unsupported("Fourier power-of-two extent"));
     }
-    let plan=plan::get(n,inverse);
-    for &(i,j) in &plan.swaps {values.swap(i,j);}
+    let plan = plan::get(n, inverse);
+    for &(i, j) in &plan.swaps {
+        values.swap(i, j);
+    }
     for twiddle in &plan.stages {
-        for chunk in values.chunks_exact_mut(twiddle.len()*2) {plan::butterfly(chunk,twiddle);}
+        for chunk in values.chunks_exact_mut(twiddle.len() * 2) {
+            plan::butterfly(chunk, twiddle);
+        }
     }
     if inverse {
         for value in &mut *values {

@@ -63,7 +63,8 @@ impl ContextImportDialog {
         self.phase == ContextImportPhase::Ready
             && match self.source {
                 ContextImportSource::SessionFile => {
-                    session_identity::supports_session_import() && self.session_path.is_some()
+                    session_identity::supports_session_import()
+                        && self.session_path.is_some()
                         && (!self.session_key_required || !self.session_key.trim().is_empty())
                 }
                 ContextImportSource::File => self.file_path.is_some(),

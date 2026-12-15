@@ -1,10 +1,10 @@
 mod publication;
 mod runner;
 mod scheduling;
+mod standard;
 mod state;
 mod visuals;
-mod standard;
-#[cfg(feature="acoustic-diagnostic")]
+#[cfg(feature = "acoustic-diagnostic")]
 pub use scheduling::diagnostic as scheduling_diagnostic;
 
 use super::{
@@ -114,7 +114,7 @@ impl Worker {
         r2_vocoder_source: Option<crate::synthesis::voice::VocoderSource>,
         repaint: eframe::egui::Context,
         wake: RenderWake,
-        compute:Option<crate::synthesis::inference::compute::Session>,
+        compute: Option<crate::synthesis::inference::compute::Session>,
     ) -> Result<Self, String> {
         let (tx, commands) = mpsc::channel();
         let (events, rx) = mpsc::channel();
@@ -126,19 +126,23 @@ impl Worker {
             .name("synthesis-worker".into())
             .spawn(move || {
                 let _wake = WakeOnExit(repaint.clone());
-                crate::synthesis::inference::compute::scope(compute.clone(),||run(
-                    path,
-                    dictionaries,
-                    phone_conversion,
-                    duration_key_override,
-                    r2_vocoder_required,
-                    r2_vocoder_source,
-                    commands,
-                    Events::new(events, wake),
-                    running,
-                    dispatch,
-                ));
-if let Some(session)=compute {session.prune_weights();}
+                crate::synthesis::inference::compute::scope(compute.clone(), || {
+                    run(
+                        path,
+                        dictionaries,
+                        phone_conversion,
+                        duration_key_override,
+                        r2_vocoder_required,
+                        r2_vocoder_source,
+                        commands,
+                        Events::new(events, wake),
+                        running,
+                        dispatch,
+                    )
+                });
+                if let Some(session) = compute {
+                    session.prune_weights();
+                }
             })
             .map_err(|error| format!("无法启动合成线程：{error}"))?;
         Ok(Self {

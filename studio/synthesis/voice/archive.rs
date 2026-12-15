@@ -42,9 +42,9 @@ impl Archive {
     }
 
     pub fn from_vocoder_file(bytes: Arc<[u8]>, context: &FormatContext) -> Result<(Self, bool)> {
-        let unsigned = bytes.get(0x18..0x118).is_some_and(|signature| {
-            signature.iter().all(|&byte| byte == 0)
-        });
+        let unsigned = bytes
+            .get(0x18..0x118)
+            .is_some_and(|signature| signature.iter().all(|&byte| byte == 0));
         Ok((Self::parse_bytes(bytes, context, unsigned)?, unsigned))
     }
 

@@ -48,7 +48,6 @@ pub(super) fn prepare(
             .normalize_scalar(0, (seconds + f64::from(0.01_f32)).ln() as f32, true)
             .map_err(|error| VoiceError::new(error.to_string()))?;
         for (left_index, phone) in record.phones.iter().enumerate() {
-
             if phone
                 .onset_offset_seconds
                 .is_some_and(|offset| offset != 0.0)
@@ -57,7 +56,8 @@ pub(super) fn prepare(
                     "SV1 synthesis does not yet support phoneme onset offsets",
                 ));
             }
-            let resolved = tree.resolve_phone_alphabet(&phone.language, &phone.token,phone.xsampa)?;
+            let resolved =
+                tree.resolve_phone_alphabet(&phone.language, &phone.token, phone.xsampa)?;
             output.push(PhoneFeatures {
                 unified_phone_index: resolved.unified_phone_index,
                 language_index: resolved.language_index,

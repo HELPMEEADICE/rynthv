@@ -14,7 +14,7 @@ pub(super) struct SourceFrames {
     coordinates: Vec<Vec<Option<f32>>>,
     counts: Vec<usize>,
     waves: Vec<Vec<Option<super::frames::NoiseWave>>>,
-    stored_crops: Vec<Option<(usize,usize)>>,
+    stored_crops: Vec<Option<(usize, usize)>>,
 }
 impl SourceFrames {
     pub fn new() -> Self {
@@ -44,16 +44,20 @@ impl SourceFrames {
         if handles.len() != timings.len() || handles.len() != targets.len() {
             return Err(Error::Format("source pair cardinality"));
         }
-        self.counts = timings.iter().map(|timing| {
-            let count = (timing.duration / output_hop).round();
-            if !count.is_finite() || count < 0.0 || count > super::retaining::MAX_ROWS as f64 {
-                return Err(Error::Unsupported("source pair row extent"));
-            }
-            Ok(count as usize)
-        }).collect::<Result<_>>()?;
+        self.counts = timings
+            .iter()
+            .map(|timing| {
+                let count = (timing.duration / output_hop).round();
+                if !count.is_finite() || count < 0.0 || count > super::retaining::MAX_ROWS as f64 {
+                    return Err(Error::Unsupported("source pair row extent"));
+                }
+                Ok(count as usize)
+            })
+            .collect::<Result<_>>()?;
         for job in 0..self.counts.len() {
             if self.counts[job] + self.counts.get(job + 1).copied().unwrap_or(0)
-                > super::retaining::MAX_ROWS {
+                > super::retaining::MAX_ROWS
+            {
                 return Err(Error::Unsupported("source pair row extent"));
             }
         }
@@ -122,57 +126,107 @@ impl SourceFrames {
             )?;
             let coordinates: Vec<_> = self.coordinates[job].iter().copied().chain(right).collect();
             self.coordinates[job] = coordinates;
-            let waves=if bank.profile.encoder_only {
+            let waves = if bank.profile.encoder_only {
                 self.stored_crops.push(None);
-                vec![None;self.coordinates[job].len()]
+                vec![None; self.coordinates[job].len()]
             } else {
-                let unit=&bank.units[handle.unit];
-                let labels=&unit.timeline;let h=handle.phone;
-                let begin=if h==0 {0.0} else {labels[h-1].end_seconds};
-                let end=labels[(h+1).min(labels.len()-1)].end_seconds;
-                let data=&self.stored[&handle.unit];
-                let crop=super::source_adaptation::crop(begin,end,f64::from(data.hop_seconds),data.frames.len(),
-                    if target.current!=labels[h].symbol {0} else {5},
-                    if target.next!=labels[(h+1).min(labels.len()-1)].symbol {0} else {5})?;
+                let unit = &bank.units[handle.unit];
+                let labels = &unit.timeline;
+                let h = handle.phone;
+                let begin = if h == 0 {
+                    0.0
+                } else {
+                    labels[h - 1].end_seconds
+                };
+                let end = labels[(h + 1).min(labels.len() - 1)].end_seconds;
+                let data = &self.stored[&handle.unit];
+                let crop = super::source_adaptation::crop(
+                    begin,
+                    end,
+                    f64::from(data.hop_seconds),
+                    data.frames.len(),
+                    if target.current != labels[h].symbol {
+                        0
+                    } else {
+                        5
+                    },
+                    if target.next != labels[(h + 1).min(labels.len() - 1)].symbol {
+                        0
+                    } else {
+                        5
+                    },
+                )?;
                 self.stored_crops.push(Some(crop));
-                super::wave_placement::place(data,&self.coordinates[job],crop,output_hop,n,
-                    [model.category(&target.current),model.category(&target.next)])?
+                super::wave_placement::place(
+                    data,
+                    &self.coordinates[job],
+                    crop,
+                    output_hop,
+                    n,
+                    [
+                        model.category(&target.current),
+                        model.category(&target.next),
+                    ],
+                )?
             };
             self.waves.push(waves);
         }
         Ok(())
     }
-    pub fn current_count(&self, job: usize) -> usize { self.counts[job] }
-    pub fn pair_count(&self, job: usize) -> usize { self.coordinates[job].len() }
+    pub fn current_count(&self, job: usize) -> usize {
+        self.counts[job]
+    }
+    pub fn pair_count(&self, job: usize) -> usize {
+        self.coordinates[job].len()
+    }
     pub fn pair_row(
-        &mut self, bank: &StdBank, decoder: &SourceDecoder,
-        job: usize, unit: usize, index: usize,
+        &mut self,
+        bank: &StdBank,
+        decoder: &SourceDecoder,
+        job: usize,
+        unit: usize,
+        index: usize,
     ) -> Result<super::overlap::Row> {
-        let coordinate = *self.coordinates[job].get(index)
+        let coordinate = *self.coordinates[job]
+            .get(index)
             .ok_or(Error::Format("mapped pair row index"))?;
         if let Some(time) = coordinate {
-            let mut row=self.sample_job(bank, decoder, job, unit, time)?;
-            row.0.noise_wave=self.waves[job][index].clone();
-            if let Some((begin,end))=self.stored_crops[job] {
-                let data=&self.stored[&unit];
-                let (base,weight)=position(time,f64::from(data.hop_seconds),data.frames.len())?;
-                let left=f64::from(data.frames[base.clamp(begin,end-1)].gain.unwrap_or(0.0));
-                let right=f64::from(data.frames[(base+1).clamp(begin,end-1)].gain.unwrap_or(0.0));
-                row.0.source_pitch=left+(right-left)*weight;
-                if !row.0.source_pitch.is_finite() {return Err(Error::Format("stored pitch wrapper interpolation"));}
+            let mut row = self.sample_job(bank, decoder, job, unit, time)?;
+            row.0.noise_wave = self.waves[job][index].clone();
+            if let Some((begin, end)) = self.stored_crops[job] {
+                let data = &self.stored[&unit];
+                let (base, weight) =
+                    position(time, f64::from(data.hop_seconds), data.frames.len())?;
+                let left = f64::from(data.frames[base.clamp(begin, end - 1)].gain.unwrap_or(0.0));
+                let right = f64::from(
+                    data.frames[(base + 1).clamp(begin, end - 1)]
+                        .gain
+                        .unwrap_or(0.0),
+                );
+                row.0.source_pitch = left + (right - left) * weight;
+                if !row.0.source_pitch.is_finite() {
+                    return Err(Error::Format("stored pitch wrapper interpolation"));
+                }
             }
             Ok(row)
         } else {
-            Ok((DecodedFrame {
-                source_pitch: 0.0,
-                noise_wave: None,
-                f0_hz: 0.0, rd: 1.0, vocal_tract_db: Vec::new(),
-                harmonic_phase: Vec::new(), noise_psd_db: [-120.0; 256],
-                noise_bands: [f32::from_bits(0x3727c5ac); 4],
-                noise_envelopes: std::array::from_fn(|_| super::frames::Envelope {
-                    amplitude: vec![0.0; 5], phase: vec![0.0; 5],
-                }),
-            }, [-12.0; 64]))
+            Ok((
+                DecodedFrame {
+                    source_pitch: 0.0,
+                    noise_wave: None,
+                    f0_hz: 0.0,
+                    rd: 1.0,
+                    vocal_tract_db: Vec::new(),
+                    harmonic_phase: Vec::new(),
+                    noise_psd_db: [-120.0; 256],
+                    noise_bands: [f32::from_bits(0x3727c5ac); 4],
+                    noise_envelopes: std::array::from_fn(|_| super::frames::Envelope {
+                        amplitude: vec![0.0; 5],
+                        phase: vec![0.0; 5],
+                    }),
+                },
+                [-12.0; 64],
+            ))
         }
     }
     pub fn sample_job(

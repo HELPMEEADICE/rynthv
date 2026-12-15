@@ -3,7 +3,6 @@ use crate::synthesis::voice::{Result, VoiceError};
 use super::super::statistics::SyllableRange;
 
 pub struct SamplerControls<'a> {
-
     pub noise: &'a [f32],
     pub expressiveness: &'a [f32],
     pub strength: &'a [f32],

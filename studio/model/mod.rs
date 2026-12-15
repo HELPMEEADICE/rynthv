@@ -1,11 +1,11 @@
 mod automation;
 mod dictionary;
-mod instrumental;
 mod instrument;
+mod instrumental;
 mod language;
-mod phoneme_catalog;
 pub(crate) mod manual_pitch;
 mod performance;
+mod phoneme_catalog;
 pub mod pitch;
 mod project;
 mod retakes;
@@ -15,12 +15,12 @@ mod vocal_modes;
 
 pub use automation::*;
 pub use dictionary::*;
-pub use instrumental::*;
 pub use instrument::*;
+pub use instrumental::*;
 pub use language::*;
-pub use phoneme_catalog::*;
 pub use manual_pitch::{MANUAL_PITCH_CONTROLS, ManualPitchControl, manual_pitch_default};
 pub use performance::*;
+pub use phoneme_catalog::*;
 pub use pitch::{PitchControl, PitchCurve, PitchPoint};
 pub use project::*;
 pub use retakes::*;
@@ -43,15 +43,20 @@ pub(crate) mod shared_json {
     use serde_json::Value;
     use std::sync::Arc;
 
-    pub fn serialize<S: serde::Serializer>(value: &Arc<Value>, writer: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: serde::Serializer>(
+        value: &Arc<Value>,
+        writer: S,
+    ) -> Result<S::Ok, S::Error> {
         value.as_ref().serialize(writer)
     }
 
-    pub fn deserialize<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<Arc<Value>, D::Error> {
+    pub fn deserialize<'de, D: serde::Deserializer<'de>>(
+        reader: D,
+    ) -> Result<Arc<Value>, D::Error> {
         Value::deserialize(reader).map(Arc::new)
     }
 }
 mod advanced_note;
 pub use advanced_note::advanced_note_options;
 mod singer;
-pub use singer::{singer_database,effective_singer_database};
+pub use singer::{effective_singer_database, singer_database};

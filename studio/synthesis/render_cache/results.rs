@@ -8,7 +8,6 @@ use std::{
 };
 
 impl RenderCache {
-
     pub fn finish(
         &mut self,
         job: &RenderJob,

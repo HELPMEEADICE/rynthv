@@ -15,7 +15,6 @@ pub struct BpmEdit {
 }
 impl BpmEdit {
     fn commit(&self, editor: &mut Editor) -> Result<(), String> {
-
         if self.text == self.initial_text {
             return Ok(());
         }

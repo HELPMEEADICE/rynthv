@@ -18,6 +18,9 @@ name = "rynthv-studio-synth"
 path = "synthesis_cli.rs"
 
 [dependencies]
+zip = { version = "=9.7.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+sevenz-rust2 = { version = "=0.25.0", default-features = false, features = ["bzip2", "deflate", "ppmd"] }
+tempfile = "=3.27.0"
 boa_engine = {version="=0.22.0", default-features=false}
 omnilua = {version="=0.7.6", default-features=false,features=["utf8","coroutine","serde","debug"]}
 sprintf = "0.4"
@@ -97,4 +100,3 @@ path = "bin/rynthv-session.rs"
 [[bin]]
 name = "rynthv-std"
 path = "bin/rynthv-std.rs"
-

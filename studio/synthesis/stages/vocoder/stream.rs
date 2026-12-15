@@ -10,9 +10,9 @@ use crate::synthesis::{
 };
 
 pub struct VocoderStream<'a> {
-    neural:NeuralStream<'a>,
-    compatible:Option<super::compatible_dispatch::CompatibleDispatch>,
-    sv2:Option<super::sv2_packets::Sv2Packets>,
+    neural: NeuralStream<'a>,
+    compatible: Option<super::compatible_dispatch::CompatibleDispatch>,
+    sv2: Option<super::sv2_packets::Sv2Packets>,
     dds_smoothing: Option<crate::synthesis::stages::sv1_smoothing::Smoother>,
 }
 
@@ -30,40 +30,69 @@ impl<'a> VocoderStage<'a> {
         if self.native_dds && (self.compatible_dispatch || self.editor_seed_source.is_some()) {
             return Err(VoiceError::new("Conflicting DDS vocoder programs"));
         }
-        if self.compatible_dispatch&&self.editor_seed_source.is_some() {return Err(VoiceError::new("Conflicting vocoder packet programs"));}
+        if self.compatible_dispatch && self.editor_seed_source.is_some() {
+            return Err(VoiceError::new("Conflicting vocoder packet programs"));
+        }
         let signals = SignalStream::new(&self)?;
-        let compatible=(self.compatible_dispatch || self.native_dds).then(super::compatible_dispatch::CompatibleDispatch::new);
-        let sv2=self.editor_seed_source.clone().map(super::sv2_packets::Sv2Packets::new);
-        let dds_smoothing = self.native_dds.then(crate::synthesis::stages::sv1_smoothing::Smoother::new);
-        Ok(VocoderStream {compatible,sv2,dds_smoothing,neural:NeuralStream {
-            parameters: ParameterStream::new(self)?,
-            signals,
-            metadata: VecDeque::new(),
-            input_frames: 0,
-            output_frames: 0,
-            finished: false,
-        }})
+        let compatible = (self.compatible_dispatch || self.native_dds)
+            .then(super::compatible_dispatch::CompatibleDispatch::new);
+        let sv2 = self
+            .editor_seed_source
+            .clone()
+            .map(super::sv2_packets::Sv2Packets::new);
+        let dds_smoothing = self
+            .native_dds
+            .then(crate::synthesis::stages::sv1_smoothing::Smoother::new);
+        Ok(VocoderStream {
+            compatible,
+            sv2,
+            dds_smoothing,
+            neural: NeuralStream {
+                parameters: ParameterStream::new(self)?,
+                signals,
+                metadata: VecDeque::new(),
+                input_frames: 0,
+                output_frames: 0,
+                finished: false,
+            },
+        })
     }
 }
 
 impl VocoderStream<'_> {
-    pub fn process(&mut self,physical:&Sequence,controls:Option<&Sequence>,final_batch:bool)->Result<VocoderOutput> {
+    pub fn process(
+        &mut self,
+        physical: &Sequence,
+        controls: Option<&Sequence>,
+        final_batch: bool,
+    ) -> Result<VocoderOutput> {
         if let Some(smoother) = &mut self.dds_smoothing {
-            if controls.is_some() { return Err(VoiceError::new("DDS smoothing requires paired native controls")); }
+            if controls.is_some() {
+                return Err(VoiceError::new(
+                    "DDS smoothing requires paired native controls",
+                ));
+            }
             let smoothed = smoother.process(physical, final_batch)?;
-            return self.compatible.as_mut().expect("DDS dispatch prepared")
+            return self
+                .compatible
+                .as_mut()
+                .expect("DDS dispatch prepared")
                 .process(&mut self.neural, &smoothed, None, final_batch);
         }
-        if let Some(packets)=&mut self.sv2 {return packets.process(&mut self.neural,physical,controls,final_batch);}
+        if let Some(packets) = &mut self.sv2 {
+            return packets.process(&mut self.neural, physical, controls, final_batch);
+        }
         match &mut self.compatible {
-            Some(adapter)=>adapter.process(&mut self.neural,physical,controls,final_batch),
-            None=>self.neural.process(physical,controls,final_batch),
+            Some(adapter) => adapter.process(&mut self.neural, physical, controls, final_batch),
+            None => self.neural.process(physical, controls, final_batch),
         }
     }
 }
 
 impl NeuralStream<'_> {
-    pub(crate) fn append_frame_noise_seeds(&mut self,seeds:&[u64])->Result<()> {self.signals.append_frame_noise_seeds(seeds)}
+    pub(crate) fn append_frame_noise_seeds(&mut self, seeds: &[u64]) -> Result<()> {
+        self.signals.append_frame_noise_seeds(seeds)
+    }
 
     pub fn process(
         &mut self,

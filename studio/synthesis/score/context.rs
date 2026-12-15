@@ -1,5 +1,5 @@
 use super::{ExplicitScore, FRAME_SECONDS, SAMPLE_RATE, ScoreNote, ScorePhone};
-use crate::synthesis::voice::{VoiceFamily,VoiceError,Result};
+use crate::synthesis::voice::{Result, VoiceError, VoiceFamily};
 
 const CONTEXT_SECONDS: f64 = 0.5;
 const ALIGNMENT_FRAMES: f64 = 8.0;
@@ -10,9 +10,17 @@ pub(super) struct ContextNotes {
     pub has_alignment_prefix: bool,
 }
 
-pub(super) fn padded(score: &ExplicitScore, family: VoiceFamily, default_language: &str) -> Result<ContextNotes> {
+pub(super) fn padded(
+    score: &ExplicitScore,
+    family: VoiceFamily,
+    default_language: &str,
+) -> Result<ContextNotes> {
     Ok(match family {
-        VoiceFamily::R1Std | VoiceFamily::R2Std => return Err(VoiceError::new("STD banks use their dedicated score frontend")),
+        VoiceFamily::R1Std | VoiceFamily::R2Std => {
+            return Err(VoiceError::new(
+                "STD banks use their dedicated score frontend",
+            ));
+        }
         VoiceFamily::Sv1 => padded_sv1(score),
         VoiceFamily::Sv2Compatible | VoiceFamily::Sv2 => {
             let mut context = padded_sv2(score);
@@ -27,7 +35,7 @@ pub(super) fn padded(score: &ExplicitScore, family: VoiceFamily, default_languag
                 }
             }
             context
-        },
+        }
     })
 }
 
@@ -98,9 +106,9 @@ fn silence(edge: &ScoreNote, duration_seconds: f64) -> ScoreNote {
         pitch: edge.pitch,
         phones: vec![ScorePhone {
             dictionary: None,
-            separator:false,
-            vocoder_token:None,
-            xsampa:false,
+            separator: false,
+            vocoder_token: None,
+            xsampa: false,
             language: edge
                 .phones
                 .first()

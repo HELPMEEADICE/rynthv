@@ -20,12 +20,12 @@ pub struct DynamicFilter {
     overlap: Vec<f32>,
     excitation: VecDeque<Vec<f32>>,
     parameters: VecDeque<Vec<f32>>,
-    effects:VecDeque<Option<super::effects::FrameEffect>>,
-    noise:bool,
+    effects: VecDeque<Option<super::effects::FrameEffect>>,
+    noise: bool,
     output_partial: Vec<f32>,
     output_position: i64,
     accepted_frames: usize,
-    accepted_excitation_frames:usize,
+    accepted_excitation_frames: usize,
     emitted_frames: usize,
     finished: bool,
 }
@@ -76,18 +76,20 @@ impl DynamicFilter {
                 .map(|_| vec![0.0; frame_samples])
                 .collect(),
             parameters: VecDeque::new(),
-            effects:VecDeque::new(),
-            noise:false,
+            effects: VecDeque::new(),
+            noise: false,
             output_partial: Vec::with_capacity(frame_samples),
             output_position: -(fft_size as i64 / 2),
             accepted_frames: 0,
-            accepted_excitation_frames:0,
+            accepted_excitation_frames: 0,
             emitted_frames: 0,
             finished: false,
         })
     }
-    pub(super) fn set_noise(&mut self) {self.noise=true;}
-    pub(super) fn push_effects(&mut self,frames:&[Option<super::effects::FrameEffect>]) {
+    pub(super) fn set_noise(&mut self) {
+        self.noise = true;
+    }
+    pub(super) fn push_effects(&mut self, frames: &[Option<super::effects::FrameEffect>]) {
         self.effects.extend(frames.iter().copied());
     }
 
@@ -97,11 +99,20 @@ impl DynamicFilter {
         excitation: &Sequence,
         final_batch: bool,
     ) -> Result<Sequence> {
-        if parameters.frames!=excitation.frames {return Err(VoiceError::new("Vocoder filter input frame dimensions differ"));}
-        self.process_independent(parameters,excitation,final_batch)
+        if parameters.frames != excitation.frames {
+            return Err(VoiceError::new(
+                "Vocoder filter input frame dimensions differ",
+            ));
+        }
+        self.process_independent(parameters, excitation, final_batch)
     }
 
-    pub(super) fn process_independent(&mut self,parameters:&Sequence,excitation:&Sequence,final_batch:bool)->Result<Sequence> {
+    pub(super) fn process_independent(
+        &mut self,
+        parameters: &Sequence,
+        excitation: &Sequence,
+        final_batch: bool,
+    ) -> Result<Sequence> {
         self.validate(parameters, excitation)?;
         let accepted_frames = self
             .accepted_frames
@@ -109,10 +120,14 @@ impl DynamicFilter {
             .ok_or_else(|| VoiceError::new("Vocoder filter frame count overflows"))?;
         self.parameter_channels = Some(parameters.channels);
         self.accepted_frames = accepted_frames;
-        self.accepted_excitation_frames=self.accepted_excitation_frames.checked_add(excitation.frames)
-            .ok_or_else(||VoiceError::new("Vocoder excitation frame count overflows"))?;
-        if final_batch&&self.accepted_excitation_frames!=self.accepted_frames {
-            return Err(VoiceError::new("Vocoder filter parameter and excitation tails differ"));
+        self.accepted_excitation_frames = self
+            .accepted_excitation_frames
+            .checked_add(excitation.frames)
+            .ok_or_else(|| VoiceError::new("Vocoder excitation frame count overflows"))?;
+        if final_batch && self.accepted_excitation_frames != self.accepted_frames {
+            return Err(VoiceError::new(
+                "Vocoder filter parameter and excitation tails differ",
+            ));
         }
         self.parameters.extend(
             parameters
@@ -199,7 +214,9 @@ impl DynamicFilter {
             let (sin, cos) = value[1].sin_cos();
             *value = [amplitude * cos, amplitude * sin];
         }
-        if let Some(Some(effect))=self.effects.pop_front() {effect.apply(&mut self.response,self.noise)?;}
+        if let Some(Some(effect)) = self.effects.pop_front() {
+            effect.apply(&mut self.response, self.noise)?;
+        }
         for bin in 1..self.fft_size / 2 {
             let [real, imaginary] = self.response[bin];
             self.response[self.fft_size - bin] = [real, -imaginary];

@@ -15,8 +15,11 @@ impl Compatibility {
         }
         let mut seen = HashSet::new();
         for id in &self.minimum_languages {
-            let language = donor_language(id).ok_or_else(|| format!("Unknown source language: {id}"))?;
-            if !seen.insert(language) { return Err(format!("Duplicate source language: {id}")); }
+            let language =
+                donor_language(id).ok_or_else(|| format!("Unknown source language: {id}"))?;
+            if !seen.insert(language) {
+                return Err(format!("Duplicate source language: {id}"));
+            }
         }
         Ok(())
     }
@@ -25,11 +28,15 @@ impl Compatibility {
         !self.minimum_languages.is_empty() && self.missing(available).next().is_none()
     }
 
-    pub(crate) fn missing<'a>(&'a self, available: &'a [Language]) -> impl Iterator<Item = &'a str> {
-        self.minimum_languages.iter().map(String::as_str).filter(move |id|
-            donor_language(id).is_none_or(|lang| !available.contains(&lang)))
+    pub(crate) fn missing<'a>(
+        &'a self,
+        available: &'a [Language],
+    ) -> impl Iterator<Item = &'a str> {
+        self.minimum_languages
+            .iter()
+            .map(String::as_str)
+            .filter(move |id| donor_language(id).is_none_or(|lang| !available.contains(&lang)))
     }
-
 }
 
 pub(super) fn donor_language(id: &str) -> Option<Language> {

@@ -3,12 +3,21 @@ use crate::{app::App, ui::state::Column};
 use eframe::egui::*;
 
 pub(super) fn general(app: &mut App, ui: &mut Ui) {
-    toggle(ui, crate::i18n::t("Enable local agent bridge"), &mut app.preferences.agent_bridge);
+    toggle(
+        ui,
+        crate::i18n::t("Enable local agent bridge"),
+        &mut app.preferences.agent_bridge,
+    );
     row(ui, crate::i18n::t("界面语言"), |ui| {
-        ComboBox::from_id_salt("interface-language").width(ui.available_width())
-            .selected_text(app.preferences.language.name()).show_ui(ui,|ui| {
+        ComboBox::from_id_salt("interface-language")
+            .width(ui.available_width())
+            .selected_text(app.preferences.language.name())
+            .show_ui(ui, |ui| {
                 for language in crate::i18n::Language::ALL {
-                    if ui.selectable_value(&mut app.preferences.language,language,language.name()).changed() {
+                    if ui
+                        .selectable_value(&mut app.preferences.language, language, language.name())
+                        .changed()
+                    {
                         crate::i18n::set_language(language);
                     }
                 }
@@ -17,16 +26,34 @@ pub(super) fn general(app: &mut App, ui: &mut Ui) {
     row(ui, crate::i18n::t("Default initial track"), |ui| {
         ComboBox::from_id_salt("default-initial-track")
             .width(ui.available_width())
-            .selected_text(crate::i18n::t(if app.preferences.default_instrument_track { "乐器音轨" } else { "歌声音轨" }))
+            .selected_text(crate::i18n::t(
+                if app.preferences.default_instrument_track {
+                    "乐器音轨"
+                } else {
+                    "歌声音轨"
+                },
+            ))
             .show_ui(ui, |ui| {
-                ui.selectable_value(&mut app.preferences.default_instrument_track, false, crate::i18n::t("歌声音轨"));
-                ui.selectable_value(&mut app.preferences.default_instrument_track, true, crate::i18n::t("乐器音轨"));
+                ui.selectable_value(
+                    &mut app.preferences.default_instrument_track,
+                    false,
+                    crate::i18n::t("歌声音轨"),
+                );
+                ui.selectable_value(
+                    &mut app.preferences.default_instrument_track,
+                    true,
+                    crate::i18n::t("乐器音轨"),
+                );
             });
     });
     row(ui, crate::i18n::t("界面缩放"), |ui| {
         let scale = crate::ui::slider::Slider::new(
-            ui.make_persistent_id("zoom"), "", f64::from(app.preferences.zoom * 100.0),
-            25.0, 200.0, 100.0,
+            ui.make_persistent_id("zoom"),
+            "",
+            f64::from(app.preferences.zoom * 100.0),
+            25.0,
+            200.0,
+            100.0,
         )
         .step(5.0)
         .suffix("%")
@@ -42,11 +69,28 @@ pub(super) fn general(app: &mut App, ui: &mut Ui) {
         crate::i18n::t("当前使用 GPU 渲染，暂不支持切换渲染后端"),
     );
     section(ui, crate::i18n::t("帮助和指导"));
-    toggle(ui, crate::i18n::t("显示状态栏"), &mut app.preferences.show_status_bar);
-    toggle(ui, crate::i18n::t("显示控件操作提示"), &mut app.preferences.control_hints);
+    toggle(
+        ui,
+        crate::i18n::t("显示状态栏"),
+        &mut app.preferences.show_status_bar,
+    );
+    toggle(
+        ui,
+        crate::i18n::t("显示控件操作提示"),
+        &mut app.preferences.control_hints,
+    );
     section(ui, crate::i18n::t("工作区"));
     row(ui, crate::i18n::t("工具列宽度"), |ui| {
-        crate::ui::slider::value(ui,"panel-width",&mut app.view.panel_width,140.,420.,crate::ui::state::ViewState::default().panel_width,1.," px");
+        crate::ui::slider::value(
+            ui,
+            "panel-width",
+            &mut app.view.panel_width,
+            140.,
+            420.,
+            crate::ui::state::ViewState::default().panel_width,
+            1.,
+            " px",
+        );
     });
     row(ui, crate::i18n::t("布局"), |ui| {
         if ui.button(crate::i18n::t("重置工作区布局")).clicked() {
@@ -59,7 +103,13 @@ pub(super) fn general(app: &mut App, ui: &mut Ui) {
         if ui.button(crate::i18n::t("ROCOFLEX_BROWSE")).clicked() {
             crate::ui::rocoflex::choose_executable(app, ui.ctx());
         }
-        if ui.add_enabled(crate::ui::rocoflex::can_unload(app), Button::new(crate::i18n::t("ROCOFLEX_UNLOAD"))).clicked() {
+        if ui
+            .add_enabled(
+                crate::ui::rocoflex::can_unload(app),
+                Button::new(crate::i18n::t("ROCOFLEX_UNLOAD")),
+            )
+            .clicked()
+        {
             crate::ui::rocoflex::unload(app, ui.ctx());
         }
         ui.add(Label::new(status).truncate());
@@ -84,7 +134,10 @@ pub(super) fn audio(app: &mut App, ui: &mut Ui) {
         crate::i18n::t("预览音频自动适配输出设备的采样率和声道"),
     );
     if let Some(error) = app.synthesis.playback_error() {
-        ui.colored_label(Color32::from_rgb(218, 142, 126), crate::i18n::message(&error));
+        ui.colored_label(
+            Color32::from_rgb(218, 142, 126),
+            crate::i18n::message(&error),
+        );
     }
     section(ui, crate::i18n::t("MIDI 输入"));
     super::recording::midi_input(app, ui);
@@ -93,42 +146,98 @@ pub(super) fn audio(app: &mut App, ui: &mut Ui) {
 pub(super) fn editing(app: &mut App, ui: &mut Ui) {
     section(ui, crate::i18n::t("钢琴卷帘"));
     row(ui, crate::i18n::t("半音行高"), |ui| {
-        crate::ui::slider::value(ui,"row-height",&mut app.view.row_height,12.,36.,crate::ui::state::ViewState::default().row_height,1.," px");
+        crate::ui::slider::value(
+            ui,
+            "row-height",
+            &mut app.view.row_height,
+            12.,
+            36.,
+            crate::ui::state::ViewState::default().row_height,
+            1.,
+            " px",
+        );
     });
     toggle(ui, crate::i18n::t("音符对齐网格"), &mut app.view.snap);
-    toggle(ui, crate::i18n::t("Prevent Note Overlap During Resizing"), &mut app.preferences.prevent_note_overlap_resize);
-    toggle(ui, crate::i18n::t("Prevent Note Overlap During Dragging/Note Creation"), &mut app.preferences.prevent_note_overlap_drag);
+    toggle(
+        ui,
+        crate::i18n::t("Prevent Note Overlap During Resizing"),
+        &mut app.preferences.prevent_note_overlap_resize,
+    );
+    toggle(
+        ui,
+        crate::i18n::t("Prevent Note Overlap During Dragging/Note Creation"),
+        &mut app.preferences.prevent_note_overlap_drag,
+    );
     row(ui, crate::i18n::t("网格精度"), |ui| {
         ComboBox::from_id_salt("settings-grid")
             .width(ui.available_width())
             .selected_text(crate::lformat!("{} 分音符", app.view.grid))
             .show_ui(ui, |ui| {
                 for value in [4, 8, 16, 32, 64, 128] {
-                    ui.selectable_value(&mut app.view.grid, value, crate::lformat!("{value} 分音符"));
+                    ui.selectable_value(
+                        &mut app.view.grid,
+                        value,
+                        crate::lformat!("{value} 分音符"),
+                    );
                 }
             });
     });
     toggle(ui, crate::i18n::t("三连音网格"), &mut app.view.triplet);
-    toggle(ui, crate::i18n::t("Snap new graph points to the grid"), &mut app.preferences.snap_graph_points);
-    toggle(ui, crate::i18n::t("Edit point coordinates on hover"), &mut app.preferences.graph_coordinate_entry);
-    toggle(ui, crate::i18n::t("Automatically apply suggested timing and pitch"), &mut app.preferences.auto_pronunciation_adjustments);
+    toggle(
+        ui,
+        crate::i18n::t("Snap new graph points to the grid"),
+        &mut app.preferences.snap_graph_points,
+    );
+    toggle(
+        ui,
+        crate::i18n::t("Edit point coordinates on hover"),
+        &mut app.preferences.graph_coordinate_entry,
+    );
+    toggle(
+        ui,
+        crate::i18n::t("Automatically apply suggested timing and pitch"),
+        &mut app.preferences.auto_pronunciation_adjustments,
+    );
     section(ui, crate::i18n::t("显示"));
     toggle(ui, crate::i18n::t("显示音高线"), &mut app.show_pitch);
     toggle(ui, crate::i18n::t("显示波形"), &mut app.show_waveform);
-    toggle(ui, crate::i18n::t("编排位于上方"), &mut app.view.arrangement_first);
-    toggle(ui, crate::i18n::t("显示曲速和拍号轨"), &mut app.show_time_tracks);
+    toggle(
+        ui,
+        crate::i18n::t("编排位于上方"),
+        &mut app.view.arrangement_first,
+    );
+    toggle(
+        ui,
+        crate::i18n::t("显示曲速和拍号轨"),
+        &mut app.show_time_tracks,
+    );
     section(ui, crate::i18n::t("装饰"));
-    toggle(ui, crate::i18n::t("显示角色图像"), &mut app.preferences.display_background_image);
+    toggle(
+        ui,
+        crate::i18n::t("显示角色图像"),
+        &mut app.preferences.display_background_image,
+    );
     row(ui, crate::i18n::t("图像透明度"), |ui| {
-        let mut percent=app.preferences.background_transparency*100.;
-        if crate::ui::slider::value(ui,"artwork-opacity",&mut percent,0.,100.,super::Preferences::default().background_transparency*100.,10.,"%").changed() {
-            app.preferences.background_transparency=percent/100.;
+        let mut percent = app.preferences.background_transparency * 100.;
+        if crate::ui::slider::value(
+            ui,
+            "artwork-opacity",
+            &mut percent,
+            0.,
+            100.,
+            super::Preferences::default().background_transparency * 100.,
+            10.,
+            "%",
+        )
+        .changed()
+        {
+            app.preferences.background_transparency = percent / 100.;
         }
     });
 }
 
 pub(super) fn rendering(app: &mut App, ui: &mut Ui) {
- super::compute::settings(app,ui);
+    super::compute::settings(app, ui);
     section(ui, crate::i18n::t("音频导出"));
     row(ui, crate::i18n::t("音频转换器（FFmpeg）"), |ui| {
         if let Some(path) = &app.synthesis.library.settings.audio_converter {
@@ -138,11 +247,13 @@ pub(super) fn rendering(app: &mut App, ui: &mut Ui) {
         }
         ui.horizontal(|ui| {
             if ui.button(crate::i18n::t("选择文件…")).clicked()
-                && let Some(path) = rfd::FileDialog::new().set_title("FFmpeg").pick_file() {
+                && let Some(path) = rfd::FileDialog::new().set_title("FFmpeg").pick_file()
+            {
                 app.synthesis.set_audio_converter(Some(path));
             }
             if app.synthesis.library.settings.audio_converter.is_some()
-                && ui.button(crate::i18n::t("自动查找")).clicked() {
+                && ui.button(crate::i18n::t("自动查找")).clicked()
+            {
                 app.synthesis.set_audio_converter(None);
             }
         });

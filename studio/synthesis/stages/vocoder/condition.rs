@@ -27,17 +27,29 @@ pub struct VocoderCondition {
 }
 
 impl VocoderCondition {
-    pub(super) fn prepare_compact(tree: &PreparedTree, index: usize, sample_rate: u32, hop: usize) -> Result<Self> {
+    pub(super) fn prepare_compact(
+        tree: &PreparedTree,
+        index: usize,
+        sample_rate: u32,
+        hop: usize,
+    ) -> Result<Self> {
         let node = tree.node(index)?;
         if node.type_id != CONDITION_TYPE_ID || node.children.len() != 1 {
             return Err(VoiceError::new("Invalid compact vocoder condition"));
         }
         let normalizer = tree.range_normalizer(node.children[0])?.clone();
         if normalizer.channels() != CHANNELS {
-            return Err(VoiceError::new("Vocoder condition normalizer must have 72 channels"));
+            return Err(VoiceError::new(
+                "Vocoder condition normalizer must have 72 channels",
+            ));
         }
-        Ok(Self { normalizer, sample_rate, frame_seconds: hop as f32 / sample_rate as f32,
-            frame_samples: hop, sample_normalizer_node: None })
+        Ok(Self {
+            normalizer,
+            sample_rate,
+            frame_seconds: hop as f32 / sample_rate as f32,
+            frame_samples: hop,
+            sample_normalizer_node: None,
+        })
     }
 
     pub fn prepare(tree: &PreparedTree, index: usize) -> Result<Self> {
@@ -133,8 +145,13 @@ impl VocoderCondition {
             if native {
                 let mut row = *frame;
                 row[PITCH_CHANNEL] = row[PITCH_CHANNEL].ln();
-                self.normalizer.normalize_native(&row,
-                    &mut normalized.values[frame_index * CHANNELS..(frame_index + 1) * CHANNELS], true)
+                self.normalizer
+                    .normalize_native(
+                        &row,
+                        &mut normalized.values
+                            [frame_index * CHANNELS..(frame_index + 1) * CHANNELS],
+                        true,
+                    )
                     .map_err(|error| VoiceError::new(error.to_string()))?;
                 continue;
             }

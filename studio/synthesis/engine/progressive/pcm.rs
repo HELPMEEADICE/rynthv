@@ -1,8 +1,8 @@
 mod buffer;
 mod clock;
+mod mix;
 mod plan;
 mod segment;
-mod mix;
 
 pub use plan::SegmentPlan;
 pub use segment::Segment;
@@ -190,7 +190,13 @@ impl PcmStore {
             ChannelLayout::Mono,
             samples,
         )
-        .and_then(|audio|audio.with_components(self.samples[0][source.clone()].into(),self.samples[1][source].into(),0))
+        .and_then(|audio| {
+            audio.with_components(
+                self.samples[0][source.clone()].into(),
+                self.samples[1][source].into(),
+                0,
+            )
+        })
         .map(Some)
         .map_err(|error| VoiceError::new(error.to_string()))
     }

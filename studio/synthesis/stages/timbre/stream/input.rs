@@ -97,9 +97,9 @@ impl Input {
             network.tree,
             network.layout.frontend,
         )?;
-        let normalizer = network.tree.range_normalizer(
-            frontend.pitch_normalizer_node,
-        )?;
+        let normalizer = network
+            .tree
+            .range_normalizer(frontend.pitch_normalizer_node)?;
         let normalized_pitch = records
             .frames
             .iter()
@@ -147,9 +147,9 @@ impl Input {
             network.styles.neutral.repeat(low),
         )?;
         let (primary_style, secondary_style) = if let Some(styles) = styles {
-            require(&styles.primary,low,network.styles.neutral.len())?;
-            require(&styles.secondary,low,network.styles.neutral.len())?;
-            (styles.primary.clone(),styles.secondary.clone())
+            require(&styles.primary, low, network.styles.neutral.len())?;
+            require(&styles.secondary, low, network.styles.neutral.len())?;
+            (styles.primary.clone(), styles.secondary.clone())
         } else {
             (neutral.clone(), neutral)
         };

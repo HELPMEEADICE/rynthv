@@ -61,7 +61,7 @@ pub fn show(app: &mut App, ui: &mut Ui, timeline_left: f32, scroll: f32) {
         } else if response.clicked() {
             app.commit_lyric();
             app.editor.select_track(track.id);
-            app.editor.group_focus=true;
+            app.editor.group_focus = true;
             app.editor.selected_groups.clear();
         }
         response.context_menu(|ui| {
@@ -75,11 +75,18 @@ pub fn show(app: &mut App, ui: &mut Ui, timeline_left: f32, scroll: f32) {
                 ui.close();
             }
             ui.separator();
-            let enabled=rynthv::clipboard::can_paste_groups() && !app.editor.is_editing();
-            for (label,linked) in [("粘贴",false),("作为链接音符组粘贴",true)] {
-                if ui.add_enabled(enabled,Button::new(crate::i18n::t(label))).clicked(){
-                    let at=ui.ctx().data(|d|d.get_temp::<i64>(context_id)).unwrap_or(0);
-                    super::chrome::edit::request_group_paste(app,ui.ctx(),track.id,at,linked);ui.close();
+            let enabled = rynthv::clipboard::can_paste_groups() && !app.editor.is_editing();
+            for (label, linked) in [("粘贴", false), ("作为链接音符组粘贴", true)] {
+                if ui
+                    .add_enabled(enabled, Button::new(crate::i18n::t(label)))
+                    .clicked()
+                {
+                    let at = ui
+                        .ctx()
+                        .data(|d| d.get_temp::<i64>(context_id))
+                        .unwrap_or(0);
+                    super::chrome::edit::request_group_paste(app, ui.ctx(), track.id, at, linked);
+                    ui.close();
                 }
             }
         });
@@ -90,7 +97,10 @@ pub fn show(app: &mut App, ui: &mut Ui, timeline_left: f32, scroll: f32) {
         }
     }
     let empty = Rect::from_min_max(
-        pos2(rect.left(), (rect.top() + tracks.len() as f32 * 56.0 - scroll).max(rect.top())),
+        pos2(
+            rect.left(),
+            (rect.top() + tracks.len() as f32 * 56.0 - scroll).max(rect.top()),
+        ),
         rect.max,
     );
     if empty.is_positive() {
@@ -141,8 +151,14 @@ fn group(app: &mut App, ui: &mut Ui, body: Rect, track: &Track, reference: &Grou
     if !clip.is_positive() {
         return;
     }
-    let selected = if app.editor.group_focus {app.editor.selected_groups.contains(&(track.id,reference.id))}else{app.editor.reference==Some(reference.id)};
-    let missing=app.synthesis.voice_not_installed(track,reference);
+    let selected = if app.editor.group_focus {
+        app.editor
+            .selected_groups
+            .contains(&(track.id, reference.id))
+    } else {
+        app.editor.reference == Some(reference.id)
+    };
+    let missing = app.synthesis.voice_not_installed(track, reference);
     let painter = ui.painter().with_clip_rect(body.intersect(ui.clip_rect()));
     let fill = if selected {
         colors.accent.lerp_to_gamma(CANVAS(), 0.15)
@@ -160,8 +176,12 @@ fn group(app: &mut App, ui: &mut Ui, body: Rect, track: &Track, reference: &Grou
     );
     for note in &group.notes {
         if let Some((start, end)) = reference.note_range(note) {
-            let y = (body.top() + if missing {29.0}else{40.0} - (note.pitch + reference.pitch_offset - 60) as f32 * 0.6)
-                .clamp(body.top() + 22.0, body.bottom() - if missing {20.0}else{5.0});
+            let y = (body.top() + if missing { 29.0 } else { 40.0 }
+                - (note.pitch + reference.pitch_offset - 60) as f32 * 0.6)
+                .clamp(
+                    body.top() + 22.0,
+                    body.bottom() - if missing { 20.0 } else { 5.0 },
+                );
             content.line_segment(
                 [
                     pos2(x_at(body, &app.view.arrangement, beats(start)), y),
@@ -172,11 +192,25 @@ fn group(app: &mut App, ui: &mut Ui, body: Rect, track: &Track, reference: &Grou
         }
     }
     if missing {
-        let center=pos2(clip.left()+11.0,body.bottom()-10.0);
-        super::icons::Icon::Warning.paint(ui,Rect::from_center_size(center,Vec2::splat(13.0)),TEXT());
-        let db=crate::model::effective_singer_database(&track.main_ref.database,&reference.database);
-        let name=db.get("name").and_then(serde_json::Value::as_str).unwrap_or("");
-        content.text(center+vec2(9.0,0.0),Align2::LEFT_CENTER,name,FontId::proportional(11.0),TEXT());
+        let center = pos2(clip.left() + 11.0, body.bottom() - 10.0);
+        super::icons::Icon::Warning.paint(
+            ui,
+            Rect::from_center_size(center, Vec2::splat(13.0)),
+            TEXT(),
+        );
+        let db =
+            crate::model::effective_singer_database(&track.main_ref.database, &reference.database);
+        let name = db
+            .get("name")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("");
+        content.text(
+            center + vec2(9.0, 0.0),
+            Align2::LEFT_CENTER,
+            name,
+            FontId::proportional(11.0),
+            TEXT(),
+        );
     }
     let editable = reference.blick_absolute_end >= 0;
     let response = ui.interact(
@@ -188,14 +222,22 @@ fn group(app: &mut App, ui: &mut Ui, body: Rect, track: &Track, reference: &Grou
             Sense::click()
         },
     );
-    if missing {response.clone().on_hover_text(crate::i18n::t("未安装"));}
+    if missing {
+        response.clone().on_hover_text(crate::i18n::t("未安装"));
+    }
     if response.clicked() || response.secondary_clicked() {
         app.commit_lyric();
-        let multiple=response.clicked() && ui.input(|i|i.modifiers.command);
-        if response.secondary_clicked() && app.editor.selected_groups.contains(&(track.id,reference.id)) {
-            app.editor.group_focus=true;
-        }else{
-            app.editor.select_group_clipboard(track.id,reference.id,multiple);
+        let multiple = response.clicked() && ui.input(|i| i.modifiers.command);
+        if response.secondary_clicked()
+            && app
+                .editor
+                .selected_groups
+                .contains(&(track.id, reference.id))
+        {
+            app.editor.group_focus = true;
+        } else {
+            app.editor
+                .select_group_clipboard(track.id, reference.id, multiple);
         }
     }
     let kind_at = |p: Pos2| {

@@ -6,28 +6,47 @@ pub(super) struct PostfilterNoise {
 
 impl Default for PostfilterNoise {
     fn default() -> Self {
-        Self { state: 1, compatible: None }
+        Self {
+            state: 1,
+            compatible: None,
+        }
     }
 }
 
 impl PostfilterNoise {
-    pub(super) fn set_streamed(&mut self, rows_per_frame:usize) {
-        self.compatible=Some(super::compatible_noise::CompatibleNoise::streamed(rows_per_frame));
+    pub(super) fn set_streamed(&mut self, rows_per_frame: usize) {
+        self.compatible = Some(super::compatible_noise::CompatibleNoise::streamed(
+            rows_per_frame,
+        ));
     }
-    pub(super) fn append_frame_seeds(&mut self,seeds:&[u64])->crate::synthesis::voice::Result<()> {
-        self.compatible.as_mut().ok_or_else(||crate::synthesis::voice::VoiceError::new("Postfilter seed mode is absent"))?.append(seeds)
+    pub(super) fn append_frame_seeds(
+        &mut self,
+        seeds: &[u64],
+    ) -> crate::synthesis::voice::Result<()> {
+        self.compatible
+            .as_mut()
+            .ok_or_else(|| {
+                crate::synthesis::voice::VoiceError::new("Postfilter seed mode is absent")
+            })?
+            .append(seeds)
     }
     pub(super) fn set_compatible(&mut self, rows_per_frame: usize) {
-        self.compatible = Some(super::compatible_noise::CompatibleNoise::new(rows_per_frame));
+        self.compatible = Some(super::compatible_noise::CompatibleNoise::new(
+            rows_per_frame,
+        ));
     }
 
     pub(super) fn reset(&mut self) {
         self.state = 1;
-        if let Some(noise) = &mut self.compatible { noise.reset(); }
+        if let Some(noise) = &mut self.compatible {
+            noise.reset();
+        }
     }
 
     pub(super) fn fill(&mut self, output: &mut [f32]) -> crate::synthesis::voice::Result<()> {
-        if let Some(noise) = &mut self.compatible { return noise.fill(output); }
+        if let Some(noise) = &mut self.compatible {
+            return noise.fill(output);
+        }
         for chunk in output.chunks_mut(2) {
             let [x, y] = self.pair();
             chunk[0] = x;

@@ -13,7 +13,6 @@ pub struct ExcitationFrame {
 
 #[derive(Debug)]
 pub struct ExcitationBatch {
-
     pub samples: Vec<f32>,
 
     pub phase_cycles: Vec<f64>,
@@ -36,7 +35,6 @@ pub struct Excitation {
 }
 
 impl Excitation {
-
     pub fn new(hop: usize, frame_period: f32, gain: f32) -> Result<Self> {
         #[cfg(feature = "synth-profile")]
         let _profile = crate::synthesis::profiling::span("vocoder.excitation.prepare");

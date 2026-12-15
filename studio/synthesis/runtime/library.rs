@@ -37,7 +37,9 @@ fn scan_roots(settings: &SynthesisSettings) -> LibraryScan {
         match VoiceCatalog::scan(root) {
             Ok(found) => {
                 for entry in &found.entries {
-                    source_order.entry(entry.database_id.clone()).or_insert(index);
+                    source_order
+                        .entry(entry.database_id.clone())
+                        .or_insert(index);
                 }
                 catalog.entries.extend(found.entries);
                 catalog.warnings.extend(
@@ -52,6 +54,35 @@ fn scan_roots(settings: &SynthesisSettings) -> LibraryScan {
                 root.display()
             )),
         }
+    }
+    use crate::synthesis::voice::{packages, svpk};
+    if let Ok(path) = svpk::root()
+        && path.is_dir()
+    {
+        match svpk::scan(&path) {
+            Ok(found) => {
+                catalog.entries.extend(found.entries);
+                catalog.warnings.extend(found.warnings);
+            }
+            Err(error) => errors.push(error.to_string()),
+        }
+    }
+    if let Ok(root) = settings.package_root()
+        && root.is_dir()
+    {
+        let registry = packages::FlatModelRegistry::scan(Some(&root), None);
+        catalog.warnings.extend(registry.warnings);
+        for path in registry.packages.keys() {
+            match VoiceCatalog::scan(path) {
+                Ok(found) => catalog.entries.extend(found.entries),
+                Err(error) => errors.push(format!("{}: {error}", path.display())),
+            }
+        }
+    }
+    for entry in &catalog.entries {
+        source_order
+            .entry(entry.database_id.clone())
+            .or_insert(usize::MAX);
     }
     catalog.entries.sort_by(|left, right| {
         left.database_id
@@ -70,8 +101,13 @@ fn scan_roots(settings: &SynthesisSettings) -> LibraryScan {
         if duplicates.len() > 1 {
             let message = format!(
                 "声库 {}/{} 对应多个文件，请检查声库目录配置。\n{}",
-                duplicates[0].database_id, duplicates[0].revision,
-                duplicates.iter().map(|e|e.directory.display().to_string()).collect::<Vec<_>>().join("\n")
+                duplicates[0].database_id,
+                duplicates[0].revision,
+                duplicates
+                    .iter()
+                    .map(|e| e.directory.display().to_string())
+                    .collect::<Vec<_>>()
+                    .join("\n")
             );
             errors.push(message.clone());
             for entry in duplicates {
@@ -120,15 +156,37 @@ impl VoiceLibrary {
         library
     }
 
-    pub fn r2_vocoder_source(&self) -> Result<Option<crate::synthesis::voice::VocoderSource>, String> {
+    pub fn r2_vocoder_source(
+        &self,
+    ) -> Result<Option<crate::synthesis::voice::VocoderSource>, String> {
         use crate::synthesis::voice::{VocoderSource, VoiceFamily};
         if let Some(key) = &self.settings.r2_vocoder_voice {
-            if self.settings.r2_vocoder.is_some() { return Err(crate::i18n::t("VOCODER_OVERRIDE_INVALID").into()); }
-            let entry = self.entry(key).filter(|entry| (if self.settings.vocoder_r3 { entry.family.is_some_and(|f| f.requires_identity()) } else { entry.family == Some(VoiceFamily::Sv1) }) && entry.availability.is_loadable())
+            if self.settings.r2_vocoder.is_some() {
+                return Err(crate::i18n::t("VOCODER_OVERRIDE_INVALID").into());
+            }
+            let entry = self
+                .entry(key)
+                .filter(|entry| {
+                    (if self.settings.vocoder_r3 {
+                        entry.family.is_some_and(|f| f.requires_identity())
+                    } else {
+                        entry.family == Some(VoiceFamily::Sv1)
+                    }) && entry.availability.is_loadable()
+                })
                 .ok_or_else(|| crate::i18n::t("VOCODER_OVERRIDE_INVALID").to_owned())?;
-            Ok(Some(if self.settings.vocoder_r3 { VocoderSource::R3Voice(entry.directory.clone()) } else { VocoderSource::R2Voice(entry.directory.clone()) }))
+            Ok(Some(if self.settings.vocoder_r3 {
+                VocoderSource::R3Voice(entry.directory.clone())
+            } else {
+                VocoderSource::R2Voice(entry.directory.clone())
+            }))
         } else {
-            Ok(self.settings.r2_vocoder.clone().map(|path| if self.settings.vocoder_r3 { VocoderSource::R3File(path) } else { VocoderSource::R2File(path) }))
+            Ok(self.settings.r2_vocoder.clone().map(|path| {
+                if self.settings.vocoder_r3 {
+                    VocoderSource::R3File(path)
+                } else {
+                    VocoderSource::R2File(path)
+                }
+            }))
         }
     }
 
@@ -140,36 +198,49 @@ impl VoiceLibrary {
         self.scan.is_some()
     }
 
-    pub fn dictionary_models(&self) -> impl Iterator<Item=&ResourceModel> {
-        self.dictionary_catalog.iter().flat_map(|c| c.models.values())
+    pub fn dictionary_models(&self) -> impl Iterator<Item = &ResourceModel> {
+        self.dictionary_catalog
+            .iter()
+            .flat_map(|c| c.models.values())
     }
-    pub fn dictionary_model(&self,id:&str) -> Option<&ResourceModel> {
+    pub fn dictionary_model(&self, id: &str) -> Option<&ResourceModel> {
         self.dictionary_catalog.as_ref()?.get(id)
     }
 
-    pub fn dictionary_errors(&self) -> impl Iterator<Item=&str> {
+    pub fn dictionary_errors(&self) -> impl Iterator<Item = &str> {
         self.dictionary_scan_error.as_deref().into_iter().chain(
-            self.dictionary_catalog.iter().flat_map(|c| c.errors.iter().map(String::as_str)))
+            self.dictionary_catalog
+                .iter()
+                .flat_map(|c| c.errors.iter().map(String::as_str)),
+        )
     }
 
-    pub fn scanning_dictionaries(&self) -> bool { self.dictionary_scan.is_some() }
+    pub fn scanning_dictionaries(&self) -> bool {
+        self.dictionary_scan.is_some()
+    }
 
-    fn scan_dictionaries(&mut self, ctx:eframe::egui::Context) {
+    fn scan_dictionaries(&mut self, ctx: eframe::egui::Context) {
         self.dictionary_scan = None;
         self.dictionary_scan_error = None;
-        let Ok(sources) = self.dictionary_sources.clone() else { return };
-        let (tx,rx) = mpsc::sync_channel(1);
-        match thread::Builder::new().name("dictionary-scan".into()).spawn(move || {
-            let _wake = WakeOnExit(ctx);
-            let _ = tx.send(dictionaries::scan(&sources));
-        }) {
+        let Ok(sources) = self.dictionary_sources.clone() else {
+            return;
+        };
+        let (tx, rx) = mpsc::sync_channel(1);
+        match thread::Builder::new()
+            .name("dictionary-scan".into())
+            .spawn(move || {
+                let _wake = WakeOnExit(ctx);
+                let _ = tx.send(dictionaries::scan(&sources));
+            }) {
             Ok(_) => self.dictionary_scan = Some(rx),
             Err(error) => self.dictionary_scan_error = Some(error.to_string()),
         }
     }
 
     fn finish_dictionary_scan(&mut self) -> bool {
-        let Some(job) = &self.dictionary_scan else { return false };
+        let Some(job) = &self.dictionary_scan else {
+            return false;
+        };
         match job.try_recv() {
             Ok(result) => {
                 self.dictionary_scan = None;
@@ -216,7 +287,6 @@ impl VoiceLibrary {
         self.catalog.as_ref()?.entry(selection)
     }
     fn rescan(&mut self, repaint: eframe::egui::Context) {
-
         self.scan = None;
         self.catalog = None;
         self.catalog_error = None;
@@ -263,50 +333,95 @@ impl VoiceLibrary {
 }
 
 impl Runtime {
-    pub fn set_instrument_settings(&mut self, instruments:crate::synthesis::instruments::InstrumentSettings) {
-        let mut settings=self.library.settings.clone();settings.instruments=instruments;
-        if self.library.update(settings){self.instruments.configure(self.library.settings.instruments.clone(),&self.repaint);self.last_revision=None;}
+    pub fn set_instrument_settings(
+        &mut self,
+        instruments: crate::synthesis::instruments::InstrumentSettings,
+    ) {
+        let mut settings = self.library.settings.clone();
+        settings.instruments = instruments;
+        if self.library.update(settings) {
+            self.instruments
+                .configure(self.library.settings.instruments.clone(), &self.repaint);
+            self.last_revision = None;
+        }
     }
-    pub fn rescan_instruments(&mut self){self.instruments.rescan(&self.repaint);self.last_revision=None;}
-    pub fn retry_instruments(&mut self){self.instruments.retry_errors();self.last_revision=None;}
-    pub fn set_voice_sources(&mut self,paths:Vec<PathBuf>) {
-        let mut settings=self.library.settings.clone();
-        settings.databases=None;
-        settings.sv1_databases=None;
-        settings.voice_sources=paths;
-        if settings!=self.library.settings && self.library.update(settings) {self.rescan_voices();}
+    pub fn rescan_instruments(&mut self) {
+        self.instruments.rescan(&self.repaint);
+        self.last_revision = None;
     }
-    pub fn set_experiments(&mut self, experiments:crate::synthesis::experiments::ExperimentalSettings) {
-        let mut settings=self.library.settings.clone();
-        let reload=settings.experiments.active(settings.experiments.phone_conversion)!=experiments.active(experiments.phone_conversion)
-            || settings.experiments.r2_vocoder!=experiments.r2_vocoder;
-        settings.experiments=experiments;
+    pub fn retry_instruments(&mut self) {
+        self.instruments.retry_errors();
+        self.last_revision = None;
+    }
+    pub fn set_voice_sources(&mut self, paths: Vec<PathBuf>) {
+        let mut settings = self.library.settings.clone();
+        settings.databases = None;
+        settings.sv1_databases = None;
+        settings.voice_sources = paths;
+        if settings != self.library.settings && self.library.update(settings) {
+            self.rescan_voices();
+        }
+    }
+    pub fn set_experiments(
+        &mut self,
+        experiments: crate::synthesis::experiments::ExperimentalSettings,
+    ) {
+        let mut settings = self.library.settings.clone();
+        let reload = settings
+            .experiments
+            .active(settings.experiments.phone_conversion)
+            != experiments.active(experiments.phone_conversion)
+            || settings.experiments.r2_vocoder != experiments.r2_vocoder;
+        settings.experiments = experiments;
         if self.library.update(settings) {
             experiments.publish_ui();
-            if reload {crate::synthesis::voice::vocoder_override::clear();self.rescan_voices();self.visuals.clear();self.phonemes.clear();return;}
-            self.request_serial=self.request_serial.wrapping_add(1);
-            self.last_revision=None;
+            if reload {
+                crate::synthesis::voice::vocoder_override::clear();
+                self.rescan_voices();
+                self.visuals.clear();
+                self.phonemes.clear();
+                return;
+            }
+            self.request_serial = self.request_serial.wrapping_add(1);
+            self.last_revision = None;
             self.export_owners.clear();
             self.playback.clear();
             for voice in self.voices.values_mut() {
-                if let Some(worker)=&voice.worker {worker.send(super::worker::Command::Reset);}
-                voice.plan=Default::default();voice.live=None;voice.audio=None;
-                voice.owners.clear();voice.failures.clear();voice.stats=Default::default();
-                voice.progress=None;voice.revision=self.request_serial;
-                if voice.ready {voice.error=None;}
+                if let Some(worker) = &voice.worker {
+                    worker.send(super::worker::Command::Reset);
+                }
+                voice.plan = Default::default();
+                voice.live = None;
+                voice.audio = None;
+                voice.owners.clear();
+                voice.failures.clear();
+                voice.stats = Default::default();
+                voice.progress = None;
+                voice.revision = self.request_serial;
+                if voice.ready {
+                    voice.error = None;
+                }
             }
             self.visuals.clear();
             self.phonemes.clear();
         }
     }
-    pub fn set_voice_duration_key_override(&mut self, voice: VoiceSelection, enabled: bool, value: u64) {
+    pub fn set_voice_duration_key_override(
+        &mut self,
+        voice: VoiceSelection,
+        enabled: bool,
+        value: u64,
+    ) {
         let mut settings = self.library.settings.clone();
         settings.set_voice_duration_key_override(voice.clone(), enabled, value);
-        if settings == self.library.settings { return; }
+        if settings == self.library.settings {
+            return;
+        }
         if self.library.update(settings) {
-
-            self.visuals.retain(|owner, _| self.routes.get(owner) != Some(&voice));
-            self.phonemes.retain(|owner, _| self.routes.get(owner) != Some(&voice));
+            self.visuals
+                .retain(|owner, _| self.routes.get(owner) != Some(&voice));
+            self.phonemes
+                .retain(|owner, _| self.routes.get(owner) != Some(&voice));
             self.reload_voice(&voice);
         }
     }
@@ -322,11 +437,17 @@ impl Runtime {
         }
     }
 
-    pub fn dictionaries_for(&self,voice:&VoiceSelection) -> Option<&Path> {
-        self.library.entry(voice).and_then(|entry|self.library.settings.phoneme_directory(entry))
+    pub fn dictionaries_for(&self, voice: &VoiceSelection) -> Option<&Path> {
+        self.library
+            .entry(voice)
+            .and_then(|entry| self.library.settings.phoneme_directory(entry))
     }
-    pub fn set_dictionary_source(&mut self, remove:Option<&Path>, add:Option<&Path>) -> Result<(),String> {
-        self.library.dictionary_sources = Ok(dictionaries::edit(remove,add)?);
+    pub fn set_dictionary_source(
+        &mut self,
+        remove: Option<&Path>,
+        add: Option<&Path>,
+    ) -> Result<(), String> {
+        self.library.dictionary_sources = Ok(dictionaries::edit(remove, add)?);
         self.library.scan_dictionaries(self.repaint.clone());
         Ok(())
     }
@@ -355,9 +476,16 @@ impl Runtime {
             self.rescan_voices();
         }
     }
-    pub fn set_phoneme_data(&mut self,version:crate::synthesis::settings::PhonemeVersion,path:Option<PathBuf>) {
-        let mut settings=self.library.settings.clone();settings.phoneme_data.set(version,path);
-        if settings!=self.library.settings && self.library.update(settings){self.rescan_voices();}
+    pub fn set_phoneme_data(
+        &mut self,
+        version: crate::synthesis::settings::PhonemeVersion,
+        path: Option<PathBuf>,
+    ) {
+        let mut settings = self.library.settings.clone();
+        settings.phoneme_data.set(version, path);
+        if settings != self.library.settings && self.library.update(settings) {
+            self.rescan_voices();
+        }
     }
     pub fn set_vocoder_generation(&mut self, r3: bool) {
         let mut settings = self.library.settings.clone();
@@ -382,21 +510,33 @@ impl Runtime {
         if self.library.update(settings) {
             crate::synthesis::voice::vocoder_override::clear();
             if self.library.settings.experiments.r2_vocoder {
-                self.rescan_voices();self.visuals.clear();self.phonemes.clear();
+                self.rescan_voices();
+                self.visuals.clear();
+                self.phonemes.clear();
             }
         }
     }
-    pub fn set_phone_conversion(&mut self,path:Option<PathBuf>) {
-        let error=path.as_deref().and_then(|path|crate::synthesis::phone_conversion::PhoneConversion::load(path).err()).map(|error|error.to_string());
-        let mut settings=self.library.settings.clone();settings.phone_conversion=path;
+    pub fn set_phone_conversion(&mut self, path: Option<PathBuf>) {
+        let error = path
+            .as_deref()
+            .and_then(|path| crate::synthesis::phone_conversion::PhoneConversion::load(path).err())
+            .map(|error| error.to_string());
+        let mut settings = self.library.settings.clone();
+        settings.phone_conversion = path;
         if self.library.update(settings) {
-            self.rescan_voices();self.visuals.clear();self.phonemes.clear();
-            self.library.settings_error=error;
+            self.rescan_voices();
+            self.visuals.clear();
+            self.phonemes.clear();
+            self.library.settings_error = error;
         }
     }
-    pub fn set_flat_directories(&mut self,databases:Option<PathBuf>,models:Option<PathBuf>) {
-        let mut settings=self.library.settings.clone();settings.r2_ai_flat_databases=databases;settings.r2_ai_flat_models=models;
-        if settings!=self.library.settings && self.library.update(settings){self.rescan_voices();}
+    pub fn set_flat_directories(&mut self, databases: Option<PathBuf>, models: Option<PathBuf>) {
+        let mut settings = self.library.settings.clone();
+        settings.r2_ai_flat_databases = databases;
+        settings.r2_ai_flat_models = models;
+        if settings != self.library.settings && self.library.update(settings) {
+            self.rescan_voices();
+        }
     }
     pub fn rescan_voices(&mut self) {
         self.clear_voices();

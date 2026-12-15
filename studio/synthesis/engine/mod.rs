@@ -1,15 +1,15 @@
+mod acoustic_mix;
 mod acoustics;
 mod components;
 mod ensemble;
 mod ensemble_pitch;
+pub mod experimental;
 pub mod incremental;
 mod models;
 mod pitch;
 mod prepared;
 pub mod progressive;
 mod render;
-pub mod experimental;
-mod acoustic_mix;
 pub mod standard;
 
 pub use acoustics::{
@@ -17,9 +17,9 @@ pub use acoustics::{
 };
 pub use components::PcmComponents;
 pub use incremental::synthesize_owner;
+pub use pitch::DdsPitchClock;
 pub use prepared::{OwnerSynthesis, PreparedAcoustics, PreparedModelFeatures};
 pub use render::{RenderResult, synthesize, synthesize_host_pitch};
-pub use pitch::DdsPitchClock;
 
 use serde::Serialize;
 

@@ -13,7 +13,10 @@ pub use duration::DurationInputLayout;
 pub use summary::*;
 pub use transposed_convolution::PreparedTransposedConvolution;
 
-use std::{collections::HashMap, sync::{Arc, OnceLock}};
+use std::{
+    collections::HashMap,
+    sync::{Arc, OnceLock},
+};
 
 use crate::synthesis::inference::{
     ModelRuntime, Sequence, UnaryOperator,
@@ -27,9 +30,9 @@ use crate::synthesis::inference::{
         embedding::Embedding,
         gated::GatedConfig,
         normalization::{ChannelAffine, LayerNorm},
-        rms_normalization::RmsNorm,
         parameterized::LeakyRelu,
         range_normalizer::RangeNormalizer,
+        rms_normalization::RmsNorm,
         standard_normalizer::StandardNormalizer,
     },
     pooling::PoolConfig,
@@ -92,16 +95,26 @@ pub enum PreparedModule {
 }
 
 impl PreparedTree {
-    pub fn load_inline_model(path:&std::path::Path)->Result<Self> {
-        let metadata=std::fs::metadata(path)?;
-        if !metadata.is_file()||metadata.len()>64*1024*1024 {
-            return Err(VoiceError::new("Standalone editor model exceeds its file bound"));
+    pub fn load_inline_model(path: &std::path::Path) -> Result<Self> {
+        let metadata = std::fs::metadata(path)?;
+        if !metadata.is_file() || metadata.len() > 64 * 1024 * 1024 {
+            return Err(VoiceError::new(
+                "Standalone editor model exceeds its file bound",
+            ));
         }
-        let bytes=std::fs::read(path)?;
-        if bytes.len()>64*1024*1024{return Err(VoiceError::new("Standalone editor model grew beyond its file bound"));}
-        Self::prepare_embedded_execution(&bytes,false)
+        let bytes = std::fs::read(path)?;
+        if bytes.len() > 64 * 1024 * 1024 {
+            return Err(VoiceError::new(
+                "Standalone editor model grew beyond its file bound",
+            ));
+        }
+        Self::prepare_embedded_execution(&bytes, false)
     }
-    pub(super) fn prepare_execution(archive:Arc<Archive>,source:&ModuleTree,legacy_numeric:bool)->Result<Self> {
+    pub(super) fn prepare_execution(
+        archive: Arc<Archive>,
+        source: &ModuleTree,
+        legacy_numeric: bool,
+    ) -> Result<Self> {
         let records = source
             .nodes
             .iter()
@@ -124,16 +137,21 @@ impl PreparedTree {
     }
 
     pub(crate) fn prepare_embedded(bytes: &[u8]) -> Result<Self> {
-        Self::prepare_embedded_execution(bytes,false)
+        Self::prepare_embedded_execution(bytes, false)
     }
 
-    pub(super) fn prepare_embedded_execution(bytes:&[u8],legacy_numeric:bool)->Result<Self> {
+    pub(super) fn prepare_embedded_execution(bytes: &[u8], legacy_numeric: bool) -> Result<Self> {
         let records = super::embedded::parse(bytes)?;
-        Self::prepare_records(records,legacy_numeric)
+        Self::prepare_records(records, legacy_numeric)
     }
 
-    pub(super) fn prepare_records(records:Vec<super::embedded::Record>,legacy_numeric:bool)->Result<Self> {
-        if records.is_empty() {return Err(VoiceError::new("Model has no records"));}
+    pub(super) fn prepare_records(
+        records: Vec<super::embedded::Record>,
+        legacy_numeric: bool,
+    ) -> Result<Self> {
+        if records.is_empty() {
+            return Err(VoiceError::new("Model has no records"));
+        }
         let root = records.len() - 1;
         let mut nodes = Vec::with_capacity(records.len());
         let mut resources = Vec::with_capacity(records.len());
@@ -141,7 +159,12 @@ impl PreparedTree {
             nodes.push((index, record.children));
             resources.push(record.bytes);
         }
-        Self::prepare_source(source::ModelSource::Inline(resources), nodes, root,legacy_numeric)
+        Self::prepare_source(
+            source::ModelSource::Inline(resources),
+            nodes,
+            root,
+            legacy_numeric,
+        )
     }
 
     fn prepare_source(
@@ -167,9 +190,13 @@ impl PreparedTree {
                 let storage = match tensors.get(&resource_index) {
                     Some(storage) => Arc::clone(storage),
                     None => {
-                        let mut storage=tensor::load(&bytes)?;
-                        if let TensorStorage::QuantizedMatrix{legacy_integer_execution,..}=&mut storage {
-                            *legacy_integer_execution=legacy_numeric;
+                        let mut storage = tensor::load(&bytes)?;
+                        if let TensorStorage::QuantizedMatrix {
+                            legacy_integer_execution,
+                            ..
+                        } = &mut storage
+                        {
+                            *legacy_integer_execution = legacy_numeric;
                         }
                         let storage = Arc::new(storage);
                         tensors.insert(resource_index, Arc::clone(&storage));
@@ -200,7 +227,7 @@ impl PreparedTree {
                     &children,
                 )?)
             } else {
-                factory::prepare_operator(type_id, &bytes[16..], &nodes, &children,legacy_numeric)?
+                factory::prepare_operator(type_id, &bytes[16..], &nodes, &children, legacy_numeric)?
                     .unwrap_or(PreparedModule::Unsupported)
             };
             nodes.push(PreparedNode {
@@ -236,7 +263,9 @@ impl PreparedTree {
         &self.nodes
     }
 
-    pub(crate) fn legacy_numeric(&self)->bool {self.legacy_numeric}
+    pub(crate) fn legacy_numeric(&self) -> bool {
+        self.legacy_numeric
+    }
 
     pub fn root_index(&self) -> usize {
         self.root

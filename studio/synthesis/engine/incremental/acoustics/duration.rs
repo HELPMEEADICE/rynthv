@@ -29,13 +29,16 @@ pub(super) fn prepare(
         .collect();
     let mut current = DurationStage::prepare(voice.model("duration")?, identity, voice.speaker)?
         .predict_explicit_seeded(&phrase.records, &seeds)?;
-    if phrase.voice_parameters.consonant_duration!=0.0 {
-        current.durations=crate::synthesis::stages::duration::frontend::postprocess_controlled(
-            voice.model("duration")?,&phrase.records,&current.prediction,
-            phrase.voice_parameters.consonant_duration)?;
+    if phrase.voice_parameters.consonant_duration != 0.0 {
+        current.durations = crate::synthesis::stages::duration::frontend::postprocess_controlled(
+            voice.model("duration")?,
+            &phrase.records,
+            &current.prediction,
+            phrase.voice_parameters.consonant_duration,
+        )?;
     }
-    crate::synthesis::score::gaps::publish(phrase,&mut current,voice.model("duration")?)?;
-    crate::synthesis::score::phonemes::apply(phrase,&mut current)?;
+    crate::synthesis::score::gaps::publish(phrase, &mut current, voice.model("duration")?)?;
+    crate::synthesis::score::phonemes::apply(phrase, &mut current)?;
     let old = &base.duration;
     validate_arrays(&current)?;
     validate_arrays(old)?;
@@ -78,7 +81,7 @@ pub(super) fn prepare(
 
         now.frames = previous.frames;
         now.duration_seconds = previous.duration_seconds;
-        current.natural_frames[index]=old.natural_frames[old_index];
+        current.natural_frames[index] = old.natural_frames[old_index];
         current.prediction.scalars[index] = old.prediction.scalars[old_index];
         current.prediction.impulse_values[index] = old.prediction.impulse_values[old_index];
         current.prediction.impulse_positions[index] = old.prediction.impulse_positions[old_index];
@@ -135,7 +138,7 @@ fn timed_phones(
     duration: &DurationResult,
     mapping: &Mapping,
 ) -> Result<Vec<TimedPhone>> {
-    let mut total=0_usize;
+    let mut total = 0_usize;
     let mut phones = Vec::with_capacity(duration.durations.len());
     for allocation in &duration.durations {
         let record = phrase
@@ -150,14 +153,14 @@ fn timed_phones(
             .checked_add(allocation.frames)
             .ok_or_else(|| VoiceError::new("Duration record frame count overflow"))?;
         phones.push(TimedPhone {
-            xsampa:phone.xsampa,
+            xsampa: phone.xsampa,
             note_index: allocation.record_index,
             language: phone.language.clone(),
             token: phone.token.clone(),
             frames: allocation.frames,
         });
     }
-    if total!=*mapping.record_frames.last().expect("validated note clock") {
+    if total != *mapping.record_frames.last().expect("validated note clock") {
         return Err(VoiceError::new(
             "Local phone clock does not cover the complete note clock",
         ));

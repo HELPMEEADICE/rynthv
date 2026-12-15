@@ -59,7 +59,6 @@ impl ChirpSynthesizer {
         self.kernel.fill([0.0; 2]);
         let fft_count = self.input.len();
         for (index, chirp) in self.chirp.iter_mut().enumerate() {
-
             let phase = (index as f64 * index as f64 * (angle as f64 * -0.5)) as f32;
             if !phase.is_finite() {
                 return Err(VoiceError::new("Excitation Fourier chirp angle overflows"));

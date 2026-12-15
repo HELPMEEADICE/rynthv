@@ -15,9 +15,10 @@ pub fn run(
     voice: &PreparedVoice,
 ) -> Result<Value, String> {
     let settings = SynthesisSettings::load()?;
-    rynthv_studio::synthesis::execution::scope_gru_weights(settings.experiments.zero_gru_weights, || {
-        run_with_settings(args, inventory, voice, &settings)
-    })
+    rynthv_studio::synthesis::execution::scope_gru_weights(
+        settings.experiments.zero_gru_weights,
+        || run_with_settings(args, inventory, voice, &settings),
+    )
 }
 
 fn run_with_settings(
@@ -40,7 +41,11 @@ fn run_with_settings(
         .prepare(
             voice.model("duration").map_err(|error| error.to_string())?,
             voice.family,
-            &inventory.configuration.as_ref().ok_or("Voice metadata is unavailable")?.default_language,
+            &inventory
+                .configuration
+                .as_ref()
+                .ok_or("Voice metadata is unavailable")?
+                .default_language,
         )
         .map_err(|error| error.to_string())?;
     let config = inventory
@@ -49,8 +54,13 @@ fn run_with_settings(
         .ok_or("Voice metadata is unavailable")?;
     let mut identity_source = "not required";
     let identity = if voice.family.requires_identity() {
-        let selection = VoiceSelection { database_id: inventory.database_id.clone(), revision: config.version.parse()? };
-        let per_version = settings.voice_duration_key_override(&selection).filter(|entry| entry.enabled);
+        let selection = VoiceSelection {
+            database_id: inventory.database_id.clone(),
+            revision: config.version.parse()?,
+        };
+        let per_version = settings
+            .voice_duration_key_override(&selection)
+            .filter(|entry| entry.enabled);
 
         let selected = if let Some(entry) = per_version {
             identity_source = "voice revision override";

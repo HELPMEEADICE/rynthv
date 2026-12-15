@@ -1,5 +1,5 @@
-mod source;
 mod menu;
+mod source;
 pub use menu::show as context_menu;
 
 use super::{icons::Icon, theme::*};
@@ -10,15 +10,21 @@ pub fn show(app: &mut App, ui: &mut Ui, rect: Rect, track: &Track) {
     let response = ui.interact(rect, Id::new(("track", track.id)), Sense::click());
     if response.clicked() {
         app.commit_lyric();
-        let modifiers=ui.input(|i|i.modifiers);
-        app.editor.select_track_header(track.id,modifiers.command||modifiers.ctrl,modifiers.shift);
+        let modifiers = ui.input(|i| i.modifiers);
+        app.editor.select_track_header(
+            track.id,
+            modifiers.command || modifiers.ctrl,
+            modifiers.shift,
+        );
     }
     let name_rect = Rect::from_min_max(
         rect.min + vec2(16.0, 5.0),
         pos2(rect.right() - 95.0, rect.top() + 29.0),
     );
     if response.double_clicked()
-        && response.interact_pointer_pos().is_some_and(|p| name_rect.contains(p))
+        && response
+            .interact_pointer_pos()
+            .is_some_and(|p| name_rect.contains(p))
     {
         app.rename = Some(super::rename::Rename::track(track.id, &track.name));
     }
@@ -43,15 +49,23 @@ pub fn show(app: &mut App, ui: &mut Ui, rect: Rect, track: &Track) {
     let morphing = app.synthesis.morph_pending(track.id);
     if morphing || app.synthesis.morph_error(track.id).is_some() {
         let at = pos2(text_rect.right() - 3.0, rect.top() + 17.0);
-        let (label, color) = if morphing { (crate::i18n::t("ROCOFLEX_MORPHING"), MUTED()) }
-        else { (crate::i18n::t("ROCOFLEX_RENDER_ERROR"), Color32::LIGHT_RED) };
+        let (label, color) = if morphing {
+            (crate::i18n::t("ROCOFLEX_MORPHING"), MUTED())
+        } else {
+            (crate::i18n::t("ROCOFLEX_RENDER_ERROR"), Color32::LIGHT_RED)
+        };
         let galley = painter.layout_no_wrap(label.to_owned(), FontId::proportional(10.0), color);
-        let badge = Rect::from_min_size(at - vec2(galley.size().x + 4.0, galley.size().y * 0.5), galley.size()).expand2(vec2(4.0, 1.0));
+        let badge = Rect::from_min_size(
+            at - vec2(galley.size().x + 4.0, galley.size().y * 0.5),
+            galley.size(),
+        )
+        .expand2(vec2(4.0, 1.0));
         if badge.left() > text_rect.left() + 52.0 {
             painter.rect_filled(badge, 3, PANEL());
             painter.galley(badge.min + vec2(4.0, 1.0), galley, color);
             if let Some(error) = app.synthesis.morph_error(track.id) {
-                ui.interact(badge, response.id.with("morph-error"), Sense::hover()).on_hover_text(crate::i18n::message(error));
+                ui.interact(badge, response.id.with("morph-error"), Sense::hover())
+                    .on_hover_text(crate::i18n::message(error));
             }
         }
     }

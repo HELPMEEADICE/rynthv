@@ -22,17 +22,21 @@ impl PreparedPitchControls {
     }
 
     pub(super) fn for_score(input: &OwnerInput, manual_mode: bool) -> Result<Option<Self>> {
-        let transpose=crate::synthesis::parameters::transpose(&input.voice)?;
+        let transpose = crate::synthesis::parameters::transpose(&input.voice)?;
         let saved = super::saved_pitch::SavedPitch::new(input, manual_mode)?;
-        let controls: Vec<_> = input.pitch_controls.iter()
-            .filter(|control| !matches!(control, PitchControl::Unsupported(_))).cloned().collect();
+        let controls: Vec<_> = input
+            .pitch_controls
+            .iter()
+            .filter(|control| !matches!(control, PitchControl::Unsupported(_)))
+            .cloned()
+            .collect();
         Ok((saved.is_some() || !controls.is_empty()).then(|| Self {
             controls,
             saved,
             transpose: f64::from(input.pitch_offset) + f64::from(transpose),
             tempo: input.tempo.clone(),
             content_offset: input.content_offset,
-            pitch_offset: input.pitch_offset as f32+transpose,
+            pitch_offset: input.pitch_offset as f32 + transpose,
         }))
     }
 
@@ -40,7 +44,13 @@ impl PreparedPitchControls {
         self.sample_with_prediction(origin, step, count, None)
     }
 
-    pub(crate) fn sample_with_prediction(&self, origin: f64, step: f64, count: usize, prediction: Option<&[f32]>) -> Result<Vec<f32>> {
+    pub(crate) fn sample_with_prediction(
+        &self,
+        origin: f64,
+        step: f64,
+        count: usize,
+        prediction: Option<&[f32]>,
+    ) -> Result<Vec<f32>> {
         if !origin.is_finite() || !step.is_finite() || step <= 0.0 {
             return Err(VoiceError::new("Invalid pitch control frame clock"));
         }
@@ -89,8 +99,13 @@ impl PreparedPitchControls {
                     continue;
                 }
                 let global = self.tempo.position_at(origin + frame as f64 * step).0;
-                let Some(local) = global.checked_sub(self.content_offset.0) else { continue; };
-                let predicted = prediction.and_then(|p| p.get(frame)).filter(|v| v.is_finite()).map(|&v| f64::from(v) - self.transpose);
+                let Some(local) = global.checked_sub(self.content_offset.0) else {
+                    continue;
+                };
+                let predicted = prediction
+                    .and_then(|p| p.get(frame))
+                    .filter(|v| v.is_finite())
+                    .map(|&v| f64::from(v) - self.transpose);
                 if let Some(pitch) = saved.sample(local, predicted) {
                     let pitch = pitch + self.transpose;
                     if !pitch.is_finite() {

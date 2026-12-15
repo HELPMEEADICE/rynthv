@@ -140,7 +140,6 @@ pub struct NotePitchSpan {
 
 #[derive(Clone, Debug)]
 pub struct NotePitchCurve {
-
     pub first_frame: i64,
     pub body_frames: usize,
 

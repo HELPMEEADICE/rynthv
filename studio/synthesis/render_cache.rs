@@ -62,13 +62,11 @@ pub struct RenderCache {
 }
 
 impl RenderCache {
-
     pub fn reconcile(&mut self, plan: &RenderPlan) -> CacheUpdate {
         let mut update = CacheUpdate::default();
         let mut previous = std::mem::take(&mut self.owners);
         for (&id, request) in &plan.requests {
             let Some(controls) = plan.output_controls.get(&id) else {
-
                 continue;
             };
             let old = previous.remove(&id);

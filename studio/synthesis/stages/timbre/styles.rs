@@ -87,7 +87,10 @@ mod mode_arithmetic_tests {
         let actual = basis(vec![-1.0], vec![vec![a]]).blend(&[b]).unwrap()[0];
         assert_eq!(actual.to_bits(), 0.0_f32.to_bits());
         assert_ne!(actual.to_bits(), a.mul_add(b, -1.0).to_bits());
-        assert_eq!(basis(vec![1.0], vec![vec![2.0]]).blend(&[1.5]).unwrap(), vec![4.0]);
+        assert_eq!(
+            basis(vec![1.0], vec![vec![2.0]]).blend(&[1.5]).unwrap(),
+            vec![4.0]
+        );
     }
 
     #[test]

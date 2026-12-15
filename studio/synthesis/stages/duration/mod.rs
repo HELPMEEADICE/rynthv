@@ -1,12 +1,12 @@
 mod attention;
 pub(crate) mod context;
+#[cfg(feature = "acoustic-diagnostic")]
+pub mod diagnostic;
 pub(crate) mod encoding;
 pub mod frontend;
 mod heads;
 mod sampling;
 mod separators;
-#[cfg(feature = "acoustic-diagnostic")]
-pub mod diagnostic;
 
 use crate::synthesis::voice::{
     DURATION_ROOT_TYPE_ID, DurationConfiguration, PreparedModule, PreparedTree, Result, VoiceError,
@@ -16,7 +16,11 @@ use serde::Serialize;
 
 pub use frontend::{DurationNote, DurationRecord, ExplicitPhone, PhoneDuration, PhoneFeatures};
 
-pub(crate) fn conditioning(tree: &PreparedTree, node: usize, speaker: Option<usize>) -> Result<&[f32]> {
+pub(crate) fn conditioning(
+    tree: &PreparedTree,
+    node: usize,
+    speaker: Option<usize>,
+) -> Result<&[f32]> {
     let selected = match (speaker, tree.tensor(node)?) {
         (None, crate::synthesis::voice::TensorStorage::FloatMatrix { .. }) => Some(0),
         (selected, _) => selected,
@@ -52,7 +56,6 @@ pub struct DurationResult {
 }
 
 impl<'a> DurationStage<'a> {
-
     pub fn prepare(tree: &'a PreparedTree, identity: u64, speaker: Option<usize>) -> Result<Self> {
         #[cfg(feature = "synth-profile")]
         let _profile = crate::synthesis::profiling::span("duration.prepare");
@@ -95,15 +98,19 @@ impl<'a> DurationStage<'a> {
     }
 
     pub fn predict_explicit(&self, records: &[DurationRecord]) -> Result<DurationResult> {
-        let filtered=separators::filtered(records);
+        let filtered = separators::filtered(records);
         let phones = frontend::prepare_explicit(self.tree, &filtered)?;
         let prediction = self.predict(phones)?;
         let durations = frontend::postprocess(self.tree, &filtered, &prediction.scalars)?;
-        separators::restore(self.tree,records,DurationResult {
-            natural_frames: durations.iter().map(|phone|phone.frames).collect(),
-            durations,
-            prediction,
-        })
+        separators::restore(
+            self.tree,
+            records,
+            DurationResult {
+                natural_frames: durations.iter().map(|phone| phone.frames).collect(),
+                durations,
+                prediction,
+            },
+        )
     }
 
     pub fn predict_explicit_seeded(
@@ -116,15 +123,19 @@ impl<'a> DurationStage<'a> {
                 "Duration seed count differs from the explicit record count",
             ));
         }
-        let filtered=separators::filtered(records);
+        let filtered = separators::filtered(records);
         let phones = frontend::prepare_explicit(self.tree, &filtered)?;
         let prediction = self.predict_with_seeds(phones, Some(seeds))?;
         let durations = frontend::postprocess(self.tree, &filtered, &prediction.scalars)?;
-        separators::restore(self.tree,records,DurationResult {
-            natural_frames: durations.iter().map(|phone|phone.frames).collect(),
-            durations,
-            prediction,
-        })
+        separators::restore(
+            self.tree,
+            records,
+            DurationResult {
+                natural_frames: durations.iter().map(|phone| phone.frames).collect(),
+                durations,
+                prediction,
+            },
+        )
     }
 
     pub fn predict(&self, phones: Vec<PhoneFeatures>) -> Result<DurationPrediction> {

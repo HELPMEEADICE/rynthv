@@ -23,7 +23,6 @@ pub struct CompatibleDurationStage<'a> {
 }
 
 impl<'a> CompatibleDurationStage<'a> {
-
     pub fn prepare(tree: &'a PreparedTree, identity: u64) -> Result<Self> {
         let (configuration, children) = configuration::validate(tree)?;
 
@@ -31,10 +30,10 @@ impl<'a> CompatibleDurationStage<'a> {
             .map(|index| ((identity >> (63 - index)) & 1) as f32)
             .collect();
         let identity_bias = tree.execute_node(children[6], &bits)?;
-        #[cfg(feature="acoustic-diagnostic")]
-        super::duration::diagnostic::capture("compatible_identity_bits",1,&bits)?;
-        #[cfg(feature="acoustic-diagnostic")]
-        super::duration::diagnostic::capture("compatible_identity_projection",1,&identity_bias)?;
+        #[cfg(feature = "acoustic-diagnostic")]
+        super::duration::diagnostic::capture("compatible_identity_bits", 1, &bits)?;
+        #[cfg(feature = "acoustic-diagnostic")]
+        super::duration::diagnostic::capture("compatible_identity_projection", 1, &identity_bias)?;
         if identity_bias.len() != configuration.context
             || identity_bias.iter().any(|value| !value.is_finite())
         {
@@ -60,7 +59,7 @@ impl<'a> CompatibleDurationStage<'a> {
         let durations =
             frontend::postprocess_typed(self.tree, records, &prediction.scalars, FRONTEND_TYPE_ID)?;
         Ok(DurationResult {
-            natural_frames: durations.iter().map(|phone|phone.frames).collect(),
+            natural_frames: durations.iter().map(|phone| phone.frames).collect(),
             durations,
             prediction,
         })
@@ -72,12 +71,20 @@ impl<'a> CompatibleDurationStage<'a> {
         } else {
             let features =
                 encoding::encode(self.tree, &self.children, self.configuration, &phones)?;
-            #[cfg(feature="acoustic-diagnostic")]
-            super::duration::diagnostic::capture("compatible_input_features",phones.len(),&features)?;
+            #[cfg(feature = "acoustic-diagnostic")]
+            super::duration::diagnostic::capture(
+                "compatible_input_features",
+                phones.len(),
+                &features,
+            )?;
             let width = self.configuration.context;
             let mut encoded = self.tree.execute_node(self.children[5], &features)?;
-            #[cfg(feature="acoustic-diagnostic")]
-            super::duration::diagnostic::capture("compatible_input_projection",phones.len(),&encoded)?;
+            #[cfg(feature = "acoustic-diagnostic")]
+            super::duration::diagnostic::capture(
+                "compatible_input_projection",
+                phones.len(),
+                &encoded,
+            )?;
             if encoded.len()
                 != phones.len().checked_mul(width).ok_or_else(|| {
                     VoiceError::new("Compatibility duration feature dimensions overflow")
@@ -95,11 +102,15 @@ impl<'a> CompatibleDurationStage<'a> {
             for &node in &self.tree.node(self.children[7])?.children {
                 encoded = context::encode(self.tree, node, &encoded, width)?;
             }
-            #[cfg(feature="acoustic-diagnostic")]
-            super::duration::diagnostic::capture("compatible_context_to_scalar_head",phones.len(),&encoded)?;
+            #[cfg(feature = "acoustic-diagnostic")]
+            super::duration::diagnostic::capture(
+                "compatible_context_to_scalar_head",
+                phones.len(),
+                &encoded,
+            )?;
             let scalars = self.tree.execute_node(self.children[8], &encoded)?;
-            #[cfg(feature="acoustic-diagnostic")]
-            super::duration::diagnostic::capture("compatible_scalar_head",phones.len(),&scalars)?;
+            #[cfg(feature = "acoustic-diagnostic")]
+            super::duration::diagnostic::capture("compatible_scalar_head", phones.len(), &scalars)?;
             if scalars.len() != phones.len() || scalars.iter().any(|value| !value.is_finite()) {
                 return Err(VoiceError::new(
                     "Compatibility duration did not produce one finite scalar per phone",

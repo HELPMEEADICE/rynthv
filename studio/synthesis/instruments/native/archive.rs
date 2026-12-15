@@ -1,4 +1,8 @@
-use super::{Result, archive_file, program::{self, Node}, fail, hex, u32at, u64at};
+use super::{
+    Result, archive_file, fail, hex,
+    program::{self, Node},
+    u32at, u64at,
+};
 use crate::synthesis::voice::{V3_HEADER_INITIALIZER, V3_SIGNING_MODULUS_LE};
 use num_bigint::BigUint;
 use std::{
@@ -265,9 +269,8 @@ impl Archive {
         if size > MAX_INDEX_SIZE {
             return fail("DNNI-v4 resource index exceeds read limit");
         }
-        let (mut index, signed_profile) = archive_file::read_index(
-            &mut file, layout, offset + size, !accept_any_v4_signature,
-        )?;
+        let (mut index, signed_profile) =
+            archive_file::read_index(&mut file, layout, offset + size, !accept_any_v4_signature)?;
         if index[..offset] != header {
             return fail("DNNI-v4 header changed during index read");
         }
@@ -387,7 +390,10 @@ impl Archive {
     }
 
     pub(super) fn program(&self, id: [u8; 16]) -> Result<Arc<[Node]>> {
-        let mut programs = self.programs.lock().map_err(|_| "Instrument program cache unavailable")?;
+        let mut programs = self
+            .programs
+            .lock()
+            .map_err(|_| "Instrument program cache unavailable")?;
         if let Some(nodes) = programs.get(&id) {
             return Ok(nodes.clone());
         }
@@ -397,10 +403,15 @@ impl Archive {
     }
 
     pub fn read(&self, id: &[u8; 16]) -> Result<Vec<u8>> {
-        let r = self.resource(id).ok_or("Resource absent from instrument model")?;
+        let r = self
+            .resource(id)
+            .ok_or("Resource absent from instrument model")?;
         let mut bytes = vec![0; r.size];
         {
-            let mut file = self.file.lock().map_err(|_| "Instrument archive reader stopped")?;
+            let mut file = self
+                .file
+                .lock()
+                .map_err(|_| "Instrument archive reader stopped")?;
             archive_file::read_at(&mut file, r.offset, &mut bytes)?;
         }
         if r.region == 1 {

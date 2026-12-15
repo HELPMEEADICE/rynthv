@@ -38,7 +38,6 @@ pub(super) struct Cache {
 }
 
 impl Cache {
-
     fn get(&mut self, key: &Key) -> Option<HashMap<u32, Tensor>> {
         let index = self.entries.iter().position(|entry| &entry.key == key)?;
         let entry = self.entries.remove(index)?;
@@ -91,10 +90,13 @@ pub(super) fn run(
     if cancel.load(Ordering::Relaxed) {
         return Err("Instrument render cancelled".into());
     }
-    let remaining = inputs.iter().try_fold(MAX_BYTES / size_of::<f32>(), |budget, (_, tensor)| {
-        budget.checked_sub(tensor.data.len())?
-            .checked_sub(tensor.imag.as_ref().map_or(0, |imag| imag.len()))
-    });
+    let remaining = inputs
+        .iter()
+        .try_fold(MAX_BYTES / size_of::<f32>(), |budget, (_, tensor)| {
+            budget
+                .checked_sub(tensor.data.len())?
+                .checked_sub(tensor.imag.as_ref().map_or(0, |imag| imag.len()))
+        });
     if remaining.is_none() {
         return Program::new(archive.clone(), program, cancel)?.run(inputs, bound);
     }

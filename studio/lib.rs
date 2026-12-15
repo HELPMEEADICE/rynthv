@@ -1,22 +1,28 @@
 extern crate self as rynthv;
 pub use crate::lformat as trf;
-mod app;
+#[macro_export]
+macro_rules! tr {
+    ($text:expr $(,)?) => {
+        $crate::i18n::t($text)
+    };
+}
 mod agent_bridge;
-mod editor;
-mod ui;
+mod app;
 pub mod audio_analysis;
-pub mod midi;
 pub mod clipboard;
+mod editor;
+pub mod i18n;
+pub mod midi;
 pub mod model;
 pub mod platform;
+pub mod project_import;
+pub mod scripting;
 pub mod storage;
 pub mod style_presets;
-pub mod project_import;
 pub mod synthesis;
-pub mod i18n;
-pub mod scripting;
+mod ui;
 
-pub fn run_desktop(path:Option<std::path::PathBuf>)->eframe::Result {
+pub fn run_desktop(path: Option<std::path::PathBuf>) -> eframe::Result {
     let mut gpu = eframe::egui_wgpu::WgpuSetupCreateNew::without_display_handle();
     #[cfg(windows)]
     {

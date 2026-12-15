@@ -112,12 +112,12 @@ impl PitchTransform {
             sp[i] += (f64::from(super::spectrum::dense(source, self.1, hz))
                 * f64::from_bits(0x3fbd7a786c22680a)) as f32;
         }
-        let old_psd=frame.noise_wave.as_ref().map(|_|frame.noise_psd_db);
+        let old_psd = frame.noise_wave.as_ref().map(|_| frame.noise_psd_db);
         for i in 0..256 {
             frame.noise_psd_db[i] += delta.nm[i];
         }
-        if let (Some(key),Some(old))=(&mut frame.noise_wave,old_psd) {
-            key.adjust_psd(&old,&frame.noise_psd_db)?;
+        if let (Some(key), Some(old)) = (&mut frame.noise_wave, old_psd) {
+            key.adjust_psd(&old, &frame.noise_psd_db)?;
         }
         if !frame.vocal_tract_db.is_empty() {
             let angle = f64::from((frame.rd - 1.5) * f32::from_bits(0x3eaaaaab))

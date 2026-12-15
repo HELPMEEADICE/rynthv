@@ -39,18 +39,31 @@ fn recent_menu(app: &mut App, ui: &mut Ui, ctx: &Context) {
     ui.add_enabled_ui(!app.preferences.recent_projects.is_empty(), |ui| {
         ui.menu_button(crate::i18n::t("Open Recent"), |ui| {
             for file in &app.preferences.recent_projects {
-                let title = file.file_name().unwrap_or(file.as_os_str()).to_string_lossy();
-                if ui.selectable_label(false, title.as_ref()).on_hover_text(file.display().to_string()).clicked() {
+                let title = file
+                    .file_name()
+                    .unwrap_or(file.as_os_str())
+                    .to_string_lossy();
+                if ui
+                    .selectable_label(false, title.as_ref())
+                    .on_hover_text(file.display().to_string())
+                    .clicked()
+                {
                     next = Some(file.clone());
                 }
             }
             ui.separator();
             let clear = ui.button(crate::i18n::t("Clear Recent Projects")).clicked();
-            if clear { app.preferences.recent_projects.clear(); }
-            if clear || next.is_some() { ui.close(); }
+            if clear {
+                app.preferences.recent_projects.clear();
+            }
+            if clear || next.is_some() {
+                ui.close();
+            }
         });
     });
-    if let Some(file) = next { app.request_file(FileAction::OpenPath(file), ctx); }
+    if let Some(file) = next {
+        app.request_file(FileAction::OpenPath(file), ctx);
+    }
 }
 
 pub fn menus(app: &mut App, ui: &mut Ui) {
@@ -66,12 +79,19 @@ pub fn menus(app: &mut App, ui: &mut Ui) {
                 app.request_file(FileAction::Open, &ctx);
             }
             recent_menu(app, ui, &ctx);
-            if item(ui,crate::i18n::t("Open Recovery Folder"),"",true) { app.show_recovery_folder(); }
+            if item(ui, crate::i18n::t("Open Recovery Folder"), "", true) {
+                app.show_recovery_folder();
+            }
             ui.separator();
             if item(ui, crate::i18n::t("保存"), "Ctrl+S", true) {
                 app.save_project(false);
             }
-            if item(ui, crate::i18n::t("另存为…"), "Ctrl+Shift+S", app.can_save_project_as()) {
+            if item(
+                ui,
+                crate::i18n::t("另存为…"),
+                "Ctrl+Shift+S",
+                app.can_save_project_as(),
+            ) {
                 app.save_project(true);
             }
             ui.separator();
@@ -87,7 +107,12 @@ pub fn menus(app: &mut App, ui: &mut Ui) {
             if item(ui, crate::i18n::t("Export as MIDI…"), "", true) {
                 app.export_midi();
             }
-            if item(ui, crate::i18n::t("Export current group as UST..."), "", app.can_export_current_group_ust()) {
+            if item(
+                ui,
+                crate::i18n::t("Export current group as UST..."),
+                "",
+                app.can_export_current_group_ust(),
+            ) {
                 app.export_current_group_ust();
             }
             if item(ui, crate::i18n::t("导出音频"), "", true) {
@@ -110,7 +135,10 @@ pub fn menus(app: &mut App, ui: &mut Ui) {
             if item(ui, crate::i18n::t("全选"), "Ctrl+A", true) {
                 edit::select_all(app);
             }
-            ui.checkbox(&mut app.preferences.sync_note_parameters,crate::i18n::t("Sync Parameters with Note Movement"));
+            ui.checkbox(
+                &mut app.preferences.sync_note_parameters,
+                crate::i18n::t("Sync Parameters with Note Movement"),
+            );
             if item(ui, crate::i18n::t("取消选择"), "Esc", true) {
                 edit::clear(app);
             }
@@ -119,10 +147,20 @@ pub fn menus(app: &mut App, ui: &mut Ui) {
                 edit::delete(app);
             }
             ui.separator();
-            if item(ui, crate::i18n::t("复制"), "Ctrl+C", selected && !app.editor.track_focus) {
+            if item(
+                ui,
+                crate::i18n::t("复制"),
+                "Ctrl+C",
+                selected && !app.editor.track_focus,
+            ) {
                 edit::copy(app, &ctx);
             }
-            if item(ui, crate::i18n::t("剪切"), "Ctrl+X", selected && !app.editor.track_focus) {
+            if item(
+                ui,
+                crate::i18n::t("剪切"),
+                "Ctrl+X",
+                selected && !app.editor.track_focus,
+            ) {
                 edit::cut(app, &ctx);
             }
             if item(ui, crate::i18n::t("粘贴"), "Ctrl+V", edit::can_paste(app)) {
@@ -130,14 +168,23 @@ pub fn menus(app: &mut App, ui: &mut Ui) {
             }
         });
         ui.menu_button(crate::i18n::t("查看"), |ui| {
-            ui.checkbox(&mut app.show_time_tracks, crate::i18n::t("显示曲速和拍号轨"));
+            ui.checkbox(
+                &mut app.show_time_tracks,
+                crate::i18n::t("显示曲速和拍号轨"),
+            );
             if ui
-                .checkbox(&mut app.view.arrangement_collapsed, crate::i18n::t("折叠编排"))
+                .checkbox(
+                    &mut app.view.arrangement_collapsed,
+                    crate::i18n::t("折叠编排"),
+                )
                 .clicked()
             {
                 ui.close();
             }
-            ui.checkbox(&mut app.view.arrangement_first, crate::i18n::t("编排位于上方"));
+            ui.checkbox(
+                &mut app.view.arrangement_first,
+                crate::i18n::t("编排位于上方"),
+            );
             ui.separator();
             for column in Column::PANELS {
                 let mut active = app.view.columns.contains(&column);
@@ -152,53 +199,106 @@ pub fn menus(app: &mut App, ui: &mut Ui) {
         });
         ui.menu_button(crate::i18n::t("修改"), |ui| {
             let selected = app.piano_tool != super::piano::Tool::PitchAnchor
-                && !super::lanes::parameter_active(app) && !super::phonemes::phoneme_active(app)
+                && !super::lanes::parameter_active(app)
+                && !super::phonemes::phoneme_active(app)
                 && !app.editor.selected.is_empty();
-            if !app.editor.current_track().is_instrument() && item(ui, crate::i18n::t("填入歌词…"), "Ctrl+L", selected) {
+            if !app.editor.current_track().is_instrument()
+                && item(ui, crate::i18n::t("填入歌词…"), "Ctrl+L", selected)
+            {
                 super::fill_lyrics::open(app);
             }
             if item(ui, crate::i18n::t("静音音符"), "Ctrl+M", selected) {
                 app.editor.mute_selected();
             }
             ui.separator();
-            if item(ui, crate::i18n::t("升高八度"), "Ctrl+↑", edit::can_transpose(app)) {
+            if item(
+                ui,
+                crate::i18n::t("升高八度"),
+                "Ctrl+↑",
+                edit::can_transpose(app),
+            ) {
                 edit::transpose(app, true);
             }
-            if item(ui, crate::i18n::t("降低八度"), "Ctrl+↓", edit::can_transpose(app)) {
+            if item(
+                ui,
+                crate::i18n::t("降低八度"),
+                "Ctrl+↓",
+                edit::can_transpose(app),
+            ) {
                 edit::transpose(app, false);
             }
-            if item(ui, crate::i18n::t("智能量化"), "", selected&&!app.editor.is_editing()) {
+            if item(
+                ui,
+                crate::i18n::t("智能量化"),
+                "",
+                selected && !app.editor.is_editing(),
+            ) {
                 super::smart_quantize::open(app);
             }
-            if item(ui, crate::i18n::t("解除组链接"), "", app.editor.can_unlink_groups()) {
+            if item(
+                ui,
+                crate::i18n::t("解除组链接"),
+                "",
+                app.editor.can_unlink_groups(),
+            ) {
                 app.editor.unlink_groups();
             }
             ui.menu_button(crate::i18n::t("参数"), |ui| {
-                if item(ui,crate::i18n::t("Simplify Parameters"),"Alt+S",super::lanes::can_simplify(app)) {
+                if item(
+                    ui,
+                    crate::i18n::t("Simplify Parameters"),
+                    "Alt+S",
+                    super::lanes::can_simplify(app),
+                ) {
                     super::lanes::simplify_selected(app);
                 }
-                if item(ui,crate::i18n::t("Trace Pitch into Control Points"),"",super::trace_pitch::available(app)) {
+                if item(
+                    ui,
+                    crate::i18n::t("Trace Pitch into Control Points"),
+                    "",
+                    super::trace_pitch::available(app),
+                ) {
                     super::trace_pitch::open(app);
                 }
             });
             let split = app.editor.unison_split_count().is_ok_and(|n| n > 1)
-                && app.voice_inventory().and_then(|v|v.configuration.as_ref())
-                    .is_some_and(|c|c.family == crate::synthesis::voice::VoiceFamily::Sv2);
+                && app
+                    .voice_inventory()
+                    .and_then(|v| v.configuration.as_ref())
+                    .is_some_and(|c| c.family == crate::synthesis::voice::VoiceFamily::Sv2);
             if item(ui, crate::i18n::t("Split Unison into Tracks"), "", split) {
                 super::unison_split::open(app);
             }
         });
         ui.menu_button(crate::i18n::t("自动处理"), |ui| {
-            if item(ui,crate::i18n::t("Ornament Selected Notes"),"",!app.editor.selected.is_empty()&&!app.editor.is_editing()&&!app.editor.current_track().is_instrument()){super::ornament::open(app); }
+            if item(
+                ui,
+                crate::i18n::t("Ornament Selected Notes"),
+                "",
+                !app.editor.selected.is_empty()
+                    && !app.editor.is_editing()
+                    && !app.editor.current_track().is_instrument(),
+            ) {
+                super::ornament::open(app);
+            }
             super::retakes::commands(app, ui);
             item(ui, crate::i18n::t("从音频提取音符"), "", false);
-            if item(ui,crate::i18n::t("检测曲速"),"",super::instrumental::tempo::enabled(app)) {super::instrumental::tempo::start(app,&ctx);}
+            if item(
+                ui,
+                crate::i18n::t("检测曲速"),
+                "",
+                super::instrumental::tempo::enabled(app),
+            ) {
+                super::instrumental::tempo::start(app, &ctx);
+            }
         });
         ui.menu_button(crate::i18n::t("项目"), |ui| {
             if item(ui, crate::i18n::t("添加歌声音轨…"), "", true) {
                 app.editor.add_track();
             }
-            if item(ui,crate::i18n::t("Add Instrument Track..."),"",true){app.editor.add_instrument_track();}
+            if item(ui, crate::i18n::t("Add Instrument Track..."), "", true) {
+                app.editor.add_instrument_track();
+            }
             if item(
                 ui,
                 crate::i18n::t("在走带处插入新组"),
@@ -211,8 +311,17 @@ pub fn menus(app: &mut App, ui: &mut Ui) {
                 let id = app.editor.add_instrumental_track();
                 app.import_audio(Some(id), &ctx);
             }
-            let label = if app.editor.current_track().is_instrument() { "Select Instrument" } else { "设置歌声" };
-            if item(ui, crate::i18n::t(label), "", !app.editor.current_track().is_instrumental()) {
+            let label = if app.editor.current_track().is_instrument() {
+                "Select Instrument"
+            } else {
+                "设置歌声"
+            };
+            if item(
+                ui,
+                crate::i18n::t(label),
+                "",
+                !app.editor.current_track().is_instrumental(),
+            ) {
                 app.view.show(Column::Voice);
                 app.resource_picker_requested = true;
             }
@@ -226,10 +335,18 @@ pub fn menus(app: &mut App, ui: &mut Ui) {
                 app.stop_midi_recording(true);
                 app.editor.transport.stop();
             }
-            if item(ui, crate::i18n::t("Record MIDI"), "R", app.can_toggle_midi_recording()) {
+            if item(
+                ui,
+                crate::i18n::t("Record MIDI"),
+                "R",
+                app.can_toggle_midi_recording(),
+            ) {
                 app.toggle_midi_recording();
             }
-            ui.checkbox(&mut app.editor.transport.looping, crate::i18n::t("循环播放"));
+            ui.checkbox(
+                &mut app.editor.transport.looping,
+                crate::i18n::t("循环播放"),
+            );
             if item(ui, crate::i18n::t("跳到开头"), "", true) {
                 app.editor.transport.position = 0;
             }
@@ -238,7 +355,7 @@ pub fn menus(app: &mut App, ui: &mut Ui) {
             }
         });
         ui.menu_button(crate::i18n::t("脚本"), |ui| {
-            super::scripts::menu(app,ui);
+            super::scripts::menu(app, ui);
         });
         ui.menu_button(crate::i18n::t("其他"), |ui| {
             if item(ui, crate::i18n::t("关于 RynthV"), "", true) {
@@ -314,8 +431,10 @@ pub fn shortcuts(app: &mut App, ctx: &Context) {
     } else if command(Key::Z, ctrl) {
         app.editor.undo();
     }
-    if !super::lanes::parameter_active(app) && !super::phonemes::phoneme_active(app)
-        && super::piano::anchor_keyboard(app, ctx) {
+    if !super::lanes::parameter_active(app)
+        && !super::phonemes::phoneme_active(app)
+        && super::piano::anchor_keyboard(app, ctx)
+    {
         return;
     }
     if command(Key::T, Modifiers::ALT | Modifiers::SHIFT) {
@@ -331,23 +450,30 @@ pub fn shortcuts(app: &mut App, ctx: &Context) {
     if command(Key::D, ctrl) {
         edit::duplicate(app);
     }
-    if !super::lanes::parameter_active(app) && !super::phonemes::phoneme_active(app)
-        && !app.editor.current_track().is_instrument() && app.piano_tool != super::piano::Tool::PitchAnchor && command(Key::L, ctrl) {
+    if !super::lanes::parameter_active(app)
+        && !super::phonemes::phoneme_active(app)
+        && !app.editor.current_track().is_instrument()
+        && app.piano_tool != super::piano::Tool::PitchAnchor
+        && command(Key::L, ctrl)
+    {
         super::fill_lyrics::open(app);
         return;
     }
-    if !super::lanes::parameter_active(app) && !super::phonemes::phoneme_active(app)
-        && app.piano_tool != super::piano::Tool::PitchAnchor && command(Key::M, ctrl) {
+    if !super::lanes::parameter_active(app)
+        && !super::phonemes::phoneme_active(app)
+        && app.piano_tool != super::piano::Tool::PitchAnchor
+        && command(Key::M, ctrl)
+    {
         app.editor.mute_selected();
     }
     if command(Key::B, ctrl) {
         app.view.toggle(Column::Note);
     }
     if command(Key::ArrowUp, ctrl) {
-        edit::transpose(app,true);
+        edit::transpose(app, true);
     }
     if command(Key::ArrowDown, ctrl) {
-        edit::transpose(app,false);
+        edit::transpose(app, false);
     }
     if command(Key::Delete, Modifiers::NONE) {
         edit::delete(app);
@@ -376,7 +502,9 @@ pub fn shortcuts(app: &mut App, ctx: &Context) {
         app.show_pitch = true;
         app.status.clear();
     }
-    if super::lanes::parameter_keyboard(app,ctx) {return;}
+    if super::lanes::parameter_keyboard(app, ctx) {
+        return;
+    }
     for (key, direction) in [(Key::ArrowLeft, -1), (Key::ArrowRight, 1)] {
         if command(key, Modifiers::NONE) {
             app.editor.transport.position =

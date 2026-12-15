@@ -1,6 +1,6 @@
 mod config;
-mod timing;
 pub(crate) mod gap_parts;
+mod timing;
 
 pub use timing::frame_count;
 
@@ -12,9 +12,8 @@ pub(crate) use timing::duration_seconds;
 pub const NOTE_FRONTEND_TYPE_ID: [u8; 16] = [
     0xc8, 0x66, 0x33, 0x90, 0x32, 0x8f, 0xfd, 0xad, 0x9d, 0x6a, 0x2c, 0xd8, 0x16, 0x42, 0x63, 0x22,
 ];
-pub const PHONETIC_NOTE_FRONTEND_TYPE_ID:[u8;16]=[
-    0xae,0xc1,0xef,0x93,0xaa,0xe8,0x3a,0xb6,
-    0x8f,0x0b,0xd7,0x2e,0xbe,0x6d,0x43,0xb1,
+pub const PHONETIC_NOTE_FRONTEND_TYPE_ID: [u8; 16] = [
+    0xae, 0xc1, 0xef, 0x93, 0xaa, 0xe8, 0x3a, 0xb6, 0x8f, 0x0b, 0xd7, 0x2e, 0xbe, 0x6d, 0x43, 0xb1,
 ];
 
 #[derive(Clone, Debug)]
@@ -50,7 +49,6 @@ pub struct NoteFrontend {
 }
 
 pub struct NoteFeatures {
-
     pub values: Vec<f32>,
     pub width: usize,
     pub frame_counts: Vec<usize>,
@@ -63,15 +61,19 @@ impl NoteFrontend {
         #[cfg(feature = "synth-profile")]
         let _profile = crate::synthesis::profiling::span("note_frontend.prepare");
         let node = tree.node(index)?;
-        let (normalizer,pitch_normalizer)=match (node.type_id,node.children.as_slice()) {
-            (NOTE_FRONTEND_TYPE_ID,[_,_,normalizer,pitch_normalizer])=>(*normalizer,*pitch_normalizer),
-            (PHONETIC_NOTE_FRONTEND_TYPE_ID,[map,normalizer,pitch_normalizer])=>{
-                if tree.node(*map)?.type_id!=crate::synthesis::voice::PHONETIC_MAP_TYPE_ID {
-                    return Err(VoiceError::new("Phonetic frontend lacks its named descriptor map"));
-                }
-                (*normalizer,*pitch_normalizer)
+        let (normalizer, pitch_normalizer) = match (node.type_id, node.children.as_slice()) {
+            (NOTE_FRONTEND_TYPE_ID, [_, _, normalizer, pitch_normalizer]) => {
+                (*normalizer, *pitch_normalizer)
             }
-            _=>return Err(VoiceError::new("Unsupported shared note frontend schema")),
+            (PHONETIC_NOTE_FRONTEND_TYPE_ID, [map, normalizer, pitch_normalizer]) => {
+                if tree.node(*map)?.type_id != crate::synthesis::voice::PHONETIC_MAP_TYPE_ID {
+                    return Err(VoiceError::new(
+                        "Phonetic frontend lacks its named descriptor map",
+                    ));
+                }
+                (*normalizer, *pitch_normalizer)
+            }
+            _ => return Err(VoiceError::new("Unsupported shared note frontend schema")),
         };
         let configuration = Configuration::parse(&tree.payload(index)?)?;
         let normalizer_node = normalizer;

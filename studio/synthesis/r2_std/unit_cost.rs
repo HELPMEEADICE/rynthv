@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MIT
 use super::{Error, Result, StdBank, archive::Reader};
 use crate::synthesis::voice::standard::language::LanguagePack;
-use std::{collections::HashMap, sync::{Arc, Mutex}};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+};
 
 pub(crate) fn embedding_name(selector: &[u8]) -> Vec<u8> {
     let mut name = vec![0x8d, 0xc6, 0x2b, 0x5b, 0x69];
@@ -10,8 +13,17 @@ pub(crate) fn embedding_name(selector: &[u8]) -> Vec<u8> {
 }
 
 const CATEGORIES: &[&str] = &[
-    "vowel", "diphthong", "stop", "affricate", "fricative", "aspirate",
-    "liquid", "nasal", "semivowel", "coda", "silence",
+    "vowel",
+    "diphthong",
+    "stop",
+    "affricate",
+    "fricative",
+    "aspirate",
+    "liquid",
+    "nasal",
+    "semivowel",
+    "coda",
+    "silence",
 ];
 pub(crate) struct UnitCostModel {
     members: Vec<Member>,
@@ -38,7 +50,9 @@ impl UnitCostModel {
         let mut ids = HashMap::with_capacity(base);
         let mut categories = Vec::with_capacity(base);
         for (index, (symbol, class)) in pack.phones[..base].iter().enumerate() {
-            let kind = CATEGORIES.iter().position(|&name| name == class.as_str())
+            let kind = CATEGORIES
+                .iter()
+                .position(|&name| name == class.as_str())
                 .ok_or_else(|| Error::Text(format!("Unknown STD phone category: {class}")))?;
             ids.insert(symbol.clone(), index);
             categories.push(kind as u8);
@@ -93,16 +107,23 @@ impl UnitCostModel {
     }
 
     fn index(&self, label: &str) -> Option<usize> {
-        self.ids.get(label).or_else(|| {
-            if !self.japanese { return None; }
-            self.ids.get(label.trim_end_matches(|c: char| c.is_ascii_digit()))
-        }).copied()
+        self.ids
+            .get(label)
+            .or_else(|| {
+                if !self.japanese {
+                    return None;
+                }
+                self.ids
+                    .get(label.trim_end_matches(|c: char| c.is_ascii_digit()))
+            })
+            .copied()
     }
 
     pub(super) fn map(&self, context: [&str; 5]) -> Result<[usize; 5]> {
         let mut ids = [0; 5];
         for (i, label) in context.into_iter().enumerate() {
-            ids[i] = self.index(label)
+            ids[i] = self
+                .index(label)
                 .ok_or_else(|| Error::Text(format!("Phone absent from STD inventory: {label}")))?;
         }
         Ok(ids)
@@ -138,7 +159,8 @@ impl UnitCostModel {
         Ok(features)
     }
     pub fn category_name(&self, phone: &str) -> Option<&'static str> {
-        self.index(phone).map(|i| CATEGORIES[usize::from(self.categories[i])])
+        self.index(phone)
+            .map(|i| CATEGORIES[usize::from(self.categories[i])])
     }
     pub fn category(&self, phone: &str) -> u8 {
         self.index(phone).map_or(10, |i| self.categories[i])
@@ -149,8 +171,12 @@ impl UnitCostModel {
             return Ok(0.0);
         }
         let key = (self.map(target)?, self.map(candidate)?, equal);
-        if let Some(value) = self.distances.lock()
-            .map_err(|_| Error::Format("UDE distance cache poisoned"))?.get(&key) {
+        if let Some(value) = self
+            .distances
+            .lock()
+            .map_err(|_| Error::Format("UDE distance cache poisoned"))?
+            .get(&key)
+        {
             return Ok(*value);
         }
         let target_features = self.features(target)?;
@@ -169,9 +195,13 @@ impl UnitCostModel {
             sum += f64::from(if reduced > 0.0 { reduced } else { 0.0 });
         }
         let value = sum / (self.members.len() as f64) + if equal { 0.0 } else { 2.0 };
-        let mut distances = self.distances.lock()
+        let mut distances = self
+            .distances
+            .lock()
             .map_err(|_| Error::Format("UDE distance cache poisoned"))?;
-        if distances.len() < 65536 { distances.insert(key, value); }
+        if distances.len() < 65536 {
+            distances.insert(key, value);
+        }
         Ok(value)
     }
 }

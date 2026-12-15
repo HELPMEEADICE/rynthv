@@ -12,17 +12,25 @@ impl NativeRenderer {
         controls: &dyn ControlProvider,
         cancel: &AtomicBool,
     ) -> Result<RenderedPhrase> {
-        self.render_source_stream(phrase,controls,cancel,&mut |_|Ok(()))
+        self.render_source_stream(phrase, controls, cancel, &mut |_| Ok(()))
     }
-    pub fn render_source_stream(&mut self,phrase:&Phrase,controls:&dyn ControlProvider,cancel:&AtomicBool,
-        emit:&mut dyn FnMut(super::RenderProgress<'_>)->Result<()>)->Result<RenderedPhrase> {
+    pub fn render_source_stream(
+        &mut self,
+        phrase: &Phrase,
+        controls: &dyn ControlProvider,
+        cancel: &AtomicBool,
+        emit: &mut dyn FnMut(super::RenderProgress<'_>) -> Result<()>,
+    ) -> Result<RenderedPhrase> {
         phrase.validate()?;
         let first = &phrase.notes[0];
         let last = phrase.notes.last().expect("validated phrase");
         let span = phrase.seconds_at(phrase.anchor_tick + last.local_tick + last.duration_ticks)?
-            - phrase.seconds_at(phrase.anchor_tick + first.local_tick)? + 1.6;
+            - phrase.seconds_at(phrase.anchor_tick + first.local_tick)?
+            + 1.6;
         if !span.is_finite() || span > 180.0 {
-            return Err(Error::Unsupported("source preview phrase duration 0..180 seconds"));
+            return Err(Error::Unsupported(
+                "source preview phrase duration 0..180 seconds",
+            ));
         }
         emit(super::RenderProgress::Stage(0))?;
         let prepared = self.prepare(phrase, cancel)?;
@@ -38,12 +46,17 @@ impl NativeRenderer {
             });
             clock += timing.duration;
         }
-        let configured_hop=self.bank.configuration.numbers("voc_thop_output")?;
-        if configured_hop.len()!=1 || !configured_hop[0].is_finite() || configured_hop[0]<=0.0 {
+        let configured_hop = self.bank.configuration.numbers("voc_thop_output")?;
+        if configured_hop.len() != 1 || !configured_hop[0].is_finite() || configured_hop[0] <= 0.0 {
             return Err(Error::Format("output hop"));
         }
-        let prepared_hop=configured_hop[0];
-        emit(super::RenderProgress::Prepared {origin:prepared.origin,hop:prepared_hop,phones:&phones,failures:&prepared.note_failures})?;
+        let prepared_hop = configured_hop[0];
+        emit(super::RenderProgress::Prepared {
+            origin: prepared.origin,
+            hop: prepared_hop,
+            phones: &phones,
+            failures: &prepared.note_failures,
+        })?;
         emit(super::RenderProgress::Stage(1))?;
         let baseline = if controls.pitch_mode() == PitchMode::HostComplete {
             None
@@ -95,20 +108,30 @@ impl NativeRenderer {
         let mut samples = Vec::with_capacity(length);
         let mut pitch_hz = Vec::with_capacity(frames);
         let mut generated_pitch_hz = Vec::with_capacity(frames);
-        let note_intervals = phrase.notes.iter().map(|note| {
-            Ok((phrase.seconds_at(phrase.anchor_tick + note.local_tick)?,
-                phrase.seconds_at(phrase.anchor_tick + note.local_tick + note.duration_ticks)?))
-        }).collect::<Result<Vec<_>>>()?;
-        let active_end = note_intervals.iter().zip(&prepared.active_notes)
+        let note_intervals = phrase
+            .notes
+            .iter()
+            .map(|note| {
+                Ok((
+                    phrase.seconds_at(phrase.anchor_tick + note.local_tick)?,
+                    phrase
+                        .seconds_at(phrase.anchor_tick + note.local_tick + note.duration_ticks)?,
+                ))
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let active_end = note_intervals
+            .iter()
+            .zip(&prepared.active_notes)
             .filter_map(|(&(_, end), &active)| active.then_some(end))
             .fold(f64::NEG_INFINITY, f64::max);
         let mut note_cursor = 0;
         emit(super::RenderProgress::Stage(2))?;
         let mut source = SourceFrames::new();
         self.noise = Some(super::noise_tables::NoiseTables::construct(
-            &self.bank, &mut self.random_state,
+            &self.bank,
+            &mut self.random_state,
         )?);
-        let mut renderer = super::p3::Renderer::new(hop,self.noise.as_ref().unwrap())?;
+        let mut renderer = super::p3::Renderer::new(hop, self.noise.as_ref().unwrap())?;
         let targets = super::selection::Target::from_labels(
             &prepared
                 .phones
@@ -127,15 +150,25 @@ impl NativeRenderer {
             &mut self.random_state,
             cancel,
         )?;
-        let mut rows = super::retaining::Retaining::new(source, super::retaining::Request {
-            bank: &self.bank, decoder: &self.decoder, model: &self.unit_cost,
-            transform: &self.pitch_transform, handles: &prepared.selection.handles,
-            targets: &targets, timing: &prepared.timing, origin: prepared.origin, hop,
-        });
+        let mut rows = super::retaining::Retaining::new(
+            source,
+            super::retaining::Request {
+                bank: &self.bank,
+                decoder: &self.decoder,
+                model: &self.unit_cost,
+                transform: &self.pitch_transform,
+                handles: &prepared.selection.handles,
+                targets: &targets,
+                timing: &prepared.timing,
+                origin: prepared.origin,
+                hop,
+            },
+        );
         emit(super::RenderProgress::Stage(3))?;
-        let mut sent_samples=0;let mut sent_pitch=0;
+        let mut sent_samples = 0;
+        let mut sent_pitch = 0;
         let mut terminal = false;
-        for frame in 0..frames+super::retaining::MAX_ROWS {
+        for frame in 0..frames + super::retaining::MAX_ROWS {
             if cancel.load(Ordering::Relaxed) {
                 return Err(Error::Cancelled);
             }
@@ -145,8 +178,10 @@ impl NativeRenderer {
             while note_cursor < note_intervals.len() && global >= note_intervals[note_cursor].1 {
                 note_cursor += 1;
             }
-            let in_note = note_intervals.get(note_cursor).is_some_and(|&(begin, end)|
-                global >= begin && global < end) && prepared.active_notes.get(note_cursor) == Some(&true);
+            let in_note = note_intervals
+                .get(note_cursor)
+                .is_some_and(|&(begin, end)| global >= begin && global < end)
+                && prepared.active_notes.get(note_cursor) == Some(&true);
             let Some((mut physical, sp)) = rows.next(|time| Ok(at(time)?.1), cancel)? else {
                 if global < active_end {
                     return Err(Error::Format("retained source ends before note coverage"));
@@ -155,10 +190,10 @@ impl NativeRenderer {
                 break;
             };
             generated_pitch_hz.push(if in_note { desired } else { 0.0 });
-            if !physical.source_pitch.is_finite() || physical.source_pitch>700.0 {
+            if !physical.source_pitch.is_finite() || physical.source_pitch > 700.0 {
                 return Err(Error::Format("release stored pitch wrapper"));
             }
-            let acoustic_pitch=(f64::from(desired)*physical.source_pitch.exp()) as f32;
+            let acoustic_pitch = (f64::from(desired) * physical.source_pitch.exp()) as f32;
             if !acoustic_pitch.is_finite() {
                 return Err(Error::Format("release finite source pitch"));
             }
@@ -175,28 +210,42 @@ impl NativeRenderer {
             }
             let f0 = physical.f0_hz;
             pitch_hz.push(f0);
-            let output = renderer.feed(physical,self.noise.as_ref().unwrap(),self.decoder.nyquist,hop)?;
+            let output = renderer.feed(
+                physical,
+                self.noise.as_ref().unwrap(),
+                self.decoder.nyquist,
+                hop,
+            )?;
             samples.extend(output);
-            if samples.len()-sent_samples>=4096 {
-                emit(super::RenderProgress::Pcm {origin:prepared.origin+sent_samples as f64/RATE as f64,
-                    samples:&samples[sent_samples..],pitch_origin:prepared.origin+sent_pitch as f64*hop,
-                    hop,pitch:&generated_pitch_hz[sent_pitch..]})?;
-                sent_samples=samples.len();sent_pitch=generated_pitch_hz.len();
+            if samples.len() - sent_samples >= 4096 {
+                emit(super::RenderProgress::Pcm {
+                    origin: prepared.origin + sent_samples as f64 / RATE as f64,
+                    samples: &samples[sent_samples..],
+                    pitch_origin: prepared.origin + sent_pitch as f64 * hop,
+                    hop,
+                    pitch: &generated_pitch_hz[sent_pitch..],
+                })?;
+                sent_samples = samples.len();
+                sent_pitch = generated_pitch_hz.len();
             }
         }
         if !terminal {
             return Err(Error::Unsupported("P3 terminal source-row budget"));
         }
-        if prepared.origin+samples.len() as f64/(RATE as f64)<active_end {
+        if prepared.origin + samples.len() as f64 / (RATE as f64) < active_end {
             return Err(Error::Format("P3 output ends before active note coverage"));
         }
         if samples.iter().any(|x| !x.is_finite()) {
             return Err(Error::Format("nonfinite source preview audio"));
         }
-        if sent_samples<samples.len() {
-            emit(super::RenderProgress::Pcm {origin:prepared.origin+sent_samples as f64/RATE as f64,
-                samples:&samples[sent_samples..],pitch_origin:prepared.origin+sent_pitch as f64*hop,
-                hop,pitch:&generated_pitch_hz[sent_pitch..]})?;
+        if sent_samples < samples.len() {
+            emit(super::RenderProgress::Pcm {
+                origin: prepared.origin + sent_samples as f64 / RATE as f64,
+                samples: &samples[sent_samples..],
+                pitch_origin: prepared.origin + sent_pitch as f64 * hop,
+                hop,
+                pitch: &generated_pitch_hz[sent_pitch..],
+            })?;
         }
         Ok(RenderedPhrase {
             samples,

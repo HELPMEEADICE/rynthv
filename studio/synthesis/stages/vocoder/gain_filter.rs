@@ -19,7 +19,6 @@ pub struct GainFilter {
 }
 
 impl GainFilter {
-
     pub fn prepare(
         tree: &PreparedTree,
         factors_node: usize,
@@ -128,7 +127,6 @@ impl GainFilter {
             self.work.fill(0.0);
             let controls = parameters.frame(frame)?;
             for (band, &factor) in self.factors.iter().enumerate() {
-
                 let log_amplitude = if self.native_amplitude_limit {
                     controls[band].min(0.0)
                 } else {

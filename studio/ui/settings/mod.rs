@@ -1,15 +1,15 @@
-mod compute;
-mod pages;
-mod dictionaries;
 mod appearance;
-mod recording;
+mod articulation_shortcuts;
+mod compute;
+mod dictionaries;
 mod experiments;
 mod override_controls;
+mod pages;
+mod preferences;
+mod recording;
+mod shortcuts;
 mod vocoder;
 mod waveform;
-mod preferences;
-mod shortcuts;
-mod articulation_shortcuts;
 mod widgets;
 
 use crate::{
@@ -24,8 +24,6 @@ use eframe::egui::*;
 pub use preferences::Preferences;
 
 pub(super) use override_controls::model_field;
-
-
 
 use crate::ui::theme::palette::tokens;
 
@@ -57,7 +55,7 @@ impl Page {
     ];
     fn label(self) -> &'static str {
         match self {
-            Self::Resources=>crate::i18n::t("Manage Resources"),
+            Self::Resources => crate::i18n::t("Manage Resources"),
             Self::General => crate::i18n::t("常规"),
             Self::Appearance => crate::i18n::t("外观"),
             Self::Audio => crate::i18n::t("音频与 MIDI"),
@@ -154,24 +152,36 @@ pub fn show(app: &mut App, ctx: &Context) {
                     );
                     ui.add_space(18.0);
                     match page {
-                        Page::Resources=>{
-                            ui.horizontal(|ui|{
-                                if ui.button(crate::i18n::t("管理歌声")).clicked(){app.voice_manager=true;app.settings=false;}
-                                if ui.button(crate::i18n::t("Manage Instruments")).clicked(){app.instrument_manager=true;app.settings=false;}
+                        Page::Resources => {
+                            ui.horizontal(|ui| {
+                                if ui.button(crate::i18n::t("管理歌声")).clicked() {
+                                    app.voice_manager = true;
+                                    app.settings = false;
+                                }
+                                if ui.button(crate::i18n::t("Manage Instruments")).clicked() {
+                                    app.instrument_manager = true;
+                                    app.settings = false;
+                                }
                             });
-                            crate::ui::voice_library::settings(app,ui);ui.separator();crate::ui::instruments::settings(app,ui);
-                            dictionaries::show(app,ui);
-                            widgets::section(ui,crate::i18n::t("Audio to Notes"));
-                            model_field(ui,"audio2score.dnni",&mut app.preferences.audio_score_model);
-                        },
+                            crate::ui::voice_library::settings(app, ui);
+                            ui.separator();
+                            crate::ui::instruments::settings(app, ui);
+                            dictionaries::show(app, ui);
+                            widgets::section(ui, crate::i18n::t("Audio to Notes"));
+                            model_field(
+                                ui,
+                                "audio2score.dnni",
+                                &mut app.preferences.audio_score_model,
+                            );
+                        }
                         Page::General => pages::general(app, ui),
                         Page::Appearance => appearance::show(ui, &mut app.preferences),
                         Page::Audio => pages::audio(app, ui),
                         Page::Editing => pages::editing(app, ui),
                         Page::Recording => recording::show(app, ui),
                         Page::Rendering => pages::rendering(app, ui),
-        Page::Experiments => experiments::show(app,ui),
-                        Page::Shortcuts => shortcuts::show(app,ui),
+                        Page::Experiments => experiments::show(app, ui),
+                        Page::Shortcuts => shortcuts::show(app, ui),
                     }
                 });
         });
@@ -179,7 +189,11 @@ pub fn show(app: &mut App, ctx: &Context) {
     if app.preferences != before {
         app.preferences.apply(ctx);
     }
-    if close || (modal.is_top_modal && !modal.any_popup_open && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))) {
+    if close
+        || (modal.is_top_modal
+            && !modal.any_popup_open
+            && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)))
+    {
         app.settings = false;
     }
     if !app.settings || page != previous_page {
@@ -195,8 +209,8 @@ fn navigation(ui: &mut Ui, page: Page, selected: bool) -> Response {
     }
     let icon = Rect::from_center_size(rect.left_center() + vec2(19.0, 0.0), Vec2::splat(18.0));
     match page {
-        Page::Resources=>Icon::Cloud.paint(ui,icon,MUTED()),
-        Page::Experiments => Icon::Settings.paint(ui,icon,MUTED()),
+        Page::Resources => Icon::Cloud.paint(ui, icon, MUTED()),
+        Page::Experiments => Icon::Settings.paint(ui, icon, MUTED()),
         Page::General => Icon::Settings.paint(ui, icon, MUTED()),
         Page::Appearance => Icon::PitchDraw.paint(ui, icon, MUTED()),
         Page::Editing => Icon::Notes.paint(ui, icon, MUTED()),

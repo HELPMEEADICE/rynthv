@@ -77,7 +77,11 @@ pub(super) fn generate(
             "pingpongpingpong" => "records_ppg_noise",
             "non terrae plus ultra" => "records_timbre_noise",
             _ => return Err(VoiceError::new("Unmapped acoustic noise diagnostic salt")),
-        }, first_frame, config.stride, width, &output,
+        },
+        first_frame,
+        config.stride,
+        width,
+        &output,
     )?;
     Ok(output)
 }

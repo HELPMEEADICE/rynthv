@@ -9,14 +9,32 @@ use eframe::egui::*;
 
 pub(super) fn show(app: &mut App, ui: &mut Ui) {
     if app.editor.current_track().is_instrument() {
-        super::instruments::lanes::tabs(app,ui);
+        super::instruments::lanes::tabs(app, ui);
         return;
     }
-    let experiments_available=app.voice_inventory().and_then(|v|v.configuration.as_ref())
+    let experiments_available = app
+        .voice_inventory()
+        .and_then(|v| v.configuration.as_ref())
         .is_some();
     for lane in &mut app.view.lanes {
-        if !lane.foreground.is_visible() || (!experiments_available && matches!(lane.foreground,crate::model::Parameter::Experimental{..})) {lane.foreground=crate::model::Parameter::Pitch;}
-        if !lane.background.is_visible() || (!experiments_available && matches!(lane.background,crate::model::Parameter::Experimental{..})) {lane.background=crate::model::Parameter::Loudness;}
+        if !lane.foreground.is_visible()
+            || (!experiments_available
+                && matches!(
+                    lane.foreground,
+                    crate::model::Parameter::Experimental { .. }
+                ))
+        {
+            lane.foreground = crate::model::Parameter::Pitch;
+        }
+        if !lane.background.is_visible()
+            || (!experiments_available
+                && matches!(
+                    lane.background,
+                    crate::model::Parameter::Experimental { .. }
+                ))
+        {
+            lane.background = crate::model::Parameter::Loudness;
+        }
     }
     let mut close = None;
     ScrollArea::horizontal()
@@ -24,9 +42,15 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
         .show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
-                if tab(ui, Icon::Phonemes, crate::i18n::t("音素时值"), app.view.phonemes, None)
-                    .0
-                    .clicked()
+                if tab(
+                    ui,
+                    Icon::Phonemes,
+                    crate::i18n::t("音素时值"),
+                    app.view.phonemes,
+                    None,
+                )
+                .0
+                .clicked()
                 {
                     app.view.phonemes = !app.view.phonemes;
                 }
@@ -34,7 +58,11 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
                     let (response, closed) = tab(
                         ui,
                         Icon::Curve,
-                        &format!("{}/{}", crate::ui::parameter_label(&lane.foreground), crate::ui::parameter_label(&lane.background)),
+                        &format!(
+                            "{}/{}",
+                            crate::ui::parameter_label(&lane.foreground),
+                            crate::ui::parameter_label(&lane.background)
+                        ),
                         lane.visible,
                         Some(lane.id),
                     );
@@ -44,28 +72,41 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
                         lane.visible = !lane.visible;
                     }
                 }
-                if add_button(ui,app.view.lanes.len()<16).clicked()
-                {
+                if add_button(ui, app.view.lanes.len() < 16).clicked() {
                     app.view.lanes.push(Lane::new());
                 }
             });
         });
-    if let Some(id) = close {close_lane(app,ui,id);}
+    if let Some(id) = close {
+        close_lane(app, ui, id);
+    }
 }
 fn close_lane(app: &mut App, ui: &Ui, id: u64) {
-        app.view.lanes.retain(|lane| lane.id != id);
-        if matches!(app.gesture, Some(Gesture::Parameter { lane, .. }) if lane == id)
-            || matches!(&app.gesture,Some(Gesture::Curve(g)) if g.lane==id) {
-            app.editor.finish();
-            app.gesture = None;
-        }
-        ui.ctx().request_repaint();
+    app.view.lanes.retain(|lane| lane.id != id);
+    if matches!(app.gesture, Some(Gesture::Parameter { lane, .. }) if lane == id)
+        || matches!(&app.gesture,Some(Gesture::Curve(g)) if g.lane==id)
+    {
+        app.editor.finish();
+        app.gesture = None;
+    }
+    ui.ctx().request_repaint();
 }
-fn add_button(ui:&mut Ui,enabled:bool)->Response {
-    ui.add_enabled(enabled,IconButton::new(Icon::Plus,crate::i18n::t("新增参数区域")).size(vec2(30.0,26.0)).icon_size(14.0))
+fn add_button(ui: &mut Ui, enabled: bool) -> Response {
+    ui.add_enabled(
+        enabled,
+        IconButton::new(Icon::Plus, crate::i18n::t("新增参数区域"))
+            .size(vec2(30.0, 26.0))
+            .icon_size(14.0),
+    )
 }
 
-pub(crate) fn tab(ui: &mut Ui, icon: Icon, text: &str, active: bool, lane: Option<u64>) -> (Response, bool) {
+pub(crate) fn tab(
+    ui: &mut Ui,
+    icon: Icon,
+    text: &str,
+    active: bool,
+    lane: Option<u64>,
+) -> (Response, bool) {
     let color = if active { TEXT() } else { MUTED() };
     let galley = ui
         .painter()
@@ -98,7 +139,9 @@ pub(crate) fn tab(ui: &mut Ui, icon: Icon, text: &str, active: bool, lane: Optio
             .shrink2(vec2(2.0, 3.0));
 
         let close = ui.interact(close_rect, id.with("close"), Sense::click());
-        close.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, crate::lformat!("关闭{text}")));
+        close.widget_info(|| {
+            WidgetInfo::labeled(WidgetType::Button, true, crate::lformat!("关闭{text}"))
+        });
         if close.hovered() {
             ui.painter().rect_filled(close_rect, 3, BUTTON_HOVER());
         }

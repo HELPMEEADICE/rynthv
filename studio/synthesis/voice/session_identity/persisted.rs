@@ -1,7 +1,7 @@
 mod evaluation;
-mod smbios;
 #[cfg(test)]
 mod session_retry_tests;
+mod smbios;
 
 use blowfish::{
     BlowfishLE,
@@ -45,16 +45,24 @@ pub(super) fn read_session_identity(
     }
 
     if evaluation::is_plaintext(&bytes.0) {
-        return evaluation::identity(&bytes.0, voice_name, model_version)
-            .map(|identity| SessionCondition { identity, protection: SessionProtection::Plaintext });
+        return evaluation::identity(&bytes.0, voice_name, model_version).map(|identity| {
+            SessionCondition {
+                identity,
+                protection: SessionProtection::Plaintext,
+            }
+        });
     }
     if !bytes.0.len().is_multiple_of(8) {
         return Err(VoiceError::new("所选会话文件的长度无效。"));
     }
     if let Ok(payload) = decode(&bytes.0, &[0; 8]) {
         if evaluation::is_session(&payload.0) || evaluation::is_plaintext(&payload.0) {
-            return evaluation::identity(&payload.0, voice_name, model_version)
-                .map(|identity| SessionCondition { identity, protection: SessionProtection::ZeroKey });
+            return evaluation::identity(&payload.0, voice_name, model_version).map(|identity| {
+                SessionCondition {
+                    identity,
+                    protection: SessionProtection::ZeroKey,
+                }
+            });
         }
     }
     if let Ok(mut key) = smbios::session_key() {
@@ -66,9 +74,20 @@ pub(super) fn read_session_identity(
                 let identity = if zero_key {
                     evaluation::identity(&payload.0, voice_name, model_version)?
                 } else {
-                    super::derive_local_identity(evaluation::descriptor(&payload.0, voice_name)?, voice_name, model_version)?
+                    super::derive_local_identity(
+                        evaluation::descriptor(&payload.0, voice_name)?,
+                        voice_name,
+                        model_version,
+                    )?
                 };
-                return Ok(SessionCondition { identity, protection: if zero_key {SessionProtection::ZeroKey} else {SessionProtection::MachineKey} });
+                return Ok(SessionCondition {
+                    identity,
+                    protection: if zero_key {
+                        SessionProtection::ZeroKey
+                    } else {
+                        SessionProtection::MachineKey
+                    },
+                });
             }
         }
     }
@@ -82,9 +101,20 @@ pub(super) fn read_session_identity(
             let identity = if key == 0 {
                 evaluation::identity(&payload.0, voice_name, model_version)?
             } else {
-                super::derive_local_identity(evaluation::descriptor(&payload.0, voice_name)?, voice_name, model_version)?
+                super::derive_local_identity(
+                    evaluation::descriptor(&payload.0, voice_name)?,
+                    voice_name,
+                    model_version,
+                )?
             };
-            return Ok(SessionCondition { identity, protection: if key == 0 {SessionProtection::ZeroKey} else {SessionProtection::ManualKey} });
+            return Ok(SessionCondition {
+                identity,
+                protection: if key == 0 {
+                    SessionProtection::ZeroKey
+                } else {
+                    SessionProtection::ManualKey
+                },
+            });
         }
     }
     Err(VoiceError::decryption_exhausted())
@@ -92,21 +122,32 @@ pub(super) fn read_session_identity(
 
 fn decode(input: &[u8], key: &[u8; 8]) -> Result<PrivateBytes> {
     let mut bytes = PrivateBytes(input.to_vec());
-    let cipher = BlowfishLE::new_from_slice(key)
-        .map_err(|_| VoiceError::new("Unable to load session."))?;
+    let cipher =
+        BlowfishLE::new_from_slice(key).map_err(|_| VoiceError::new("Unable to load session."))?;
     for chunk in bytes.0.as_chunks_mut::<8>().0 {
         let block: &mut Block<BlowfishLE> = chunk.into();
         cipher.decrypt_block(block);
     }
-    let padding = if matches!(bytes.0.last(), Some(b'\n' | 0)) { 0 } else {
-        let padding = usize::from(*bytes.0.last().ok_or_else(|| VoiceError::new("Unable to load session."))?);
-        if !(1..=8).contains(&padding) || padding > bytes.0.len()
-            || !bytes.0[bytes.0.len()-padding..].iter().all(|&v| usize::from(v) == padding) {
+    let padding = if matches!(bytes.0.last(), Some(b'\n' | 0)) {
+        0
+    } else {
+        let padding = usize::from(
+            *bytes
+                .0
+                .last()
+                .ok_or_else(|| VoiceError::new("Unable to load session."))?,
+        );
+        if !(1..=8).contains(&padding)
+            || padding > bytes.0.len()
+            || !bytes.0[bytes.0.len() - padding..]
+                .iter()
+                .all(|&v| usize::from(v) == padding)
+        {
             return Err(VoiceError::new("Unable to load session."));
         }
         padding
     };
-    let end = bytes.0.len()-padding;
+    let end = bytes.0.len() - padding;
     bytes.0[end..].zeroize();
     bytes.0.truncate(end);
     if let Some(end) = bytes.0.iter().position(|&v| v == 0) {

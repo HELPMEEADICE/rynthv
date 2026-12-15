@@ -1,15 +1,24 @@
 // SPDX-License-Identifier: MIT
 use super::{
     Error, Result, SourceDecoder, StdBank, UnitCostModel,
-    overlap::{self, Row}, overlap_correction::Correction,
-    pitch_transform::PitchTransform, selection::{Handle, Target},
-    source_frames::SourceFrames, timing::PhoneTiming,
+    overlap::{self, Row},
+    overlap_correction::Correction,
+    pitch_transform::PitchTransform,
+    selection::{Handle, Target},
+    source_frames::SourceFrames,
+    timing::PhoneTiming,
 };
-use std::{collections::VecDeque, sync::atomic::{AtomicBool, Ordering}};
+use std::{
+    collections::VecDeque,
+    sync::atomic::{AtomicBool, Ordering},
+};
 pub(super) const MAX_ROWS: usize = 4096;
 
 #[derive(Default)]
-struct Clock { sum: f64, error: f64 }
+struct Clock {
+    sum: f64,
+    error: f64,
+}
 impl Clock {
     fn advance(&mut self, duration: f64) -> Result<()> {
         let y = duration - self.error;
@@ -48,17 +57,31 @@ pub(super) struct Retaining<'a> {
 }
 impl<'a> Retaining<'a> {
     pub fn new(source: SourceFrames, request: Request<'a>) -> Self {
-        Self { request, source, retained: VecDeque::new(),
-            job_clock: Clock::default(), release_clock: Clock::default(),
-            next_job: 0, previous: None, outstanding: 0, threshold: 15 }
+        Self {
+            request,
+            source,
+            retained: VecDeque::new(),
+            job_clock: Clock::default(),
+            release_clock: Clock::default(),
+            next_job: 0,
+            previous: None,
+            outstanding: 0,
+            threshold: 15,
+        }
     }
     pub fn next(
-        &mut self, mut pitch: impl FnMut(f64) -> Result<f32>, cancel: &AtomicBool,
+        &mut self,
+        mut pitch: impl FnMut(f64) -> Result<f32>,
+        cancel: &AtomicBool,
     ) -> Result<Option<Row>> {
         loop {
-            if cancel.load(Ordering::Relaxed) { return Err(Error::Cancelled); }
+            if cancel.load(Ordering::Relaxed) {
+                return Err(Error::Cancelled);
+            }
             if self.outstanding > self.threshold {
-                let row = self.retained.pop_front()
+                let row = self
+                    .retained
+                    .pop_front()
                     .ok_or(Error::Format("retaining release without row"))?;
                 self.outstanding -= 1;
                 self.release_clock.advance(self.request.hop)?;
@@ -69,11 +92,15 @@ impl<'a> Retaining<'a> {
             } else if !self.retained.is_empty() {
                 self.threshold = 0;
                 self.outstanding = self.retained.len();
-            } else { return Ok(None); }
+            } else {
+                return Ok(None);
+            }
         }
     }
     fn map_next(
-        &mut self, pitch: &mut impl FnMut(f64) -> Result<f32>, cancel: &AtomicBool,
+        &mut self,
+        pitch: &mut impl FnMut(f64) -> Result<f32>,
+        cancel: &AtomicBool,
     ) -> Result<()> {
         let job = self.next_job;
         let r = &self.request;
@@ -85,7 +112,9 @@ impl<'a> Retaining<'a> {
         let current = self.source.current_count(job);
         let total = self.source.pair_count(job);
         let trim = Trim::new(current, total, self.retained.len(), q as i32)?;
-        let prospective = if trim.discard { self.retained.len() } else {
+        let prospective = if trim.discard {
+            self.retained.len()
+        } else {
             self.retained.len() - trim.tail + total - trim.front - trim.u
         };
         if prospective > MAX_ROWS {
@@ -94,35 +123,59 @@ impl<'a> Retaining<'a> {
         let handle = r.handles[job];
         let mut incoming = Vec::with_capacity(total);
         for i in 0..total {
-            if cancel.load(Ordering::Relaxed) { return Err(Error::Cancelled); }
-            let mut row = self.source.pair_row(r.bank, r.decoder, job, handle.unit, i)?;
-            let time = r.origin + self.release_clock.sum +
-                (self.outstanding + i) as f64 * r.hop;
+            if cancel.load(Ordering::Relaxed) {
+                return Err(Error::Cancelled);
+            }
+            let mut row = self
+                .source
+                .pair_row(r.bank, r.decoder, job, handle.unit, i)?;
+            let time = r.origin + self.release_clock.sum + (self.outstanding + i) as f64 * r.hop;
             let hz = pitch(time)?;
-            r.transform.apply(&r.bank.units[handle.unit].directory, &mut row.1, hz, &mut row.0)?;
+            r.transform.apply(
+                &r.bank.units[handle.unit].directory,
+                &mut row.1,
+                hz,
+                &mut row.0,
+            )?;
             incoming.push(row);
         }
         self.job_clock.advance(duration)?;
         self.next_job += 1;
-        if trim.discard { return Ok(()); }
+        if trim.discard {
+            return Ok(());
+        }
         self.retained.truncate(self.retained.len() - trim.tail);
         incoming.drain(..trim.front);
-        let mut phases: Vec<_> = incoming.iter().map(|row| row.0.harmonic_phase.clone()).collect();
+        let mut phases: Vec<_> = incoming
+            .iter()
+            .map(|row| row.0.harmonic_phase.clone())
+            .collect();
         super::source_phase::repair(&mut phases)?;
-        for (row, phase) in incoming.iter_mut().zip(phases) { row.0.harmonic_phase = phase; }
+        for (row, phase) in incoming.iter_mut().zip(phases) {
+            row.0.harmonic_phase = phase;
+        }
         let labels = &r.bank.units[handle.unit].timeline;
-        let previous = self.previous.filter(|&j| r.timing[j].duration > 0.0)
+        let previous = self
+            .previous
+            .filter(|&j| r.timing[j].duration > 0.0)
             .map(|j| {
                 let h = r.handles[j];
                 let unit = &r.bank.units[h.unit];
-                unit.timeline[(h.phone + 1).min(unit.timeline.len() - 1)].symbol.as_str()
-            }).unwrap_or(labels[handle.phone].symbol.as_str());
+                unit.timeline[(h.phone + 1).min(unit.timeline.len() - 1)]
+                    .symbol
+                    .as_str()
+            })
+            .unwrap_or(labels[handle.phone].symbol.as_str());
         let roles = overlap::Roles {
             target: &r.targets[job].current,
             current: &labels[handle.phone].symbol,
             previous,
             category: r.model.category(&r.targets[job].current),
-            start: if handle.phone == 0 { 0.0 } else { labels[handle.phone - 1].end_seconds },
+            start: if handle.phone == 0 {
+                0.0
+            } else {
+                labels[handle.phone - 1].end_seconds
+            },
             mid: labels[handle.phone].end_seconds,
             end: labels[(handle.phone + 1).min(labels.len() - 1)].end_seconds,
         };
@@ -132,15 +185,23 @@ impl<'a> Retaining<'a> {
             let new_start = trim.u - overlap;
             let mut old_metadata: Vec<_> = self.retained.iter().map(|row| row.1).collect();
             let mut new_metadata: Vec<_> = incoming.iter().map(|row| row.1).collect();
-            if roles.category <= 1 && roles.target == roles.current && roles.target == roles.previous {
+            if roles.category <= 1
+                && roles.target == roles.current
+                && roles.target == roles.previous
+            {
                 if r.bank.configuration.numbers("ac_order")? != [72.0]
                     || r.bank.configuration.numbers("voc_order_spec")? != [64.0]
                     || r.bank.configuration.numbers("ac_floor")? != [-6.0]
-                    || !r.bank.configuration.flag("ac_enc")? {
-                    return Err(Error::Unsupported("same-vowel spectral correction geometry"));
+                    || !r.bank.configuration.flag("ac_enc")?
+                {
+                    return Err(Error::Unsupported(
+                        "same-vowel spectral correction geometry",
+                    ));
                 }
                 let correction = Correction::compute(
-                    &mut old_metadata[old_start..], &mut new_metadata[..trim.u])?;
+                    &mut old_metadata[old_start..],
+                    &mut new_metadata[..trim.u],
+                )?;
                 for (i, row) in self.retained.iter_mut().skip(old_start).enumerate() {
                     correction.apply(row, i, true, r.decoder.nyquist)?;
                 }
@@ -148,14 +209,26 @@ impl<'a> Retaining<'a> {
                     correction.apply(row, i, false, r.decoder.nyquist)?;
                 }
             }
-            let weights = overlap::weights(roles,
-                &old_metadata[old_start..], &new_metadata[new_start..trim.u],
+            let weights = overlap::weights(
+                roles,
+                &old_metadata[old_start..],
+                &new_metadata[new_start..trim.u],
                 r.bank.configuration.flag("concat_force_ct")?,
-                r.bank.configuration.optional_first_number("concat_reg_fade")?
-                    .ok_or(Error::Format("overlap regularization"))?, r.hop, trim.u)?;
+                r.bank
+                    .configuration
+                    .optional_first_number("concat_reg_fade")?
+                    .ok_or(Error::Format("overlap regularization"))?,
+                r.hop,
+                trim.u,
+            )?;
             for i in 0..overlap {
-                let row = overlap::blend(self.retained[old_start + i].clone(),
-                    incoming[new_start + i].clone(), weights.first[i], weights.second[i], weights.third.as_ref().map(|w|w[i]))?;
+                let row = overlap::blend(
+                    self.retained[old_start + i].clone(),
+                    incoming[new_start + i].clone(),
+                    weights.first[i],
+                    weights.second[i],
+                    weights.third.as_ref().map(|w| w[i]),
+                )?;
                 self.retained[old_start + i] = row;
             }
         }
@@ -169,7 +242,13 @@ impl<'a> Retaining<'a> {
     }
 }
 
-struct Trim { discard: bool, front: usize, tail: usize, u: usize, saved: usize }
+struct Trim {
+    discard: bool,
+    front: usize,
+    tail: usize,
+    u: usize,
+    saved: usize,
+}
 impl Trim {
     fn new(current: usize, incoming: usize, retained: usize, raw: i32) -> Result<Self> {
         if current > incoming || incoming > MAX_ROWS || retained > MAX_ROWS {
@@ -178,17 +257,40 @@ impl Trim {
         let (left, total, e) = (current as i64, incoming as i64, retained as i64);
         let raw = i64::from(raw);
         if total + raw - left <= 0 {
-            return Ok(Self { discard: true, front: 0, tail: 0, u: current, saved: 0 });
+            return Ok(Self {
+                discard: true,
+                front: 0,
+                tail: 0,
+                u: current,
+                saved: 0,
+            });
         }
         let (mut k, mut u, mut saved, mut front, mut tail) = (raw, left, raw, 0, 0);
-        if k < 0 { front = left - k; k = 0; saved = 0; u = 0; }
-        else if k < left { front = left - k; u = k; saved = k; }
-        if e > k { tail = e - k; }
-        else if e < k { u = (e - k + u).max(0); saved = e; }
+        if k < 0 {
+            front = left - k;
+            k = 0;
+            saved = 0;
+            u = 0;
+        } else if k < left {
+            front = left - k;
+            u = k;
+            saved = k;
+        }
+        if e > k {
+            tail = e - k;
+        } else if e < k {
+            u = (e - k + u).max(0);
+            saved = e;
+        }
         if front < 0 || front > total || u < 0 || u > total - front || saved < 0 {
             return Err(Error::Format("retaining trim geometry"));
         }
-        Ok(Self { discard: false, front: front as usize, tail: tail as usize,
-            u: u as usize, saved: saved as usize })
+        Ok(Self {
+            discard: false,
+            front: front as usize,
+            tail: tail as usize,
+            u: u as usize,
+            saved: saved as usize,
+        })
     }
 }

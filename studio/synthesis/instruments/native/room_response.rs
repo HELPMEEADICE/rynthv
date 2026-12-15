@@ -28,7 +28,7 @@ fn reorder(raw: &[Vec<f32>], width: usize) -> Result<Vec<Vec<f32>>> {
     Ok(output)
 }
 
-fn recording(a: &Archive, id: &[u8;16], width: usize) -> Result<Vec<Vec<f32>>> {
+fn recording(a: &Archive, id: &[u8; 16], width: usize) -> Result<Vec<Vec<f32>>> {
     let raw = a.read(id)?;
     if raw.is_empty() || raw.len() % 16 != 0 {
         return Err("Invalid instrument microphone response".into());
@@ -38,39 +38,64 @@ fn recording(a: &Archive, id: &[u8;16], width: usize) -> Result<Vec<Vec<f32>>> {
     for (c, values) in channels.iter_mut().enumerate() {
         for (i, value) in values.iter_mut().enumerate() {
             *value = f32::from_bits(u32at(&raw, (c * length + i) * 4));
-            if !value.is_finite() { return Err("Nonfinite instrument microphone response".into()); }
+            if !value.is_finite() {
+                return Err("Nonfinite instrument microphone response".into());
+            }
         }
     }
     reorder(&channels, width)
 }
 
 fn correct(channels: &mut [Vec<f32>], correction: &[f32]) -> Result<()> {
-    if correction.is_empty() { return Ok(()); }
+    if correction.is_empty() {
+        return Ok(());
+    }
     let width = channels[0].len();
     let size = (width + correction.len() - 1).next_power_of_two();
     let mut planner = FftPlanner::<f64>::new();
     let forward = planner.plan_fft_forward(size);
     let inverse = planner.plan_fft_inverse(size);
-    let mut filter = vec![Complex::new(0.,0.); size];
-    for (v, &sample) in filter.iter_mut().zip(correction) { v.re = f64::from(sample); }
+    let mut filter = vec![Complex::new(0., 0.); size];
+    for (v, &sample) in filter.iter_mut().zip(correction) {
+        v.re = f64::from(sample);
+    }
     forward.process(&mut filter);
     for channel in channels {
-        let mut spectrum = vec![Complex::new(0.,0.); size];
-        for (v, &sample) in spectrum.iter_mut().zip(channel.iter()) { v.re = f64::from(sample); }
+        let mut spectrum = vec![Complex::new(0., 0.); size];
+        for (v, &sample) in spectrum.iter_mut().zip(channel.iter()) {
+            v.re = f64::from(sample);
+        }
         forward.process(&mut spectrum);
-        for (v, f) in spectrum.iter_mut().zip(&filter) { *v *= f; }
+        for (v, f) in spectrum.iter_mut().zip(&filter) {
+            *v *= f;
+        }
         inverse.process(&mut spectrum);
-        for (v, sample) in channel.iter_mut().zip(spectrum) { *v = (sample.re / size as f64) as f32; }
+        for (v, sample) in channel.iter_mut().zip(spectrum) {
+            *v = (sample.re / size as f64) as f32;
+        }
     }
     Ok(())
 }
 
-pub(super) fn prepare(a: &Archive, selected: &[Mix], measured: Option<MeasuredRoom<'_>>) -> Result<Response> {
+pub(super) fn prepare(
+    a: &Archive,
+    selected: &[Mix],
+    measured: Option<MeasuredRoom<'_>>,
+) -> Result<Response> {
     let (root, _) = metadata::description(a)?;
     let catalog = metadata::microphone_order(&root)?;
-    let width = measured.as_ref().and_then(|r| r.room.microphones.iter().flat_map(|m| &m.responses)
-        .map(|v| v.samples.saturating_sub(1000)).max())
-        .filter(|n| *n > 0).map_or(24000, |n| n + 64);
+    let width = measured
+        .as_ref()
+        .and_then(|r| {
+            r.room
+                .microphones
+                .iter()
+                .flat_map(|m| &m.responses)
+                .map(|v| v.samples.saturating_sub(1000))
+                .max()
+        })
+        .filter(|n| *n > 0)
+        .map_or(24000, |n| n + 64);
     let mut correction = BTreeMap::new();
     if let Some(id) = measured.as_ref().and_then(|r| r.correction) {
         let raw = a.read(id)?;
@@ -78,35 +103,61 @@ pub(super) fn prepare(a: &Archive, selected: &[Mix], measured: Option<MeasuredRo
             return Err("Instrument microphone correction dimensions".into());
         }
         let length = raw.len() / (4 * catalog.len());
-        if length > 65536 { return Err("Instrument microphone correction exceeds limit".into()); }
-        for ((name, _), row) in catalog.iter().zip(raw.chunks_exact(length.max(1)*4)) {
-            let values: Vec<_> = row.chunks_exact(4).map(|v| f32::from_le_bytes(v.try_into().unwrap())).collect();
-            if values.iter().any(|v| !v.is_finite()) { return Err("Nonfinite microphone correction".into()); }
+        if length > 65536 {
+            return Err("Instrument microphone correction exceeds limit".into());
+        }
+        for ((name, _), row) in catalog.iter().zip(raw.chunks_exact(length.max(1) * 4)) {
+            let values: Vec<_> = row
+                .chunks_exact(4)
+                .map(|v| f32::from_le_bytes(v.try_into().unwrap()))
+                .collect();
+            if values.iter().any(|v| !v.is_finite()) {
+                return Err("Nonfinite microphone correction".into());
+            }
             correction.insert(name.clone(), values);
         }
     }
     let mut selected = selected.to_vec();
-    selected.sort_by(|a,b| a.name.cmp(&b.name));
-    if selected.windows(2).any(|v| v[0].name == v[1].name) { return Err("Duplicate instrument microphone".into()); }
+    selected.sort_by(|a, b| a.name.cmp(&b.name));
+    if selected.windows(2).any(|v| v[0].name == v[1].name) {
+        return Err("Duplicate instrument microphone".into());
+    }
     let mut channels = vec![vec![0f32; width]; 8];
     for channel in selected {
         let close = crate::synthesis::instruments::microphones::split(&channel.name).0 == "Close";
         let raw = if let Some(measured) = measured.as_ref().filter(|_| !close) {
-            let mic = measured.room.microphones.iter().find(|m| m.name == channel.name)
+            let mic = measured
+                .room
+                .microphones
+                .iter()
+                .find(|m| m.name == channel.name)
                 .ok_or_else(|| format!("Room microphone {} absent", channel.name))?;
-            if mic.responses.len() != 1 { return Err("Ambiguous room microphone response".into()); }
+            if mic.responses.len() != 1 {
+                return Err("Ambiguous room microphone response".into());
+            }
             let mut raw = reorder(&measured.pack.response(&mic.responses[0])?, width)?;
-            if let Some(filter) = correction.get(&channel.name) { correct(&mut raw, filter)?; }
+            if let Some(filter) = correction.get(&channel.name) {
+                correct(&mut raw, filter)?;
+            }
             raw
         } else {
-            let (_, id) = catalog.iter().find(|(n,_)| n == &channel.name)
+            let (_, id) = catalog
+                .iter()
+                .find(|(n, _)| n == &channel.name)
                 .ok_or_else(|| format!("Instrument microphone {} absent", channel.name))?;
             recording(a, id, width)?
         };
-        let gains = [(1.-channel.pan.max(0.))*channel.gain, (1.+channel.pan.min(0.))*channel.gain];
-        for c in 0..4 { for side in 0..2 { for (v, &sample) in channels[c*2+side].iter_mut().zip(&raw[c]) {
-            *v += sample * gains[side];
-        } } }
+        let gains = [
+            (1. - channel.pan.max(0.)) * channel.gain,
+            (1. + channel.pan.min(0.)) * channel.gain,
+        ];
+        for c in 0..4 {
+            for side in 0..2 {
+                for (v, &sample) in channels[c * 2 + side].iter_mut().zip(&raw[c]) {
+                    *v += sample * gains[side];
+                }
+            }
+        }
     }
-    Ok(Response {width, channels})
+    Ok(Response { width, channels })
 }

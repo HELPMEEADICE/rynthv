@@ -308,7 +308,14 @@ impl Selector {
             selected = back[t][selected];
         }
         let handles = super::selection_refinement::refine(
-            bank, model, targets, row_durations, &ranked, &edges, &handles, cancel,
+            bank,
+            model,
+            targets,
+            row_durations,
+            &ranked,
+            &edges,
+            &handles,
+            cancel,
         )?;
         Ok(Selection {
             handles,

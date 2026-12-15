@@ -7,7 +7,10 @@ pub enum ContextImport {
     File(PathBuf),
     Identity(u64),
     Process(u32),
-    SessionFile { path: PathBuf, key: Option<Zeroizing<u64>> },
+    SessionFile {
+        path: PathBuf,
+        key: Option<Zeroizing<u64>>,
+    },
 }
 
 impl ContextImport {
@@ -17,7 +20,11 @@ impl ContextImport {
         let process = values.remove("--process-id");
         let session_file = values.remove("--session-file");
         let key = values.remove("--session-key");
-        if key.is_some() && session_file.is_none() {return Err("--session-key requires --session-file; it is not a duration override".into());}
+        if key.is_some() && session_file.is_none() {
+            return Err(
+                "--session-key requires --session-file; it is not a duration override".into(),
+            );
+        }
         match (file, identity, process, session_file) {
             (Some(path), None, None, None) => {
                 if path.is_empty() {
@@ -84,12 +91,12 @@ impl ContextImport {
             Self::Process(process_id) => {
                 session_identity::import_online_context(name, version, process_id)
             }
-            Self::SessionFile { path, key } => {
-                match key {
-                    Some(key) => session_identity::import_session_context_with_key(name, version, &path, *key),
-                    None => session_identity::import_session_context(name, version, &path),
+            Self::SessionFile { path, key } => match key {
+                Some(key) => {
+                    session_identity::import_session_context_with_key(name, version, &path, *key)
                 }
-            }
+                None => session_identity::import_session_context(name, version, &path),
+            },
         }
         .map_err(|error| error.to_string())?;
         Ok(json!({

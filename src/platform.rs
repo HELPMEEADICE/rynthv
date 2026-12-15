@@ -89,9 +89,20 @@ fn config_root() -> Result<PathBuf, String> {
     Ok(PathBuf::from("/"))
 }
 
+#[cfg(target_os = "macos")]
+fn config_root() -> Result<PathBuf, String> {
+    // macOS convention: ~/Library/Application Support. $HOME is always absolute.
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .map(|home| home.join("Library").join("Application Support"))
+        .ok_or_else(|| "HOME 未设置为绝对路径，无法定位用户配置目录。".into())
+}
+
 #[cfg(not(any(
     windows,
     target_os = "linux",
+    target_os = "macos",
     target_arch = "wasm32",
     all(target_os = "android", feature = "gui")
 )))]

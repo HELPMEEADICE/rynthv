@@ -9,14 +9,20 @@ fn x(app: &App, r: Rect, seconds: f64) -> f32 {
     )
 }
 pub fn show(app: &App, ui: &Ui, r: Rect, pitch: bool) {
-    if !pitch { return; }
+    if !pitch {
+        return;
+    }
     let p = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
     for (_id, output) in &app.synthesis.instruments.outputs {
         if output.track != app.editor.track {
             continue;
         }
-        let curves:Vec<&[f32]>=output.voices.iter().flat_map(|voice| &voice.players)
-            .map(Vec::as_slice).collect();
+        let curves: Vec<&[f32]> = output
+            .voices
+            .iter()
+            .flat_map(|voice| &voice.players)
+            .map(Vec::as_slice)
+            .collect();
         pitch::draw(app, &p, r, output.origin, &curves);
     }
 }
@@ -38,42 +44,49 @@ pub fn waveform_lane(app: &App, ui: &Ui) {
     let color = crate::ui::track_color::TrackColors::new(app.editor.current_track())
         .accent
         .gamma_multiply(0.55);
-    if let Some(output) = app.synthesis.instruments.mixer.tracks.get(&app.editor.track) {
+    if let Some(output) = app
+        .synthesis
+        .instruments
+        .mixer
+        .tracks
+        .get(&app.editor.track)
+    {
         for audio in &output.parts {
-        let samples = audio.samples();
-        let channels = audio.layout().channels();
-        let mut px = x(app, canvas, audio.start_seconds()).max(canvas.left());
-        let end = x(app, canvas, audio.end_seconds()).min(canvas.right());
-        while px < end {
-            let seconds = |pos| {
-                app.editor
-                    .project
-                    .time
-                    .seconds_at(crate::model::ticks(timeline::beat_at(
-                        canvas,
-                        &app.view.piano,
-                        pos,
-                    )))
-            };
-            let a = ((seconds(px) - audio.start_seconds()) * 48000.0).max(0.0) as usize * channels;
-            let b = (((seconds(px + 1.0) - audio.start_seconds()) * 48000.0)
-                .ceil()
-                .max(0.0) as usize
-                * channels)
-                .min(samples.len());
-            if a < b {
-                let peak = samples[a..b].iter().fold(0.0_f32, |p, s| p.max(s.abs()));
-                let h = (peak * canvas.height() * 1.5).min(canvas.height() / 2.0);
-                p.line_segment(
-                    [
-                        pos2(px, canvas.center().y - h),
-                        pos2(px, canvas.center().y + h),
-                    ],
-                    Stroke::new(1.0, color),
-                );
+            let samples = audio.samples();
+            let channels = audio.layout().channels();
+            let mut px = x(app, canvas, audio.start_seconds()).max(canvas.left());
+            let end = x(app, canvas, audio.end_seconds()).min(canvas.right());
+            while px < end {
+                let seconds = |pos| {
+                    app.editor
+                        .project
+                        .time
+                        .seconds_at(crate::model::ticks(timeline::beat_at(
+                            canvas,
+                            &app.view.piano,
+                            pos,
+                        )))
+                };
+                let a =
+                    ((seconds(px) - audio.start_seconds()) * 48000.0).max(0.0) as usize * channels;
+                let b = (((seconds(px + 1.0) - audio.start_seconds()) * 48000.0)
+                    .ceil()
+                    .max(0.0) as usize
+                    * channels)
+                    .min(samples.len());
+                if a < b {
+                    let peak = samples[a..b].iter().fold(0.0_f32, |p, s| p.max(s.abs()));
+                    let h = (peak * canvas.height() * 1.5).min(canvas.height() / 2.0);
+                    p.line_segment(
+                        [
+                            pos2(px, canvas.center().y - h),
+                            pos2(px, canvas.center().y + h),
+                        ],
+                        Stroke::new(1.0, color),
+                    );
+                }
+                px += 1.0;
             }
-            px += 1.0;
-        }
         }
     }
 }

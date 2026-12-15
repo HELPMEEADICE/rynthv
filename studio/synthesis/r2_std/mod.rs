@@ -2,8 +2,8 @@
 
 mod api;
 pub(crate) use api::RenderProgress;
-pub(crate) mod automatic_f0;
 mod archive;
+pub(crate) mod automatic_f0;
 mod bank;
 pub(crate) use archive::name_key;
 pub(crate) use bank::{PITCH_MODELS, valid_unit_models};
@@ -17,21 +17,21 @@ mod japanese_dictionary;
 mod lf;
 mod lyric_assignment;
 mod noise_filter_tables;
-mod noise_tables;
 mod noise_synthesis;
+mod noise_tables;
 mod overlap;
 mod overlap_correction;
 mod overlap_fade;
-mod phonetics;
 mod p3;
-mod pitch_transform;
+mod phonetics;
 mod pitch_baseline;
+mod pitch_transform;
 mod preparation;
 mod preview;
-mod residual;
-mod retaining;
 mod release_modifier;
 mod release_spectrum;
+mod residual;
+mod retaining;
 mod score;
 mod selection;
 mod selection_refinement;
@@ -50,8 +50,8 @@ mod warp;
 mod wave_placement;
 
 pub(crate) use api::{
-    ControlProvider, ControlSample, NativeRenderer, PitchMode, RealizedPhone, RenderedPhrase,
-    Resources, NoteFailure,
+    ControlProvider, ControlSample, NativeRenderer, NoteFailure, PitchMode, RealizedPhone,
+    RenderedPhrase, Resources,
 };
 pub(crate) use bank::{BankProfile, StdBank};
 pub(crate) use decoder::{DecodedFrame, SourceDecoder};

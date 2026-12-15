@@ -27,7 +27,9 @@ fn rows(value: &Value) -> Option<(Vec<Row>, usize)> {
     let identifier = field(&|v| matches!(v, Value::Int(i) if *i == i64::from(u32::MAX)))?;
     let weight = field(&|v| matches!(v, Value::Float(x) if *x == 666.666))?;
     let (channel, width) = layout.iter().find_map(|(name, value)| {
-        let Value::Int(value) = value else { return None };
+        let Value::Int(value) = value else {
+            return None;
+        };
         let width = usize::try_from(*value).ok()?;
         (name != identifier && (1..=4096).contains(&width)).then_some((name, width))
     })?;
@@ -82,7 +84,8 @@ pub fn read(root: &Value, nonce: u64) -> Result<Vocabularies> {
     }
     if fields.iter().any(|(k, v)| {
         !names.contains(k)
-            && rows(v).is_some_and(|(other, width)| width == auxiliary_channels && other != auxiliary)
+            && rows(v)
+                .is_some_and(|(other, width)| width == auxiliary_channels && other != auxiliary)
     }) {
         return Err("Conflicting auxiliary articulation tables".into());
     }

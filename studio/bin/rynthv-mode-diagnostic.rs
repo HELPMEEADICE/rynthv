@@ -12,7 +12,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("Usage: rynthv-mode-diagnostic VOICE MODE PERCENT NEW_REPORT".into());
     }
     let output = PathBuf::from(&args[3]);
-    if output.exists() { return Err("Report already exists".into()); }
+    if output.exists() {
+        return Err("Report already exists".into());
+    }
     let mode = args[1].to_str().ok_or("Mode must be UTF-8")?;
     let percent: f64 = args[2].to_str().ok_or("Percent must be UTF-8")?.parse()?;
     if !percent.is_finite() || !(0.0..=150.0).contains(&percent) {
@@ -26,7 +28,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let tree = voice.model("f0")?;
     let node = tree.node(tree.root_index())?.children[1];
     let basis = StyleBasis::prepare(tree, node)?;
-    let index = basis.names.iter().position(|name| name == mode)
+    let index = basis
+        .names
+        .iter()
+        .position(|name| name == mode)
         .ok_or("Mode absent in F0 basis")?;
     let mut weights = vec![0.0; basis.names.len()];
     weights[index] = (percent as f32) / 100.0_f32;
@@ -36,7 +41,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "mode":mode,"percent":percent,"weights":weights,"model_order":basis.names,
         "neutral":neutral,"neutral_words":neutral.iter().map(|v|v.to_bits()).collect::<Vec<_>>(),
         "row":row,"row_words":row.iter().map(|v|v.to_bits()).collect::<Vec<_>>()});
-    let mut file = fs::OpenOptions::new().create_new(true).write(true).open(output)?;
+    let mut file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(output)?;
     file.write_all(&serde_json::to_vec_pretty(&report)?)?;
     Ok(())
 }

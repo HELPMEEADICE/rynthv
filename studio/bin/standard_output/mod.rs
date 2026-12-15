@@ -23,7 +23,9 @@ pub fn join(clips: &[Arc<RenderedClip>]) -> Result<RenderedAudio, String> {
             return Err("STD phrase output clock exceeds capacity".into());
         }
         let start = frame as usize * channels;
-        let end = start.checked_add(audio.samples().len()).filter(|end| *end <= 32 * 1024 * 1024)
+        let end = start
+            .checked_add(audio.samples().len())
+            .filter(|end| *end <= 32 * 1024 * 1024)
             .ok_or("STD whole-part audio exceeds capacity")?;
         let previous_end = samples.len();
         samples.resize(previous_end.max(end), 0.0);
@@ -33,7 +35,7 @@ pub fn join(clips: &[Arc<RenderedClip>]) -> Result<RenderedAudio, String> {
         for (target, value) in samples[start..overlap_end].iter_mut().zip(audio.samples()) {
             *target += *value;
         }
-        samples[overlap_end..end].copy_from_slice(&audio.samples()[overlap_end-start..]);
+        samples[overlap_end..end].copy_from_slice(&audio.samples()[overlap_end - start..]);
     }
     RenderedAudio::new(rate, origin, layout, samples).map_err(|error| error.to_string())
 }

@@ -24,7 +24,6 @@ pub struct TimbreNetwork<'a> {
 }
 
 pub struct TimbreConditions<'a> {
-
     pub frame_features: &'a Sequence,
 
     pub normalized_pitch: &'a [f32],
@@ -44,7 +43,6 @@ pub struct TimbreConditions<'a> {
 }
 
 pub struct TimbreOutput {
-
     pub first_frame: usize,
 
     pub acoustics: Sequence,
@@ -53,7 +51,11 @@ pub struct TimbreOutput {
 }
 
 impl<'a> TimbreNetwork<'a> {
-    pub fn prepare(tree: &'a PreparedTree, speaker: Option<usize>, retained_noise_only: bool) -> Result<Self> {
+    pub fn prepare(
+        tree: &'a PreparedTree,
+        speaker: Option<usize>,
+        retained_noise_only: bool,
+    ) -> Result<Self> {
         #[cfg(feature = "synth-profile")]
         let _profile = crate::synthesis::profiling::span("timbre.prepare");
         let layout = TimbreLayout::prepare(tree, speaker)?;

@@ -18,8 +18,12 @@ impl PastePlan {
         if duplicate {
             editor.active_ref()
         } else {
-            editor.group_at(at).and_then(|id| editor.current_track().visible_references()
-                .find(|reference| reference.id == id))
+            editor.group_at(at).and_then(|id| {
+                editor
+                    .current_track()
+                    .visible_references()
+                    .find(|reference| reference.id == id)
+            })
         }
     }
     pub(super) fn prepare(

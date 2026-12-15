@@ -70,8 +70,19 @@ pub(crate) struct RealizedPhone {
 }
 pub(crate) enum RenderProgress<'a> {
     Stage(u8),
-    Prepared {origin:f64,hop:f64,phones:&'a [RealizedPhone],failures:&'a [NoteFailure]},
-    Pcm {origin:f64,samples:&'a [f32],pitch_origin:f64,hop:f64,pitch:&'a [f32]},
+    Prepared {
+        origin: f64,
+        hop: f64,
+        phones: &'a [RealizedPhone],
+        failures: &'a [NoteFailure],
+    },
+    Pcm {
+        origin: f64,
+        samples: &'a [f32],
+        pitch_origin: f64,
+        hop: f64,
+        pitch: &'a [f32],
+    },
 }
 #[derive(Clone, Debug)]
 pub(crate) struct NoteFailure {
@@ -122,9 +133,12 @@ impl NativeRenderer {
         }
         let bank = StdBank::open(&resources.bank_path)?;
         let pack = crate::synthesis::voice::standard::language::LanguagePack::load(
-            &resources.clf_directory, &bank.profile.language, &bank.profile.phoneset,
+            &resources.clf_directory,
+            &bank.profile.language,
+            &bank.profile.phoneset,
             crate::synthesis::voice::VoiceFamily::R2Std,
-        ).map_err(|e| Error::Text(e.to_string()))?;
+        )
+        .map_err(|e| Error::Text(e.to_string()))?;
         let unit_cost = UnitCostModel::open(&bank, &pack)?;
         let decoder = SourceDecoder::new(&bank)?;
         let selector = super::selection::Selector::new(&bank)?;

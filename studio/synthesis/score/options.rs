@@ -15,7 +15,9 @@ pub(super) fn validate_owner(input: &OwnerInput, family: VoiceFamily) -> Result<
             PitchControl::Point(point) => point.valid(),
             PitchControl::Unsupported(_) => true,
         };
-        if !valid { return Err(VoiceError::new("Invalid pitch control")); }
+        if !valid {
+            return Err(VoiceError::new("Invalid pitch control"));
+        }
     }
     for (label, values) in [
         ("instance", &input.voice.instance_options),
@@ -26,7 +28,15 @@ pub(super) fn validate_owner(input: &OwnerInput, family: VoiceFamily) -> Result<
                 "isInstrumental" => value.as_bool() == Some(false),
                 "dictionary" | "advancedDictionary" => value.is_string(),
                 "voice" => {
-                    validate_voice(value, label, family,input.experiments.settings.active(input.experiments.settings.dds_controls))?;
+                    validate_voice(
+                        value,
+                        label,
+                        family,
+                        input
+                            .experiments
+                            .settings
+                            .active(input.experiments.settings.dds_controls),
+                    )?;
                     true
                 }
                 "takes" => {
@@ -62,11 +72,23 @@ pub(super) fn validate_note(note: &NoteInput, family: VoiceFamily) -> Result<()>
             "advancedDictionaryPronunciation" => value.is_object(),
             "advancedDictionarySinging" => value.is_boolean(),
 
-            name if crate::model::manual_pitch_default(name).is_some() =>
-                value.is_null() || value.as_f64().is_some_and(|v| (v as f32).is_finite()),
-            "phonemes" => value.as_array().is_some_and(|rows| rows.iter().all(|row|
-                row.as_object().is_some_and(|fields| ["leftOffset", "position", "activity", "strength"].iter().all(|key|
-                    fields.get(*key).is_none_or(|v| v.is_null() || v.as_f64().is_some_and(|v| (v as f32).is_finite())))))),
+            name if crate::model::manual_pitch_default(name).is_some() => {
+                value.is_null() || value.as_f64().is_some_and(|v| (v as f32).is_finite())
+            }
+            "phonemes" => value.as_array().is_some_and(|rows| {
+                rows.iter().all(|row| {
+                    row.as_object().is_some_and(|fields| {
+                        ["leftOffset", "position", "activity", "strength"]
+                            .iter()
+                            .all(|key| {
+                                fields.get(*key).is_none_or(|v| {
+                                    v.is_null()
+                                        || v.as_f64().is_some_and(|v| (v as f32).is_finite())
+                                })
+                            })
+                    })
+                })
+            }),
             _ => true,
         };
         if !supported {
@@ -80,8 +102,13 @@ pub(super) fn validate_note(note: &NoteInput, family: VoiceFamily) -> Result<()>
             "detune" => value.as_f64().is_some_and(|v| (v as f32).is_finite()),
 
             "instantMode" => value.is_boolean(),
-            "systemAttributes" => value.as_object().is_some_and(|fields| fields.iter().all(|(key,v)|
-                crate::model::manual_pitch_default(key).is_none() || v.is_null() || v.as_f64().is_some_and(|n| (n as f32).is_finite()))),
+            "systemAttributes" => value.as_object().is_some_and(|fields| {
+                fields.iter().all(|(key, v)| {
+                    crate::model::manual_pitch_default(key).is_none()
+                        || v.is_null()
+                        || v.as_f64().is_some_and(|n| (n as f32).is_finite())
+                })
+            }),
             "pitchTakes" | "timbreTakes" => super::retakes::neutral_legacy(value),
             "takes" => {
                 super::retakes::validate(value, family)?;
@@ -131,7 +158,14 @@ pub(super) fn note_language(note: &NoteInput, inherited: Language) -> Result<Lan
 fn validate_phone_set(value: Option<&Value>, language: Language) -> Result<()> {
     match value {
         None => Ok(()),
-        Some(Value::String(id)) if id.is_empty() || id == "system" || id == "xsampa" || id == language.phoneme_alphabet() => Ok(()),
+        Some(Value::String(id))
+            if id.is_empty()
+                || id == "system"
+                || id == "xsampa"
+                || id == language.phoneme_alphabet() =>
+        {
+            Ok(())
+        }
         Some(value) => Err(VoiceError::new(format!(
             "{}的音素集应为 {}，当前为 {value}",
             language.label(),
@@ -148,32 +182,42 @@ pub(super) fn muted(attributes: &Extra) -> Result<bool> {
     }
 }
 
-fn validate_voice(value: &Value, scope: &str, family: VoiceFamily,dds:bool) -> Result<()> {
+fn validate_voice(value: &Value, scope: &str, family: VoiceFamily, dds: bool) -> Result<()> {
     let Some(object) = value.as_object() else {
         return unsupported(format!("{scope} non-object voice"));
     };
-    if family == VoiceFamily::Sv2 { crate::synthesis::unison::UnisonSettings::from_voice(Some(value))?; }
+    if family == VoiceFamily::Sv2 {
+        crate::synthesis::unison::UnisonSettings::from_voice(Some(value))?;
+    }
     for (key, value) in object {
         let supported = match key.as_str() {
-
-            "paramLoudness" if family == VoiceFamily::Sv2 || dds => value.as_f64()
+            "paramLoudness" if family == VoiceFamily::Sv2 || dds => value
+                .as_f64()
                 .is_some_and(|v| v.is_finite() && (-24.0..=24.0).contains(&v)),
-            "paramToneShift" if family==VoiceFamily::Sv2 || dds => value.as_f64()
-                .is_some_and(|v|v.is_finite()&&v.abs()<=800.0),
-            "paramTension"|"paramBreathiness"|"paramGender" if family==VoiceFamily::Sv2 || dds => value.as_f64()
-                .is_some_and(|v|v.is_finite()&&(-2.0..=2.0).contains(&v)),
-            name if crate::model::manual_pitch_default(name).is_some() =>
-                value.is_null() || value.as_f64().is_some_and(|v| (v as f32).is_finite()),
-            "transposeCents" | "transposeSemitones" => value.as_f64()
-                .is_some_and(|v|v.is_finite() && v.abs()<=1_000_000.0),
-            "consonantStrength"|"consonantDuration" if family==VoiceFamily::Sv2 => value.as_f64()
-                .is_some_and(|v|v.is_finite() && (-1.0..=1.0).contains(&v)),
-            "relaxedPronunciation" | "europeanPronunciation" if family == VoiceFamily::Sv2 =>
-                matches!(value.as_str(), Some("default" | "true" | "false")),
-            "paramLoudness" | "paramTension" | "paramBreathiness" | "paramGender"
-            | "paramToneShift" => {
-                value.as_f64() == Some(0.0)
+            "paramToneShift" if family == VoiceFamily::Sv2 || dds => value
+                .as_f64()
+                .is_some_and(|v| v.is_finite() && v.abs() <= 800.0),
+            "paramTension" | "paramBreathiness" | "paramGender"
+                if family == VoiceFamily::Sv2 || dds =>
+            {
+                value
+                    .as_f64()
+                    .is_some_and(|v| v.is_finite() && (-2.0..=2.0).contains(&v))
             }
+            name if crate::model::manual_pitch_default(name).is_some() => {
+                value.is_null() || value.as_f64().is_some_and(|v| (v as f32).is_finite())
+            }
+            "transposeCents" | "transposeSemitones" => value
+                .as_f64()
+                .is_some_and(|v| v.is_finite() && v.abs() <= 1_000_000.0),
+            "consonantStrength" | "consonantDuration" if family == VoiceFamily::Sv2 => value
+                .as_f64()
+                .is_some_and(|v| v.is_finite() && (-1.0..=1.0).contains(&v)),
+            "relaxedPronunciation" | "europeanPronunciation" if family == VoiceFamily::Sv2 => {
+                matches!(value.as_str(), Some("default" | "true" | "false"))
+            }
+            "paramLoudness" | "paramTension" | "paramBreathiness" | "paramGender"
+            | "paramToneShift" => value.as_f64() == Some(0.0),
             _ => true,
         };
         if !supported {

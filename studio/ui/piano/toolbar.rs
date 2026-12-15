@@ -21,12 +21,28 @@ fn contents(app: &mut App, ui: &mut Ui) {
     ui.horizontal_centered(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
         title(app, ui);
-        if app.editor.current_track().is_instrument(){crate::ui::instruments::toolbar(app,ui);}else{editing_tools(app, ui);}
+        if app.editor.current_track().is_instrument() {
+            crate::ui::instruments::toolbar(app, ui);
+        } else {
+            editing_tools(app, ui);
+        }
         ui.add_space(15.0);
         for (icon, label, active) in [
-            (Icon::Pitch, crate::i18n::t("显示音高曲线"), &mut app.show_pitch),
-            (Icon::Waveform, crate::i18n::t("显示渲染波形"), &mut app.show_waveform),
-            (Icon::Retake, crate::i18n::t("显示 AI 重录小部件"), &mut app.show_retakes),
+            (
+                Icon::Pitch,
+                crate::i18n::t("显示音高曲线"),
+                &mut app.show_pitch,
+            ),
+            (
+                Icon::Waveform,
+                crate::i18n::t("显示渲染波形"),
+                &mut app.show_waveform,
+            ),
+            (
+                Icon::Retake,
+                crate::i18n::t("显示 AI 重录小部件"),
+                &mut app.show_retakes,
+            ),
         ] {
             if ui
                 .add(
@@ -124,7 +140,15 @@ fn title(app: &mut App, ui: &mut Ui) {
             ui.ctx().request_repaint();
         }
         ui.add_space(3.0);
-        crate::ui::section_title(ui, crate::i18n::t(if app.editor.current_track().is_instrument(){"Notes"}else{"钢琴卷帘"}), DragPayload::Piano);
+        crate::ui::section_title(
+            ui,
+            crate::i18n::t(if app.editor.current_track().is_instrument() {
+                "Notes"
+            } else {
+                "钢琴卷帘"
+            }),
+            DragPayload::Piano,
+        );
     });
 }
 
@@ -177,10 +201,13 @@ fn editing_tools(app: &mut App, ui: &mut Ui) {
         }
         if ui
             .add(
-                IconButton::new(Icon::PitchDraw, crate::i18n::t("手绘音高（Alt+4）：左键绘制，右键擦除"))
-                    .size(vec2(40.0, 24.0))
-                    .grouped()
-                    .selected(app.piano_tool == super::Tool::PitchDraw),
+                IconButton::new(
+                    Icon::PitchDraw,
+                    crate::i18n::t("手绘音高（Alt+4）：左键绘制，右键擦除"),
+                )
+                .size(vec2(40.0, 24.0))
+                .grouped()
+                .selected(app.piano_tool == super::Tool::PitchDraw),
             )
             .clicked()
         {

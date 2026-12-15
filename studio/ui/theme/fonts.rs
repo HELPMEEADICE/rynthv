@@ -44,12 +44,17 @@ fn load(fonts: &mut FontDefinitions) -> Result<(), String> {
     fonts.font_data.insert("ChineseBold".into(), bold.into());
     native::load(fonts)?;
     #[cfg(target_os = "windows")]
-    if let Some(root)=std::env::var_os("WINDIR") {
-        for (name,file) in [("JapaneseFallback","meiryo.ttc"),("KoreanFallback","malgun.ttf")] {
-            let path=std::path::PathBuf::from(&root).join("Fonts").join(file);
-            if path.is_file() && let Ok(data)=read_font(&path,0) {
-                fonts.font_data.insert(name.into(),data.into());
-                for family in [FontFamily::Proportional,FontFamily::Monospace] {
+    if let Some(root) = std::env::var_os("WINDIR") {
+        for (name, file) in [
+            ("JapaneseFallback", "meiryo.ttc"),
+            ("KoreanFallback", "malgun.ttf"),
+        ] {
+            let path = std::path::PathBuf::from(&root).join("Fonts").join(file);
+            if path.is_file()
+                && let Ok(data) = read_font(&path, 0)
+            {
+                fonts.font_data.insert(name.into(), data.into());
+                for family in [FontFamily::Proportional, FontFamily::Monospace] {
                     fonts.families.entry(family).or_default().push(name.into());
                 }
             }

@@ -61,16 +61,28 @@ fn fresh_note_uuid() -> String {
     format!("{:016x}", uuid::Uuid::new_v4().as_u64_pair().0)
 }
 
-fn read_note_uuid<'de,D:serde::Deserializer<'de>>(deserializer:D)->Result<String,D::Error> {
-    let value=String::deserialize(deserializer)?;
+fn read_note_uuid<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+    let value = String::deserialize(deserializer)?;
 
-    Ok(if value.is_empty(){fresh_note_uuid()}else{value})
+    Ok(if value.is_empty() {
+        fresh_note_uuid()
+    } else {
+        value
+    })
 }
 
-fn fresh_uuid() -> String { uuid::Uuid::new_v4().to_string() }
-fn singing() -> String { "singing".into() }
-fn unbounded() -> i64 { -1 }
-fn empty_database() -> Value { json!({}) }
+fn fresh_uuid() -> String {
+    uuid::Uuid::new_v4().to_string()
+}
+fn singing() -> String {
+    "singing".into()
+}
+fn unbounded() -> i64 {
+    -1
+}
+fn empty_database() -> Value {
+    json!({})
+}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -95,7 +107,10 @@ impl Group {
     }
     pub fn automation_mut(&mut self, parameter: &Parameter) -> &mut Automation {
         match parameter {
-            Parameter::VocalMode(_) => self.vocal_modes.entry(parameter.label().into()).or_default(),
+            Parameter::VocalMode(_) => self
+                .vocal_modes
+                .entry(parameter.label().into())
+                .or_default(),
             _ => self.parameters.entry(parameter.key().into()).or_default(),
         }
     }
@@ -110,9 +125,7 @@ impl Group {
                 .collect(),
             vocal_modes: BTreeMap::new(),
             pitch_controls: Vec::new(),
-            extra: BTreeMap::from([
-                ("musicalScale".into(), json!({"type": "Major", "root": "C"})),
-            ]),
+            extra: BTreeMap::from([("musicalScale".into(), json!({"type": "Major", "root": "C"}))]),
         }
     }
 }
@@ -137,7 +150,11 @@ pub struct GroupRef {
     pub mute: bool,
     #[serde(default = "empty_database")]
     pub database: Value,
-    #[serde(default, skip_serializing_if = "Option::is_none", with = "shared_pitch")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "shared_pitch"
+    )]
     pub system_pitch_delta: Option<Arc<Automation>>,
     #[serde(flatten)]
     pub extra: Extra,
@@ -191,7 +208,8 @@ mod shared_pitch {
     use super::*;
 
     pub fn serialize<S: serde::Serializer>(
-        curve: &Option<Arc<Automation>>, serializer: S,
+        curve: &Option<Arc<Automation>>,
+        serializer: S,
     ) -> Result<S::Ok, S::Error> {
         curve.as_deref().serialize(serializer)
     }
@@ -218,7 +236,11 @@ pub struct RocoflexTrack {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Track {
-    #[serde(default, rename="rynthvInstrument", skip_serializing_if="Option::is_none")]
+    #[serde(
+        default,
+        rename = "rynthvInstrument",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub instrument: Option<super::InstrumentTrack>,
     #[serde(skip, default = "new_id")]
     pub id: EntityId,
@@ -229,7 +251,11 @@ pub struct Track {
     pub main_ref: GroupRef,
     pub groups: Vec<GroupRef>,
     pub mixer: Extra,
-    #[serde(default, rename = "rynthvRocoflex", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        rename = "rynthvRocoflex",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub rocoflex: Option<RocoflexTrack>,
 
     #[serde(skip)]
@@ -267,12 +293,16 @@ impl Track {
     pub fn is_instrumental(&self) -> bool {
         self.instrumental.is_some()
     }
-    pub fn is_instrument(&self) -> bool { self.instrument.is_some() }
+    pub fn is_instrument(&self) -> bool {
+        self.instrument.is_some()
+    }
     pub fn audio_clip(&self) -> Option<&AudioClip> {
         self.instrumental.as_ref()?.clip.as_ref()
     }
 
-    pub fn audio_window(&self) -> Option<(f64, f64)> { Some(self.audio_clip()?.window()) }
+    pub fn audio_window(&self) -> Option<(f64, f64)> {
+        Some(self.audio_clip()?.window())
+    }
     pub fn visible_references(&self) -> impl Iterator<Item = &GroupRef> {
         std::iter::once(&self.main_ref)
             .filter(|_| !self.main_group.notes.is_empty())
@@ -354,9 +384,11 @@ impl Project {
                         .unwrap_or(0)
                 }
             })
-            .chain(self.tracks.iter().filter_map(|t| {
-                t.audio_window().map(|(_,end)|self.time.position_at(end))
-            }))
+            .chain(
+                self.tracks
+                    .iter()
+                    .filter_map(|t| t.audio_window().map(|(_, end)| self.time.position_at(end))),
+            )
             .max()
             .unwrap_or(0)
     }

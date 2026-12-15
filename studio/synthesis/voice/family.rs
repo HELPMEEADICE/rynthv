@@ -23,5 +23,7 @@ impl VoiceFamily {
         matches!(self, Self::Sv2Compatible | Self::Sv2)
     }
 
-    pub fn is_standard(self) -> bool { matches!(self, Self::R1Std | Self::R2Std) }
+    pub fn is_standard(self) -> bool {
+        matches!(self, Self::R1Std | Self::R2Std)
+    }
 }

@@ -9,7 +9,9 @@ pub fn advanced_note_options<'a>(
         .get("advancedDictionaryPronunciation")
         .filter(|v| v["model"].as_str() == Some(model) && v["word"].as_str() == Some(word));
     let reading = detail.and_then(|v| v["reading"].as_str());
-    let singing = attributes.get("advancedDictionarySinging").and_then(|v| v.as_bool())
+    let singing = attributes
+        .get("advancedDictionarySinging")
+        .and_then(|v| v.as_bool())
         .or_else(|| detail.and_then(|v| v["singing"].as_bool()));
     (reading, singing)
 }

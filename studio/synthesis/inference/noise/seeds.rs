@@ -42,7 +42,6 @@ pub struct SeedSource {
 }
 
 impl SeedSource {
-
     pub fn new(seeds: &[u32], lengths: &[usize]) -> Result<Self, SeedError> {
         validate_lengths(seeds.len(), lengths)?;
         let mut accumulated = 0;
@@ -85,7 +84,6 @@ impl SeedSource {
     }
 
     pub fn next_event(&mut self) -> Option<u32> {
-
         self.frame = self.frame.wrapping_add(1);
         if self.next >= self.boundaries.len() || self.frame < self.boundaries[self.next] {
             return None;
@@ -137,7 +135,6 @@ pub fn spread(
         }
         let total: usize = lengths[start..end].iter().sum();
         let (left, right) = match (start > 0, end < mask.len()) {
-
             (true, true) if total < radius * 2 => (total.div_ceil(2), total / 2),
             (true, true) => (radius, radius),
             (true, false) => (total.min(radius), 0),

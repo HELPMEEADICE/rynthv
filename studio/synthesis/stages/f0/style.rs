@@ -96,7 +96,8 @@ impl StyleBasis {
             return self.neutral_frames(frames);
         }
         let row = self.frame(coefficients)?;
-        frames.checked_mul(row.len())
+        frames
+            .checked_mul(row.len())
             .ok_or_else(|| VoiceError::new("Vocal-mode frame count overflow"))?;
         Ok(row.repeat(frames))
     }

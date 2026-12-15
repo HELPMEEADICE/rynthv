@@ -31,7 +31,6 @@ pub struct PhoneticMap {
 }
 
 impl PhoneticMap {
-
     pub fn parse(bytes: &[u8]) -> Result<Self> {
         if array::<16>(bytes, 0)? != PHONETIC_MAP_TYPE_ID {
             return Err(VoiceError::new("Resource is not a phonetic descriptor map"));
@@ -105,7 +104,7 @@ impl PhoneticMap {
     }
 
     pub fn encode(&self, language: &str, token: &str) -> Result<[f32; 73]> {
-        let token=super::resource_phone_symbol(token).unwrap_or(token);
+        let token = super::resource_phone_symbol(token).unwrap_or(token);
         let key = format!("{token}*{language}");
         let common = format!("{token}*");
         let row = self

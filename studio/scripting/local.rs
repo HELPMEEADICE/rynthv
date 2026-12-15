@@ -1,6 +1,6 @@
-use crate::model::{self,Automation,Group,GroupRef,Note,Parameter,Project,TimeAxis};
-use serde_json::{Value,json};
-pub fn request(method:&str,args:&[Value])->Option<Result<Value,String>> {
+use crate::model::{self, Automation, Group, GroupRef, Note, Parameter, Project, TimeAxis};
+use serde_json::{Value, json};
+pub fn request(method: &str, args: &[Value]) -> Option<Result<Value, String>> {
     Some((||->Result<Value,String>{
         let arg=|index:usize|args.get(index).ok_or_else(||"Missing script argument".to_owned());
         match method {

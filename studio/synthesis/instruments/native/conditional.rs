@@ -3,13 +3,19 @@ use super::{
     tensor::{Tensor, affine},
     u16at, u32at,
 };
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::borrow::Cow;
 use rayon::prelude::*;
-fn accumulate(a:&mut [f32],b:&[f32]) {
-    if a.len()>=131072 {
-        a.par_iter_mut().zip(b.par_iter()).for_each(|(a,b)|*a+=b);
-    } else {for(a,b)in a.iter_mut().zip(b){*a+=b;}}
+use std::borrow::Cow;
+use std::sync::atomic::{AtomicBool, Ordering};
+fn accumulate(a: &mut [f32], b: &[f32]) {
+    if a.len() >= 131072 {
+        a.par_iter_mut()
+            .zip(b.par_iter())
+            .for_each(|(a, b)| *a += b);
+    } else {
+        for (a, b) in a.iter_mut().zip(b) {
+            *a += b;
+        }
+    }
 }
 struct Reader<'a> {
     b: &'a [u8],
@@ -96,12 +102,19 @@ pub struct Conditional {
     layers: Vec<Layer>,
 }
 impl Conditional {
-    pub(super) fn stable_frames(&self,input:usize,condition:usize)->usize {
-        let mut state=input;let mut output=condition;
+    pub(super) fn stable_frames(&self, input: usize, condition: usize) -> usize {
+        let mut state = input;
+        let mut output = condition;
         for layer in &self.layers {
-            let left=if layer.causal{(layer.k-1)*layer.d}else{layer.k/2*layer.d};
-            state=state.saturating_sub((layer.k-1)*layer.d-left).min(condition);
-            output=output.min(state);
+            let left = if layer.causal {
+                (layer.k - 1) * layer.d
+            } else {
+                layer.k / 2 * layer.d
+            };
+            state = state
+                .saturating_sub((layer.k - 1) * layer.d - left)
+                .min(condition);
+            output = output.min(state);
         }
         output
     }
@@ -206,7 +219,7 @@ impl Conditional {
             }
             let original = state;
             let x = if let Some(w) = &layer.norm {
-                let mut x=original.clone();
+                let mut x = original.clone();
                 for row in x.chunks_mut(layer.input) {
                     let mut q = 0.;
                     for v in row.iter() {
@@ -218,32 +231,41 @@ impl Conditional {
                     }
                 }
                 Cow::Owned(x)
-            } else {Cow::Borrowed(original.as_slice())};
+            } else {
+                Cow::Borrowed(original.as_slice())
+            };
             let pad = if layer.causal {
                 (layer.k - 1) * layer.d
             } else {
                 (layer.k / 2) * layer.d
             };
             let mut gate = vec![0.; rows * 2 * self.o];
-            let padded=if batch==1 && layer.k>1 {
-                let mut p=vec![0.;(frames+(layer.k-1)*layer.d)*layer.input];
-                p[pad*layer.input..(pad+frames)*layer.input].copy_from_slice(&x);
+            let padded = if batch == 1 && layer.k > 1 {
+                let mut p = vec![0.; (frames + (layer.k - 1) * layer.d) * layer.input];
+                p[pad * layer.input..(pad + frames) * layer.input].copy_from_slice(&x);
                 if self.edge {
-                    for row in p[..pad*layer.input].chunks_exact_mut(layer.input) {
+                    for row in p[..pad * layer.input].chunks_exact_mut(layer.input) {
                         row.copy_from_slice(&x[..layer.input]);
                     }
-                    for row in p[(pad+frames)*layer.input..].chunks_exact_mut(layer.input) {
-                        row.copy_from_slice(&x[(frames-1)*layer.input..]);
+                    for row in p[(pad + frames) * layer.input..].chunks_exact_mut(layer.input) {
+                        row.copy_from_slice(&x[(frames - 1) * layer.input..]);
                     }
                 }
                 Some(p)
-            } else {None};
+            } else {
+                None
+            };
             for j in 0..layer.k {
-                if batch==1 {
-                    let q=padded.as_ref().map_or(x.as_ref(),|p|
-                        &p[j*layer.d*layer.input..(j*layer.d+frames)*layer.input]);
-                    let weights=&layer.w[j*2*self.o*layer.input..(j+1)*2*self.o*layer.input];
-                    accumulate(&mut gate,&affine(q,rows,layer.input,weights,2*self.o,None));
+                if batch == 1 {
+                    let q = padded.as_ref().map_or(x.as_ref(), |p| {
+                        &p[j * layer.d * layer.input..(j * layer.d + frames) * layer.input]
+                    });
+                    let weights =
+                        &layer.w[j * 2 * self.o * layer.input..(j + 1) * 2 * self.o * layer.input];
+                    accumulate(
+                        &mut gate,
+                        &affine(q, rows, layer.input, weights, 2 * self.o, None),
+                    );
                     continue;
                 }
                 let mut q = vec![0.; rows * layer.input];
@@ -266,7 +288,7 @@ impl Conditional {
                 let weights =
                     &layer.w[j * 2 * self.o * layer.input..(j + 1) * 2 * self.o * layer.input];
                 let z = affine(&q, rows, layer.input, weights, 2 * self.o, None);
-                accumulate(&mut gate,&z);
+                accumulate(&mut gate, &z);
             }
             for row in gate.chunks_mut(2 * self.o) {
                 for (v, b) in row.iter_mut().zip(&layer.b) {
@@ -275,10 +297,10 @@ impl Conditional {
             }
             if let Some(p) = &layer.condition {
                 let z = p.run(&cd, rows);
-                accumulate(&mut gate,&z);
+                accumulate(&mut gate, &z);
             }
             let mut g = vec![0.; rows * self.o];
-            let activate=|(dest,row):(&mut [f32],&[f32])| {
+            let activate = |(dest, row): (&mut [f32], &[f32])| {
                 for ch in 0..self.o {
                     let l = row[ch];
                     let r = row[self.o + ch];
@@ -289,9 +311,15 @@ impl Conditional {
                     };
                 }
             };
-            if g.len()>=131072 {
-                g.par_chunks_exact_mut(self.o).zip(gate.par_chunks_exact(2*self.o)).for_each(activate);
-            } else {g.chunks_exact_mut(self.o).zip(gate.chunks_exact(2*self.o)).for_each(activate);}
+            if g.len() >= 131072 {
+                g.par_chunks_exact_mut(self.o)
+                    .zip(gate.par_chunks_exact(2 * self.o))
+                    .for_each(activate);
+            } else {
+                g.chunks_exact_mut(self.o)
+                    .zip(gate.chunks_exact(2 * self.o))
+                    .for_each(activate);
+            }
             if let Some(p) = &layer.pruned {
                 let width = self.o & !1;
                 let mut trimmed = Vec::with_capacity(rows * width);
@@ -328,7 +356,7 @@ impl Conditional {
                 }
             }
             let skip = layer.skip.run(&g, rows);
-            accumulate(&mut y,&skip);
+            accumulate(&mut y, &skip);
             state = if let Some(p) = &layer.residual {
                 let r = p.run(&original, rows);
                 g.iter().zip(r).map(|(g, r)| g + r).collect()

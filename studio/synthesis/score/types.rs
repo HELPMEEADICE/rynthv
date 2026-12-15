@@ -68,7 +68,6 @@ fn one() -> u32 {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExplicitScore {
-
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vocal_modes: Option<crate::model::PublicModeMap>,
 
@@ -82,17 +81,17 @@ pub struct ExplicitScore {
 
 #[derive(Clone, Debug)]
 pub struct PreparedPhrase {
-    pub experimental_dds_expression:bool,
-    pub experimental_style_range: Option<(f32,f32)>,
+    pub experimental_dds_expression: bool,
+    pub experimental_style_range: Option<(f32, f32)>,
 
     pub(crate) unison_notes: Vec<FrontendNote>,
     pub unison: crate::synthesis::unison::UnisonSettings,
     pub note_errors: std::collections::BTreeMap<u64, String>,
 
-    pub phone_labels: std::collections::BTreeMap<PhoneSource,String>,
-    pub vocoder_phone_labels: std::collections::BTreeMap<PhoneSource,String>,
+    pub phone_labels: std::collections::BTreeMap<PhoneSource, String>,
+    pub vocoder_phone_labels: std::collections::BTreeMap<PhoneSource, String>,
     pub automation: Option<super::PreparedAutomation>,
-    pub voice_parameters:crate::synthesis::parameters::VoiceParameters,
+    pub voice_parameters: crate::synthesis::parameters::VoiceParameters,
     pub vocal_modes: Option<crate::model::PublicModeMap>,
     pub(crate) mode_coefficients: Option<crate::synthesis::vocal_modes::VocalModeCoefficients>,
 
@@ -106,11 +105,14 @@ pub struct PreparedPhrase {
     pub source_note_ids: Vec<Option<u64>>,
 
     pub phone_sources: Vec<Vec<Option<PhoneSource>>>,
-    pub(crate) dictionary_fallbacks:std::collections::BTreeSet<u64>,
-    pub(crate) dictionary_marks: std::collections::BTreeMap<PhoneSource,crate::synthesis::advanced_dictionary::prosody::Mark>,
+    pub(crate) dictionary_fallbacks: std::collections::BTreeSet<u64>,
+    pub(crate) dictionary_marks: std::collections::BTreeMap<
+        PhoneSource,
+        crate::synthesis::advanced_dictionary::prosody::Mark,
+    >,
     pub(crate) dictionary_timing_changes: std::collections::BTreeSet<PhoneSource>,
-    pub(crate) dictionary_pitch_changes:std::collections::BTreeSet<PhoneSource>,
-    pub phoneme_controls:std::collections::BTreeMap<PhoneSource,super::phonemes::PhoneControl>,
+    pub(crate) dictionary_pitch_changes: std::collections::BTreeSet<PhoneSource>,
+    pub phoneme_controls: std::collections::BTreeMap<PhoneSource, super::phonemes::PhoneControl>,
 
     pub retake_seeds: Vec<Option<RetakeSeeds>>,
     pub start_seconds: f64,
@@ -118,10 +120,10 @@ pub struct PreparedPhrase {
     pub visible_end_seconds: Option<f64>,
 }
 
-#[derive(Clone,Copy,Debug,PartialEq,Eq,PartialOrd,Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct PhoneSource {
-    pub note_id:u64,
-    pub phone_index:usize,
+    pub note_id: u64,
+    pub phone_index: usize,
 }
 
 impl ExplicitScore {
@@ -132,7 +134,8 @@ impl ExplicitScore {
         default_language: &str,
     ) -> Result<PreparedPhrase> {
         if let Some(modes) = &self.vocal_modes {
-            if !modes.is_empty() && !matches!(family,VoiceFamily::Sv2|VoiceFamily::Sv2Compatible) {
+            if !modes.is_empty() && !matches!(family, VoiceFamily::Sv2 | VoiceFamily::Sv2Compatible)
+            {
                 return Err(VoiceError::new("Acoustic vocal modes require R3"));
             }
             crate::synthesis::vocal_modes::validate_public(modes)?;
@@ -152,7 +155,7 @@ impl ExplicitScore {
         } = super::context::padded(self, family, default_language)?;
         let mut records = Vec::with_capacity(source.len());
         let mut notes = Vec::with_capacity(source.len());
-        let mut silent_variants=std::collections::BTreeSet::new();
+        let mut silent_variants = std::collections::BTreeSet::new();
         for (index, note) in source.iter().enumerate() {
             super::retakes::validate_seeds(note.retake_seeds.unwrap_or_default(), family)?;
             super::options::validate_performance(note.performance, family)?;
@@ -168,7 +171,7 @@ impl ExplicitScore {
                     "Score record {index} has invalid duration, pitch, syllable partition or empty phones"
                 )));
             }
-            for (phone_index,phone) in note.phones.iter().enumerate() {
+            for (phone_index, phone) in note.phones.iter().enumerate() {
                 if phone.token.is_empty()
                     || phone.token.chars().any(char::is_whitespace)
                     || phone
@@ -179,9 +182,16 @@ impl ExplicitScore {
                         "Score record {index} contains an invalid explicit phone"
                     )));
                 }
-                let resolved = duration_tree.resolve_phone_alphabet(&phone.language, &phone.token, phone.xsampa)?;
-                let silent_variant=note.kind==1 && super::pronunciation::special::numbered_breath(&phone.token);
-                if resolved.used_silence_fallback && silent_variant {silent_variants.insert((index,phone_index));}
+                let resolved = duration_tree.resolve_phone_alphabet(
+                    &phone.language,
+                    &phone.token,
+                    phone.xsampa,
+                )?;
+                let silent_variant =
+                    note.kind == 1 && super::pronunciation::special::numbered_breath(&phone.token);
+                if resolved.used_silence_fallback && silent_variant {
+                    silent_variants.insert((index, phone_index));
+                }
 
                 if resolved.used_silence_fallback && !silent_variant {
                     return Err(VoiceError::new(format!(
@@ -226,11 +236,15 @@ impl ExplicitScore {
                     .phones
                     .iter()
                     .enumerate()
-                    .map(|(phone_index,phone)| ExplicitPhone {
-                        separator:phone.separator,
-                        xsampa:phone.xsampa,
+                    .map(|(phone_index, phone)| ExplicitPhone {
+                        separator: phone.separator,
+                        xsampa: phone.xsampa,
                         language: phone.language.clone(),
-                        token: if silent_variants.contains(&(index,phone_index)) {"sil".into()}else{phone.token.clone()},
+                        token: if silent_variants.contains(&(index, phone_index)) {
+                            "sil".into()
+                        } else {
+                            phone.token.clone()
+                        },
                         onset_offset_seconds: phone.onset_offset_seconds,
                     })
                     .collect(),
@@ -247,45 +261,75 @@ impl ExplicitScore {
             });
             notes.push(frontend);
         }
-        let mut counters=std::collections::BTreeMap::<u64,usize>::new();
-        let mut phone_sources:Vec<Vec<_>>=source.iter().map(|note|note.phones.iter().map(|phone|{
-            if phone.separator {return None;}
-            note.source_note_id.map(|note_id|{
-                let next=counters.entry(note_id).or_default();let phone_index=*next;*next+=1;
-                PhoneSource{note_id,phone_index}
+        let mut counters = std::collections::BTreeMap::<u64, usize>::new();
+        let mut phone_sources: Vec<Vec<_>> = source
+            .iter()
+            .map(|note| {
+                note.phones
+                    .iter()
+                    .map(|phone| {
+                        if phone.separator {
+                            return None;
+                        }
+                        note.source_note_id.map(|note_id| {
+                            let next = counters.entry(note_id).or_default();
+                            let phone_index = *next;
+                            *next += 1;
+                            PhoneSource {
+                                note_id,
+                                phone_index,
+                            }
+                        })
+                    })
+                    .collect()
             })
-        }).collect()).collect();
-        let mut dictionary_marks=std::collections::BTreeMap::new();
-        let mut phone_labels=std::collections::BTreeMap::new();
-        let mut vocoder_phone_labels=std::collections::BTreeMap::new();
-        for (record,note) in source.iter().enumerate() {
-            for (phone,p) in note.phones.iter().enumerate() {
-                if let Some((source,mark))=phone_sources[record][phone].zip(p.dictionary) {
-                    dictionary_marks.insert(source,mark);
+            .collect();
+        let mut dictionary_marks = std::collections::BTreeMap::new();
+        let mut phone_labels = std::collections::BTreeMap::new();
+        let mut vocoder_phone_labels = std::collections::BTreeMap::new();
+        for (record, note) in source.iter().enumerate() {
+            for (phone, p) in note.phones.iter().enumerate() {
+                if let Some((source, mark)) = phone_sources[record][phone].zip(p.dictionary) {
+                    dictionary_marks.insert(source, mark);
                 }
-                if let Some((source,label))=phone_sources[record][phone].zip(p.display_token.clone()) {
-                    phone_labels.insert(source,label);
+                if let Some((source, label)) =
+                    phone_sources[record][phone].zip(p.display_token.clone())
+                {
+                    phone_labels.insert(source, label);
                 }
-                if let Some((source,label))=phone_sources[record][phone].zip(p.vocoder_token.clone()) {
-                    vocoder_phone_labels.insert(source,label);
+                if let Some((source, label)) =
+                    phone_sources[record][phone].zip(p.vocoder_token.clone())
+                {
+                    vocoder_phone_labels.insert(source, label);
                 }
             }
         }
-        phone_labels.extend(silent_variants.into_iter().filter_map(|(record,phone)|
-            phone_sources[record][phone].map(|source_id|(source_id,source[record].phones[phone].token.clone()))));
+        phone_labels.extend(silent_variants.into_iter().filter_map(|(record, phone)| {
+            phone_sources[record][phone]
+                .map(|source_id| (source_id, source[record].phones[phone].token.clone()))
+        }));
         let unison_notes = notes.clone();
         super::records::link_sustains(&mut records, &notes)?;
-        super::records::redistribute_onsets(duration_tree, &mut records, &mut notes,&mut phone_sources, family)?;
+        super::records::redistribute_onsets(
+            duration_tree,
+            &mut records,
+            &mut notes,
+            &mut phone_sources,
+            family,
+        )?;
         Ok(PreparedPhrase {
-            experimental_dds_expression:false,
+            experimental_dds_expression: false,
             experimental_style_range: None,
             unison_notes,
-            unison:Default::default(),
-            note_errors: source.iter().filter_map(|n| n.source_note_id.zip(n.note_error.clone())).collect(),
+            unison: Default::default(),
+            note_errors: source
+                .iter()
+                .filter_map(|n| n.source_note_id.zip(n.note_error.clone()))
+                .collect(),
             phone_labels,
             vocoder_phone_labels,
             automation: None,
-            voice_parameters:Default::default(),
+            voice_parameters: Default::default(),
             vocal_modes: self.vocal_modes.clone(),
             mode_coefficients: None,
             pitch_controls: None,
@@ -294,10 +338,15 @@ impl ExplicitScore {
             notes,
             source_note_ids: source.iter().map(|note| note.source_note_id).collect(),
             phone_sources,
-            dictionary_fallbacks:source.iter().filter(|n| n.dictionary_fallback).filter_map(|n| n.source_note_id).collect(),
+            dictionary_fallbacks: source
+                .iter()
+                .filter(|n| n.dictionary_fallback)
+                .filter_map(|n| n.source_note_id)
+                .collect(),
             dictionary_marks,
-            dictionary_timing_changes:Default::default(),dictionary_pitch_changes:Default::default(),
-            phoneme_controls:Default::default(),
+            dictionary_timing_changes: Default::default(),
+            dictionary_pitch_changes: Default::default(),
+            phoneme_controls: Default::default(),
             retake_seeds: source.iter().map(|note| note.retake_seeds).collect(),
             start_seconds,
             visible_begin_seconds: self.visible_begin_seconds,

@@ -54,7 +54,6 @@ impl PreparedPerformanceControls {
             .map_err(|_| VoiceError::new("Performance control range is too large"))?;
         modulation.resize(count, 0.0_f64);
         for (onset, end, value) in notes {
-
             let first = ((onset - begin) / GRID) as usize;
             let stop = ((end - begin) / GRID) as usize;
             modulation[first..stop].fill(value - 1.0);
@@ -76,8 +75,11 @@ impl PreparedPerformanceControls {
             {
                 return Err(VoiceError::new("Invalid performance control tempo mapping"));
             }
-            let local=position-input.content_offset.0;
-            let envelope=input.automation.get("vibratoEnv").map_or(1.0,|curve|curve.sample(local,1.0));
+            let local = position - input.content_offset.0;
+            let envelope = input
+                .automation
+                .get("vibratoEnv")
+                .map_or(1.0, |curve| curve.sample(local, 1.0));
             vibrato.push(ControlPoint {
                 seconds,
                 value: (modulation + f64::from(envelope)) as f32,
@@ -106,7 +108,6 @@ impl PreparedPerformanceControls {
                 right += 1;
             }
             let value = if self.vibrato.is_empty() {
-
                 0.0
             } else if right == 0 {
                 self.vibrato[0].value

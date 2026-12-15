@@ -1,5 +1,5 @@
-use crate::ui::pitch_pixels::{PixelBucket, flush};
 use super::{pitch_y, seconds_at_x, x_at_seconds};
+use crate::ui::pitch_pixels::{PixelBucket, flush};
 use crate::{
     app::App,
     synthesis::{
@@ -25,7 +25,7 @@ pub(super) fn draw(
     let tempo = &snapshot.input.tempo;
     let active = app.editor.reference == Some(group.reference.id);
     let color = Color32::from_rgba_unmultiplied(213, 210, 213, if active { 150 } else { 78 });
-    super::pitch_band::draw(app,painter,canvas,pitch,tempo,active);
+    super::pitch_band::draw(app, painter, canvas, pitch, tempo, active);
     curve(app, painter, canvas, pitch, tempo, Stroke::new(1.0, color));
     if active && !app.piano_tool.is_pitch() {
         let selected_ink = foreground(TrackColors::new(app.editor.current_track()).accent);

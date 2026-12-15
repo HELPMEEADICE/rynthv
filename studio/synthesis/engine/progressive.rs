@@ -1,11 +1,11 @@
 mod cursor;
+mod dispatch;
+pub(crate) mod duration_preview;
+mod ensemble;
 mod network;
 mod pcm;
 mod pipeline;
 mod prepare;
-mod ensemble;
-mod dispatch;
-pub(crate) mod duration_preview;
 
 use cursor::SingleCursor;
 pub use dispatch::{Cursor, PreparedRender};
@@ -30,8 +30,11 @@ pub struct SingleRender {
 }
 
 impl SingleRender {
-    pub fn phoneme_track(&self)->crate::synthesis::rendered::PhonemeTrack {
-        crate::synthesis::rendered::PhonemeTrack::new(&self.acoustic.prepared.phrase,&self.acoustic.duration)
+    pub fn phoneme_track(&self) -> crate::synthesis::rendered::PhonemeTrack {
+        crate::synthesis::rendered::PhonemeTrack::new(
+            &self.acoustic.prepared.phrase,
+            &self.acoustic.duration,
+        )
     }
 
     pub fn pitch_track(&self) -> Result<PitchTrack> {
@@ -60,7 +63,10 @@ impl SingleRender {
         let audio = components.publish(phrase.visible_begin_seconds, phrase.visible_end_seconds)?;
         let started = Instant::now();
         let visuals = RenderVisuals {
-            phonemes:crate::synthesis::rendered::PhonemeTrack::new(phrase,&self.acoustic.duration),
+            phonemes: crate::synthesis::rendered::PhonemeTrack::new(
+                phrase,
+                &self.acoustic.duration,
+            ),
             pitch: self.pitch,
             waveform: Waveform::new(&audio),
         };

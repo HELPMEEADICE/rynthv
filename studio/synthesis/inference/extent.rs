@@ -44,7 +44,6 @@ pub fn required_input(
             convolution_input(output, op.kernel, op.stride, op.dilation, op.left_padding)?
         }
         PreparedModule::TransposedConvolution(op) => {
-
             let padding = op.config.padding.checked_mul(2).ok_or_else(overflow)?;
             output
                 .checked_add(padding)

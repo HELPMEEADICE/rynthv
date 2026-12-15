@@ -153,7 +153,6 @@ impl Complex {
     }
 
     fn div(self, other: Self) -> Self {
-
         let maximum = other.re.abs().max(other.im.abs());
         let exponent = binary_exponent(maximum);
         let scale = 2.0_f64.powi(-exponent);

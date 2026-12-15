@@ -45,18 +45,25 @@ pub(super) fn run(
         }
     };
     let started = Instant::now();
-    let inventory=match VoiceInventory::load_with_vocoder(&path, r2_vocoder_required, r2_vocoder_source.as_ref()) {
-        Ok(inventory)=>inventory,
-        Err(error)=>{
-            let _=events.send(Event::Voice {state:VoiceState::Failed(error.to_string()),elapsed:started.elapsed()});
+    let inventory = match VoiceInventory::load_with_vocoder(
+        &path,
+        r2_vocoder_required,
+        r2_vocoder_source.as_ref(),
+    ) {
+        Ok(inventory) => inventory,
+        Err(error) => {
+            let _ = events.send(Event::Voice {
+                state: VoiceState::Failed(error.to_string()),
+                elapsed: started.elapsed(),
+            });
             return;
-        },
+        }
     };
-    if inventory.standard.is_some(){
-        super::standard::run(inventory,commands,events,alive,control,started);
+    if inventory.standard.is_some() {
+        super::standard::run(inventory, commands, events, alive, control, started);
         return;
     }
-    let loaded = Ok::<_,VoiceError>(inventory).and_then(|inventory| {
+    let loaded = Ok::<_, VoiceError>(inventory).and_then(|inventory| {
         loading_checkpoint()?;
         let prepared = inventory.prepare()?;
         prepared.require_vocoder_override(r2_vocoder_required)?;
@@ -87,11 +94,17 @@ pub(super) fn run(
         .as_ref()
         .ok_or_else(|| VoiceError::new("声库缺少语言配置"))
         .and_then(|config| {
-            let mut frontend=LyricFrontend::for_voice_with_conversion(&dictionaries,config,phone_conversion.as_deref())?;
-            frontend.set_dictionary_voice(&database_id,&version);
+            let mut frontend = LyricFrontend::for_voice_with_conversion(
+                &dictionaries,
+                config,
+                phone_conversion.as_deref(),
+            )?;
+            frontend.set_dictionary_voice(&database_id, &version);
             Ok(frontend)
         });
-    if let Ok(frontend)=&frontend && let Some(identity)=frontend.conversion_identity() {
+    if let Ok(frontend) = &frontend
+        && let Some(identity) = frontend.conversion_identity()
+    {
         inventory.source_identity.push_str(":phone-conversion:");
         inventory.source_identity.push_str(identity);
     }
@@ -124,8 +137,8 @@ pub(super) fn run(
         Err(error) => {
             let error = format!("合成环境准备失败：{error}");
             let event = Event::Error {
-                    revision: None,
-                    error,
+                revision: None,
+                error,
             };
             let _ = events.send(event);
             return;
@@ -154,14 +167,29 @@ pub(super) fn run(
                     score::validate_voice(&job.request.input, &name, &version, &database_id)?;
                     let report = |stage| {
                         checkpoint(&mut state, &commands, &events, owner, stage)?;
-                        if stage == RenderStage::Pitch && let Some(phones) = progressive::duration_preview::take() {
+                        if stage == RenderStage::Pitch
+                            && let Some(phones) = progressive::duration_preview::take()
+                        {
                             let mirrors = super::state::equivalent_owners(&state.plan, owner);
-                            super::publication::phonemes(&events, state.revision, &mirrors, &job.request.input, &phones);
+                            super::publication::phonemes(
+                                &events,
+                                state.revision,
+                                &mirrors,
+                                &job.request.input,
+                                &phones,
+                            );
                         }
                         Ok(())
                     };
                     progressive::duration_preview::listen(|| {
-                        progressive::prepare(&voice, identity, &job.request.input, &lexicon, job.base.as_deref(), report)
+                        progressive::prepare(
+                            &voice,
+                            identity,
+                            &job.request.input,
+                            &lexicon,
+                            job.base.as_deref(),
+                            report,
+                        )
                     })
                 });
                 state.drain(&commands);
@@ -209,7 +237,13 @@ fn advance<'network, 'tree>(
         return;
     };
     let _active = control.register(&session.job, state.reset_generation);
-    let zero = session.job.request.input.experiments.settings.zero_gru_weights;
+    let zero = session
+        .job
+        .request
+        .input
+        .experiments
+        .settings
+        .zero_gru_weights;
     let result = execution::render_scope(session.job.cancellation(), zero, || {
         execution::checkpoint()?;
         if session.seek_generation != state.seek_generation {
@@ -224,7 +258,6 @@ fn advance<'network, 'tree>(
                 .as_ref()
                 .is_some_and(|cursor| !cursor.covers_demand(target))
         {
-
             session.cursor = None;
         }
         if session

@@ -21,7 +21,6 @@ pub(super) fn load_saved(path: &Path) -> Result<Option<Context>> {
 }
 
 pub(super) fn load_source(path: &Path) -> Result<Context> {
-
     decode(File::open(path)?)
 }
 

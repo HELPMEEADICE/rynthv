@@ -146,7 +146,6 @@ impl Track {
                 if let Some(active) = self.active.get_mut(&key)
                     && let Some(note) = active.pop_front()
                 {
-
                     self.notes[note].end = Some(position);
                 } else {
                     self.diagnostics.unmatched_off += 1;
@@ -159,7 +158,6 @@ impl Track {
             | MidiMessage::PitchBend { .. }
             | MidiMessage::Aftertouch { .. }
             | MidiMessage::ChannelAftertouch { .. } => {
-
                 self.diagnostics.performance = true;
             }
         }

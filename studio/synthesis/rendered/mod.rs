@@ -1,11 +1,11 @@
 pub mod patch;
-mod pitch;
 mod phonemes;
+mod pitch;
 mod snapshot;
 mod waveform;
 
+pub use phonemes::{PhonemeSnapshot, PhonemeTrack, RenderedPhone};
 pub use pitch::{PitchTrack, RenderedRapControl};
-pub use phonemes::{PhonemeTrack,RenderedPhone,PhonemeSnapshot};
 pub use snapshot::{VisualFlash, VisualPatch, VisualPiece, VisualSnapshot, VisualTimeline};
 pub use waveform::Waveform;
 
@@ -20,11 +20,10 @@ pub struct RenderedClip {
 }
 
 impl RenderedClip {
-
     pub fn memory_bytes(&self) -> usize {
         std::mem::size_of_val(self.audio.samples())
             .saturating_add(self.visuals.memory_bytes())
-            .saturating_add(self.state.as_ref().map_or(0,|state|state.memory_bytes()))
+            .saturating_add(self.state.as_ref().map_or(0, |state| state.memory_bytes()))
     }
 }
 
@@ -32,11 +31,10 @@ impl RenderedClip {
 pub struct RenderVisuals {
     pub pitch: PitchTrack,
     pub waveform: Waveform,
-    pub phonemes:PhonemeTrack,
+    pub phonemes: PhonemeTrack,
 }
 
 impl RenderVisuals {
-
     pub fn memory_bytes(&self) -> usize {
         self.pitch
             .memory_bytes()

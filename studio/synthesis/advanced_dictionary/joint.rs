@@ -1,4 +1,7 @@
-use super::{DictionaryModel, schema::{ProductiveG2p, Syllable}};
+use super::{
+    DictionaryModel,
+    schema::{ProductiveG2p, Syllable},
+};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use unicode_normalization::UnicodeNormalization;
@@ -10,9 +13,10 @@ pub(super) enum Frontend {
 }
 
 impl Frontend {
-    pub(super) fn compile(provider: Option<&mut ProductiveG2p>, symbols: &BTreeMap<String, usize>)
-        -> Result<Option<Self>, String>
-    {
+    pub(super) fn compile(
+        provider: Option<&mut ProductiveG2p>,
+        symbols: &BTreeMap<String, usize>,
+    ) -> Result<Option<Self>, String> {
         let Some(g) = provider else { return Ok(None) };
         match g.id.as_str() {
             "rynthv.joint/1" => {
@@ -20,7 +24,8 @@ impl Frontend {
                 Ok(Some(Self::Single(model.compile(symbols)?)))
             }
             "rynthv.script-joint/1" => {
-                let readers = std::mem::take(&mut g.scripts).into_iter()
+                let readers = std::mem::take(&mut g.scripts)
+                    .into_iter()
                     .map(|(script, provider)| Ok((script, provider.joint.compile(symbols)?)))
                     .collect::<Result<_, String>>()?;
                 Ok(Some(Self::Scripts(readers)))
@@ -31,7 +36,9 @@ impl Frontend {
 
     fn runs<'a>(&'a self, text: &'a str) -> Option<Vec<(&'a Reader, &'a str)>> {
         let readers = match self {
-            Self::Single(reader) => return Some(text.split_whitespace().map(|s| (reader, s)).collect()),
+            Self::Single(reader) => {
+                return Some(text.split_whitespace().map(|s| (reader, s)).collect());
+            }
             Self::Scripts(readers) => readers,
         };
         let mut runs = Vec::new();

@@ -6,7 +6,10 @@ pub fn show(app: &mut App, ui: &mut Ui, track: &Track) {
         app.editor.select_track_header(track.id, false, false);
     }
     app.editor.track_focus = true;
-    for (label, unlinked) in [("Duplicate Track", false), ("Duplicate Track (Unlinked)", true)] {
+    for (label, unlinked) in [
+        ("Duplicate Track", false),
+        ("Duplicate Track (Unlinked)", true),
+    ] {
         if ui.button(crate::i18n::t(label)).clicked() {
             app.commit_lyric();
             app.editor.duplicate_tracks(unlinked);
@@ -20,20 +23,35 @@ pub fn show(app: &mut App, ui: &mut Ui, track: &Track) {
     }
     ui::instrumental::create_menu(app, ui);
     ui::rocoflex::track_menu(app, ui, track);
-    let Some(index) = app.editor.project.tracks.iter().position(|t| t.id == track.id) else {
+    let Some(index) = app
+        .editor
+        .project
+        .tracks
+        .iter()
+        .position(|t| t.id == track.id)
+    else {
         return;
     };
     for (enabled, direction, label) in [
         (index > 0, -1, "上移音轨"),
         (index + 1 < app.editor.project.tracks.len(), 1, "下移音轨"),
     ] {
-        if ui.add_enabled(enabled, Button::new(crate::i18n::t(label))).clicked() {
+        if ui
+            .add_enabled(enabled, Button::new(crate::i18n::t(label)))
+            .clicked()
+        {
             app.editor.reorder_track(track.id, direction);
             ui.close();
         }
     }
     ui.separator();
-    if ui.add_enabled(!app.editor.selected_tracks.is_empty(), Button::new(crate::i18n::t("删除音轨"))).clicked() {
+    if ui
+        .add_enabled(
+            !app.editor.selected_tracks.is_empty(),
+            Button::new(crate::i18n::t("删除音轨")),
+        )
+        .clicked()
+    {
         app.commit_lyric();
         app.editor.delete_tracks();
         ui.close();

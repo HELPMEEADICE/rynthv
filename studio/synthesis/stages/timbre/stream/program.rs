@@ -192,7 +192,11 @@ impl<'network, 'tree> Program<'network, 'tree> {
         ])?;
         self.refinement_rows = refine_range.end;
         #[cfg(feature = "acoustic-diagnostic")]
-        super::super::probe::capture("nineteen_refinement_input_unmapped", &refinement_input, &refinement_input)?;
+        super::super::probe::capture(
+            "nineteen_refinement_input_unmapped",
+            &refinement_input,
+            &refinement_input,
+        )?;
         let latent = runtime.execute_conditioned(
             refinement.conditional,
             &refinement_input,

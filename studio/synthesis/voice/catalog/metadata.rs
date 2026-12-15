@@ -57,12 +57,19 @@ impl MetadataIndex {
             .iter()
             .filter(|entry| entry.name == name && entry.vendor == vendor);
 
-        let mut illustrated = matches.clone().filter(|entry| entry.display.icon_path.is_some());
+        let mut illustrated = matches
+            .clone()
+            .filter(|entry| entry.display.icon_path.is_some());
         if let Some(entry) = illustrated.next() {
             return illustrated.next().is_none().then_some(&entry.display);
         }
-        matches.max_by_key(|entry| entry.display.genres.len()+entry.display.languages.len()
-            +usize::from(entry.display.pitch_range.is_some())).map(|entry| &entry.display)
+        matches
+            .max_by_key(|entry| {
+                entry.display.genres.len()
+                    + entry.display.languages.len()
+                    + usize::from(entry.display.pitch_range.is_some())
+            })
+            .map(|entry| &entry.display)
     }
 
     pub(crate) fn lookup_unique_name(&self, name: &str) -> Option<&DisplayMetadata> {

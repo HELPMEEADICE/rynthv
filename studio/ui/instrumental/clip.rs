@@ -73,7 +73,14 @@ pub fn show(app: &mut App, ui: &mut Ui, body: Rect, track: &Track) {
     } else {
         clip.name().to_owned()
     };
-    if let Some(bpm)=track.main_ref.extra.get("audio").and_then(|a|a.get("bpm")).and_then(serde_json::Value::as_f64).filter(|v|v.is_finite()&&*v>0.) {
+    if let Some(bpm) = track
+        .main_ref
+        .extra
+        .get("audio")
+        .and_then(|a| a.get("bpm"))
+        .and_then(serde_json::Value::as_f64)
+        .filter(|v| v.is_finite() && *v > 0.)
+    {
         title.push_str(&format!("   {bpm:.2} BPM"));
     }
     painter.text(
@@ -131,7 +138,11 @@ pub fn show(app: &mut App, ui: &mut Ui, body: Rect, track: &Track) {
         .on_hover_text(hover);
     if response.clicked() || response.secondary_clicked() {
         app.commit_lyric();
-        app.editor.select_group_clipboard(track.id,track.main_ref.id,ui.input(|i|i.modifiers.command));
+        app.editor.select_group_clipboard(
+            track.id,
+            track.main_ref.id,
+            ui.input(|i| i.modifiers.command),
+        );
     }
     if response.double_clicked() {
         app.import_audio(Some(track.id), ui.ctx());
@@ -153,8 +164,11 @@ pub fn show(app: &mut App, ui: &mut Ui, body: Rect, track: &Track) {
             ui.close();
             app.import_audio(Some(track.id), ui.ctx());
         }
-        if ui.button(crate::i18n::t("Extract Notes from Audio")).clicked() {
-            app.open_extraction(track.id,clip);
+        if ui
+            .button(crate::i18n::t("Extract Notes from Audio"))
+            .clicked()
+        {
+            app.open_extraction(track.id, clip);
             ui.close();
         }
         if ui.button(crate::i18n::t("重新加载音频")).clicked() {

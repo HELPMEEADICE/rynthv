@@ -18,7 +18,6 @@ pub struct DurationConfiguration {
 }
 
 impl DurationConfiguration {
-
     pub fn parse(bytes: &[u8]) -> Result<Self> {
         if bytes.len() != 32 || array::<16>(bytes, 0)? != DURATION_ROOT_TYPE_ID {
             return Err(VoiceError::new(

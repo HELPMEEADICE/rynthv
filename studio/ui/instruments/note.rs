@@ -124,7 +124,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             );
         }
     });
-    let reference = app.editor.active_ref().unwrap_or(&app.editor.current_track().main_ref);
+    let reference = app
+        .editor
+        .active_ref()
+        .unwrap_or(&app.editor.current_track().main_ref);
     if crate::synthesis::instruments::players(reference).is_ok_and(|count| count > 1) {
         super::section(ui, crate::i18n::t("Ensemble Spread"), |ui| {
             super::ensemble::spread(app, ui);

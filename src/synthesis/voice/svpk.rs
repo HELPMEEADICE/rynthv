@@ -65,7 +65,7 @@ pub fn import(input: &Path, dry_run: bool) -> Result<ImportedVoice> {
     let revision = voice
         .version
         .parse::<u32>()
-        .expect("validated NOFS version");
+        .map_err(|_| VoiceError::new(trf!("声库版本号无效：{0}", voice.version)))?;
     let mut digest = Sha256::new();
     digest.update((voice.vendor.len() as u64).to_le_bytes());
     digest.update(voice.vendor.as_bytes());

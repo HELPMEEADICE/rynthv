@@ -12,9 +12,13 @@ pub struct MandarinLexicon {
 }
 
 impl MandarinLexicon {
-    pub fn load(directory: impl AsRef<Path>, legacy:bool) -> Result<Self> {
+    pub fn load(directory: impl AsRef<Path>, legacy: bool) -> Result<Self> {
         let directory = directory.as_ref();
-        let pinyin = pinyin::Pinyin::load(&directory.join(if legacy {"mandarin-xsampa-dict.txt"}else{"mandarin-dict.txt"}))?;
+        let pinyin = pinyin::Pinyin::load(&directory.join(if legacy {
+            "mandarin-xsampa-dict.txt"
+        } else {
+            "mandarin-dict.txt"
+        }))?;
         let word_path = directory.join("cedict.txt");
         let mut words: HashMap<String, Vec<Vec<String>>> = HashMap::new();
         let mut longest_word = 0;
@@ -86,8 +90,12 @@ impl MandarinLexicon {
 
     fn resolve_word(&self, word: &str) -> Result<Vec<Vec<String>>> {
         let alternatives = self.words.get(word).ok_or_else(|| unknown(word))?;
-        alternatives.first().ok_or_else(|| unknown(word))?.iter()
-            .map(|syllable| self.pinyin.syllable(syllable)).collect()
+        alternatives
+            .first()
+            .ok_or_else(|| unknown(word))?
+            .iter()
+            .map(|syllable| self.pinyin.syllable(syllable))
+            .collect()
     }
 
     fn resolve_phrase(&self, phrase: &str) -> Result<Vec<Vec<String>>> {

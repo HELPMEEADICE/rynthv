@@ -1,6 +1,6 @@
 use super::{Result, fail};
-use std::sync::Arc;
 use rayon::prelude::*;
+use std::sync::Arc;
 #[derive(Clone)]
 pub struct Tensor {
     pub shape: Vec<usize>,
@@ -38,7 +38,9 @@ impl Tensor {
                 .sum::<isize>()) as usize
     }
     pub fn index(&self, mut flat: usize) -> usize {
-        if self.contiguous { return self.offset as usize+flat; }
+        if self.contiguous {
+            return self.offset as usize + flat;
+        }
         let mut a = self.offset;
         for i in (0..self.shape.len()).rev() {
             a += (flat % self.shape[i]) as isize * self.strides[i];
@@ -50,30 +52,45 @@ impl Tensor {
         self.data[self.index(flat)]
     }
     pub fn dense(&self) -> Vec<f32> {
-        if self.contiguous {return self.data[self.offset as usize..self.offset as usize+self.len()].to_vec();}
+        if self.contiguous {
+            return self.data[self.offset as usize..self.offset as usize + self.len()].to_vec();
+        }
         (0..self.len()).map(|i| self.get(i)).collect()
     }
     pub fn real_slice(&self) -> std::borrow::Cow<'_, [f32]> {
         if self.contiguous {
-            std::borrow::Cow::Borrowed(&self.data[self.offset as usize..self.offset as usize+self.len()])
+            std::borrow::Cow::Borrowed(
+                &self.data[self.offset as usize..self.offset as usize + self.len()],
+            )
         } else {
             std::borrow::Cow::Owned(self.dense())
         }
     }
-    pub fn imag_slice(&self)->Option<std::borrow::Cow<'_,[f32]>> {
+    pub fn imag_slice(&self) -> Option<std::borrow::Cow<'_, [f32]>> {
         self.imag.as_ref().map(|data| {
             if self.contiguous {
-                std::borrow::Cow::Borrowed(&data[self.offset as usize..self.offset as usize+self.len()])
+                std::borrow::Cow::Borrowed(
+                    &data[self.offset as usize..self.offset as usize + self.len()],
+                )
             } else {
-                std::borrow::Cow::Owned((0..self.len()).map(|i|data[self.index(i)]).collect())
+                std::borrow::Cow::Owned((0..self.len()).map(|i| data[self.index(i)]).collect())
             }
         })
     }
-    pub fn finite(&self)->bool {
+    pub fn finite(&self) -> bool {
         if self.contiguous {
-            let range=self.offset as usize..self.offset as usize+self.len();
-            self.data[range.clone()].iter().all(|v|v.is_finite())&&self.imag.as_ref().is_none_or(|im|im[range].iter().all(|v|v.is_finite()))
-        } else {(0..self.len()).all(|i|{let(r,j)=self.complex_at(i);r.is_finite()&&j.is_finite()})}
+            let range = self.offset as usize..self.offset as usize + self.len();
+            self.data[range.clone()].iter().all(|v| v.is_finite())
+                && self
+                    .imag
+                    .as_ref()
+                    .is_none_or(|im| im[range].iter().all(|v| v.is_finite()))
+        } else {
+            (0..self.len()).all(|i| {
+                let (r, j) = self.complex_at(i);
+                r.is_finite() && j.is_finite()
+            })
+        }
     }
     pub fn complex_at(&self, flat: usize) -> (f32, f32) {
         let i = self.index(flat);
@@ -94,8 +111,14 @@ impl Tensor {
         if shape.contains(&0) || lo < 0 || hi >= self.data.len() as isize {
             return fail("Instrument tensor view exceeds storage");
         }
-        let mut expected=1;let mut contiguous=true;
-        for(i,n)in shape.iter().enumerate().rev(){if *n>1&&strides[i]!=expected{contiguous=false;}expected*=*n as isize;}
+        let mut expected = 1;
+        let mut contiguous = true;
+        for (i, n) in shape.iter().enumerate().rev() {
+            if *n > 1 && strides[i] != expected {
+                contiguous = false;
+            }
+            expected *= *n as isize;
+        }
         Ok(Self {
             shape,
             strides,
@@ -184,9 +207,20 @@ impl Tensor {
     }
     pub fn binary(a: &Self, b: &Self, f: impl Fn(f32, f32) -> f32) -> Result<Self> {
         let shape = Self::broadcast_shape(&[a, b])?;
-        if a.shape==b.shape {return Ok(Self::new(shape,(0..a.len()).map(|i|f(a.get(i),b.get(i))).collect()));}
-        if a.len()==1&&shape==b.shape {let s=a.get(0);return Ok(b.map(|v|f(s,v)));}
-        if b.len()==1&&shape==a.shape {let s=b.get(0);return Ok(a.map(|v|f(v,s)));}
+        if a.shape == b.shape {
+            return Ok(Self::new(
+                shape,
+                (0..a.len()).map(|i| f(a.get(i), b.get(i))).collect(),
+            ));
+        }
+        if a.len() == 1 && shape == b.shape {
+            let s = a.get(0);
+            return Ok(b.map(|v| f(s, v)));
+        }
+        if b.len() == 1 && shape == a.shape {
+            let s = b.get(0);
+            return Ok(a.map(|v| f(v, s)));
+        }
         let data = (0..shape.iter().product())
             .map(|i| {
                 let c = Self::coords(&shape, i);
@@ -216,10 +250,21 @@ impl Tensor {
             }
         }
         shape[axis] = xs.iter().map(|x| x.shape[axis]).sum();
-        if axis+1==rank&&xs.iter().all(|x|x.contiguous&&x.shape[..axis]==shape[..axis]) {
-            let rows:usize=shape[..axis].iter().product();let mut data=Vec::with_capacity(shape.iter().product());
-            for row in 0..rows {for x in xs {let width=x.shape[axis];let at=x.offset as usize+row*width;data.extend_from_slice(&x.data[at..at+width]);}}
-            return Ok(Self::new(shape,data));
+        if axis + 1 == rank
+            && xs
+                .iter()
+                .all(|x| x.contiguous && x.shape[..axis] == shape[..axis])
+        {
+            let rows: usize = shape[..axis].iter().product();
+            let mut data = Vec::with_capacity(shape.iter().product());
+            for row in 0..rows {
+                for x in xs {
+                    let width = x.shape[axis];
+                    let at = x.offset as usize + row * width;
+                    data.extend_from_slice(&x.data[at..at + width]);
+                }
+            }
+            return Ok(Self::new(shape, data));
         }
         let data = (0..shape.iter().product())
             .map(|i| {
@@ -249,13 +294,13 @@ pub fn affine(
     assert_eq!(x.len(), rows * input);
     assert_eq!(w.len(), output * input);
     let mut y = vec![0.; rows * output];
-    let run=|(block,part):(usize,&mut [f32])| unsafe {
+    let run = |(block, part): (usize, &mut [f32])| unsafe {
         matrixmultiply::sgemm(
-            part.len()/output,
+            part.len() / output,
             input,
             output,
             1.,
-            x[block*64*input..].as_ptr(),
+            x[block * 64 * input..].as_ptr(),
             input as isize,
             1,
             w.as_ptr(),
@@ -267,10 +312,10 @@ pub fn affine(
             1,
         );
     };
-    if rows>=128 && rows.saturating_mul(input).saturating_mul(output)>=1_000_000 {
-        y.par_chunks_mut(64*output).enumerate().for_each(run);
+    if rows >= 128 && rows.saturating_mul(input).saturating_mul(output) >= 1_000_000 {
+        y.par_chunks_mut(64 * output).enumerate().for_each(run);
     } else {
-        run((0,&mut y));
+        run((0, &mut y));
     }
     if let Some(b) = bias {
         assert_eq!(b.len(), output);

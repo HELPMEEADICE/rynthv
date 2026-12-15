@@ -2,9 +2,9 @@
 
 mod kernel;
 mod packing;
-#[path="../../../src/synthesis/inference/convolution/stream.rs"]
+#[path = "../../../src/synthesis/inference/convolution/stream.rs"]
 mod stream;
-#[path="../../../src/synthesis/inference/convolution/transpose.rs"]
+#[path = "../../../src/synthesis/inference/convolution/transpose.rs"]
 mod transpose;
 
 pub use stream::ConvolutionStream;

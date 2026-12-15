@@ -32,7 +32,7 @@ pub const F0_ROOT_TYPE_ID: [u8; 16] = [
 
 #[derive(Clone, Debug)]
 pub struct TimedPhone {
-    pub xsampa:bool,
+    pub xsampa: bool,
     pub note_index: usize,
     pub language: String,
     pub token: String,
@@ -60,7 +60,6 @@ pub struct PitchInputControls<'a> {
 
 #[derive(Clone, Debug)]
 pub struct PitchResult {
-
     pub pitch: Vec<f32>,
     pub frame_seconds: f64,
     pub predicted_controls: SamplerStatistics,
@@ -84,9 +83,7 @@ impl<'a> F0Stage<'a> {
         let _profile = crate::synthesis::profiling::span("f0.prepare");
         let root = tree.node(tree.root_index())?;
         if root.type_id != F0_ROOT_TYPE_ID || !tree.payload(tree.root_index())?.is_empty() {
-            return Err(VoiceError::new(
-                "Unsupported F0 model root",
-            ));
+            return Err(VoiceError::new("Unsupported F0 model root"));
         }
         let children: [usize; 5] = root
             .children

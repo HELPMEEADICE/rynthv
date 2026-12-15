@@ -1,5 +1,8 @@
 mod archive;
 mod catalog;
+pub mod packages;
+#[path = "../../../src/synthesis/voice/svpk.rs"]
+pub mod svpk;
 pub(crate) use catalog::metadata::MetadataIndex;
 mod config;
 mod duration_frontend;
@@ -9,26 +12,26 @@ mod format;
 pub(super) use format::{
     HEADER_INITIALIZER as V3_HEADER_INITIALIZER, SIGNATURE_MODULUS_LE as V3_SIGNING_MODULUS_LE,
 };
+mod flat;
 mod inventory;
 mod materialized_flat;
-mod flat;
 mod member_modes;
 mod nofs;
 mod noise_cadence;
 mod phones;
 mod phonetic;
 mod preparation;
-pub(crate) mod vocoder_override;
 mod prepared;
 mod revision;
 #[cfg(windows)]
 mod runtime_config;
 pub mod session_identity;
 pub(crate) mod speakers;
-mod stream;
 pub(crate) mod standard;
+mod stream;
 mod tensor;
 mod tree;
+pub(crate) mod vocoder_override;
 
 pub use catalog::{VoiceArtwork, VoiceAvailability, VoiceCatalog, VoiceCatalogEntry};
 pub use config::VoiceConfiguration;
@@ -37,7 +40,11 @@ pub use family::VoiceFamily;
 pub use inventory::VoiceInventory;
 pub use materialized_flat::load_materialized_flat;
 pub use member_modes::MemberVocalModes;
-pub use phones::{PHONE_SET_TYPE_ID, PhoneLookup, PhoneSet, ResolvedPhone, resolve_explicit,resolve_alphabet,resource_phone_symbol,resource_phone_token,converted_phone_token,is_converted_phone};
+pub use phones::{
+    PHONE_SET_TYPE_ID, PhoneLookup, PhoneSet, ResolvedPhone, converted_phone_token,
+    is_converted_phone, resolve_alphabet, resolve_explicit, resource_phone_symbol,
+    resource_phone_token,
+};
 pub use phonetic::{PHONETIC_MAP_TYPE_ID, PhoneticMap};
 pub use preparation::{PreparationSummary, PreparedVoice};
 pub use prepared::{PreparedModule, PreparedNode, PreparedTree, PreparedTreeSummary};
@@ -61,7 +68,10 @@ pub struct VoiceError {
 
 impl VoiceError {
     pub(crate) fn new(message: impl Into<String>) -> Self {
-        Self { message: message.into(), session_decryption_exhausted: false }
+        Self {
+            message: message.into(),
+            session_decryption_exhausted: false,
+        }
     }
 
     pub fn is_session_decryption_exhausted(&self) -> bool {
@@ -69,7 +79,10 @@ impl VoiceError {
     }
 
     pub(crate) fn decryption_exhausted() -> Self {
-        Self { message: "无法解密所选 session：自动解密方式均未成功。".into(), session_decryption_exhausted: true }
+        Self {
+            message: "无法解密所选 session：自动解密方式均未成功。".into(),
+            session_decryption_exhausted: true,
+        }
     }
 
     pub(crate) fn with_context(mut self, context: &str) -> Self {

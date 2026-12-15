@@ -126,7 +126,6 @@ fn choose_shift(
     left: usize,
     right: usize,
 ) -> i32 {
-
     let mut scores = vec![0.0_f32; left + right + 1];
     for candidate in -(left as i32)..right as i32 {
         let old_start = (anchor as i64 + i64::from(candidate)) as usize;

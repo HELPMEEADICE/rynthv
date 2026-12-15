@@ -94,7 +94,6 @@ fn conditional(tree: &PreparedTree, children: &[usize]) -> Result<Context> {
     let mut state = Context::default();
     let mut output = Context::default();
     for ((&gate_node, &skip_node), &residual_node) in lists[0].iter().zip(lists[1]).zip(lists[2]) {
-
         let gate = state.then(context(tree, gate_node)?)?;
         output = output.union(gate.then(context(tree, skip_node)?)?);
         let residual = state.then(context(tree, residual_node)?)?;

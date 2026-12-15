@@ -13,7 +13,7 @@ use std::{ops::Range, sync::Arc};
 pub(super) struct SessionVisuals {
     input: Arc<OwnerInput>,
     pitch: PitchTrack,
-    pub(super) phonemes:crate::synthesis::rendered::PhonemeTrack,
+    pub(super) phonemes: crate::synthesis::rendered::PhonemeTrack,
     patches: Vec<VisualPatch>,
     bounds: Range<i64>,
 }
@@ -22,7 +22,7 @@ impl SessionVisuals {
     pub fn new(prepared: &PreparedRender, input: Arc<OwnerInput>) -> Result<Self> {
         let mut visuals = Self {
             pitch: prepared.pitch_track()?,
-            phonemes:prepared.phoneme_track(),
+            phonemes: prepared.phoneme_track(),
             bounds: input.publication_range(),
             input,
             patches: Vec::new(),
@@ -54,7 +54,7 @@ impl SessionVisuals {
             input: Arc::clone(&self.input),
             range,
             data: Some(Arc::new(RenderVisuals {
-                phonemes:self.phonemes.clone(),
+                phonemes: self.phonemes.clone(),
                 pitch: self.pitch.clone(),
                 waveform: Waveform::new(audio),
             })),
@@ -84,20 +84,33 @@ impl SessionVisuals {
     fn store(&mut self, patch: VisualPatch) {
         let start = patch.range.start;
         let end = patch.range.end;
-        let first = self.patches.partition_point(|previous| previous.range.end <= start);
-        let last = self.patches.partition_point(|previous| previous.range.start < end);
+        let first = self
+            .patches
+            .partition_point(|previous| previous.range.end <= start);
+        let last = self
+            .patches
+            .partition_point(|previous| previous.range.start < end);
         let covered = &self.patches[first..last];
-        let left = covered.first().filter(|previous| previous.range.start < start).map(|previous| {
-            let mut previous = previous.clone();
-            previous.range.end = start;
-            previous
-        });
-        let right = covered.last().filter(|previous| previous.range.end > end).map(|previous| {
-            let mut previous = previous.clone();
-            previous.range.start = end;
-            previous
-        });
-        self.patches.splice(first..last, [left, Some(patch), right].into_iter().flatten());
+        let left = covered
+            .first()
+            .filter(|previous| previous.range.start < start)
+            .map(|previous| {
+                let mut previous = previous.clone();
+                previous.range.end = start;
+                previous
+            });
+        let right = covered
+            .last()
+            .filter(|previous| previous.range.end > end)
+            .map(|previous| {
+                let mut previous = previous.clone();
+                previous.range.start = end;
+                previous
+            });
+        self.patches.splice(
+            first..last,
+            [left, Some(patch), right].into_iter().flatten(),
+        );
     }
 }
 

@@ -91,17 +91,29 @@ pub struct Mesh {
 
 pub fn read(r: &mut impl Read, max: usize) -> io::Result<Option<Vec<u8>>> {
     let mut len = [0; 4];
-    if r.read(&mut len[..1])? == 0 { return Ok(None); }
+    if r.read(&mut len[..1])? == 0 {
+        return Ok(None);
+    }
     r.read_exact(&mut len[1..])?;
     let len = u32::from_le_bytes(len) as usize;
-    if len > max { return Err(io::Error::new(io::ErrorKind::InvalidData, "Rocoflex message is too large")); }
+    if len > max {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Rocoflex message is too large",
+        ));
+    }
     let mut bytes = vec![0; len];
     r.read_exact(&mut bytes)?;
     Ok(Some(bytes))
 }
 
 pub fn write(w: &mut impl Write, bytes: &[u8], max: usize) -> io::Result<()> {
-    if bytes.len() > max { return Err(io::Error::new(io::ErrorKind::InvalidData, "Rocoflex message is too large")); }
+    if bytes.len() > max {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Rocoflex message is too large",
+        ));
+    }
     w.write_all(&(bytes.len() as u32).to_le_bytes())?;
     w.write_all(bytes)
 }

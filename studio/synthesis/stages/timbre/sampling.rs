@@ -21,7 +21,6 @@ pub struct SamplerConfig {
 }
 
 impl SamplerConfig {
-
     pub fn parse(payload: &[u8]) -> Result<Self> {
         if payload.len() != 20 {
             return Err(VoiceError::new(

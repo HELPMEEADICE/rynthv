@@ -1,11 +1,6 @@
 use super::decoration::KeyboardDecoration;
-use crate::ui::{
-    scale::ScaleGuide,
-    theme::palette::tokens,
-};
+use crate::ui::{scale::ScaleGuide, theme::palette::tokens};
 use eframe::egui::*;
-
-
 
 pub(in crate::ui::piano) fn white_index(pitch: i32) -> Option<i32> {
     match pitch.rem_euclid(12) {
@@ -50,7 +45,6 @@ impl KeyboardLayout {
             let y = canvas.top() + (top_pitch - pitch as f32) * row_height;
             let index = white_index(pitch);
             let key = if let Some(index) = index {
-
                 let octave_c = pitch.div_euclid(12) * 12;
                 let bottom = canvas.top() + (top_pitch - octave_c as f32 + 1.0) * row_height
                     - index as f32 * white_height;
@@ -87,14 +81,23 @@ impl KeyboardLayout {
             .map(|key| key.pitch as u8)
     }
 
-    pub fn draw(&self, ui: &Ui, active: Option<u8>, midi: [u64; 2], scale: ScaleGuide, accent: Color32) {
+    pub fn draw(
+        &self,
+        ui: &Ui,
+        active: Option<u8>,
+        midi: [u64; 2],
+        scale: ScaleGuide,
+        accent: Color32,
+    ) {
         let painter = ui
             .painter()
             .with_clip_rect(self.rect.intersect(ui.clip_rect()));
         painter.rect_filled(self.rect, 0, tokens().white_key);
         let decoration = KeyboardDecoration::new(scale, accent);
         let fill = |key: &Key, normal| {
-            let held = u8::try_from(key.pitch).ok().filter(|p| *p < 128)
+            let held = u8::try_from(key.pitch)
+                .ok()
+                .filter(|p| *p < 128)
                 .is_some_and(|p| midi[usize::from(p / 64)] & (1_u64 << (p % 64)) != 0);
             if held || active.is_some_and(|pitch| i32::from(pitch) == key.pitch) {
                 accent

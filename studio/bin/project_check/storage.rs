@@ -1,8 +1,8 @@
-use rynthv_studio::{model::Project,storage};
-use serde_json::{Value,json};
+use rynthv_studio::{model::Project, storage};
+use serde_json::{Value, json};
 use std::path::Path;
 
-pub(super) fn tracks(project:&Project)->Value {
+pub(super) fn tracks(project: &Project) -> Value {
     json!(project.tracks.iter().map(|track|json!({
         "name":track.name,"instrumental":track.is_instrumental(),"instrument":track.instrument,
         "groups":track.references().filter_map(|r|project.group(&r.group_id).map(|g|json!({"name":g.name,"notes":g.notes.len(),"offset":r.blick_offset,"begin":r.blick_absolute_begin,"end":r.blick_absolute_end,"database":r.database,"pitch_curves":g.pitch_controls.len(),"parameters":g.parameters}))).collect::<Vec<_>>(),
@@ -12,30 +12,44 @@ pub(super) fn tracks(project:&Project)->Value {
         }))
     })).collect::<Vec<_>>())
 }
-pub(super) fn roundtrip(source:&Path,target:&Path)->Result<Value,Box<dyn std::error::Error>> {
-    if target.exists() {return Err("Storage diagnostic refuses to replace an existing file".into());}
-    let before=storage::load(source)?;
-    storage::save(target,&before)?;
-    let after=storage::load(target)?;
-    Ok(json!({"source":source,"saved":target,"before":tracks(&before),"after":tracks(&after),
+pub(super) fn roundtrip(source: &Path, target: &Path) -> Result<Value, Box<dyn std::error::Error>> {
+    if target.exists() {
+        return Err("Storage diagnostic refuses to replace an existing file".into());
+    }
+    let before = storage::load(source)?;
+    storage::save(target, &before)?;
+    let after = storage::load(target)?;
+    Ok(
+        json!({"source":source,"saved":target,"before":tracks(&before),"after":tracks(&after),
         "source_file_unchanged":true,"source_group_count":before.library.len(),"saved_group_count":after.library.len(),
-        "source_render_config":before.render_config,"saved_render_config":after.render_config}))
+        "source_render_config":before.render_config,"saved_render_config":after.render_config}),
+    )
 }
 
-pub(super) fn bindings(databases:&Path,source:&Path)->Result<Value,Box<dyn std::error::Error>> {
-    let project=storage::load(source)?;
-    let catalog=rynthv_studio::synthesis::voice::VoiceCatalog::scan(databases)?;
-    let mut bindings=Vec::new();
-    for track in project.tracks.iter().filter(|t|!t.is_instrumental()) {
+pub(super) fn bindings(
+    databases: &Path,
+    source: &Path,
+) -> Result<Value, Box<dyn std::error::Error>> {
+    let project = storage::load(source)?;
+    let catalog = rynthv_studio::synthesis::voice::VoiceCatalog::scan(databases)?;
+    let mut bindings = Vec::new();
+    for track in project.tracks.iter().filter(|t| !t.is_instrumental()) {
         for reference in track.visible_references() {
-            let selector=rynthv_studio::model::effective_singer_database(&track.main_ref.database,&reference.database);
-            let selected=match catalog.resolve(&track.main_ref.database,&reference.database) {
-                Ok(Some(selection))=>json!({"database_id":selection.database_id,"revision":selection.revision.to_string()}),
-                Ok(None)=>Value::Null,
-                Err(error)=>json!({"error":error}),
+            let selector = rynthv_studio::model::effective_singer_database(
+                &track.main_ref.database,
+                &reference.database,
+            );
+            let selected = match catalog.resolve(&track.main_ref.database, &reference.database) {
+                Ok(Some(selection)) => {
+                    json!({"database_id":selection.database_id,"revision":selection.revision.to_string()})
+                }
+                Ok(None) => Value::Null,
+                Err(error) => json!({"error":error}),
             };
             bindings.push(json!({"track":track.name,"group":reference.group_id,"selector":selector,"selected":selected}));
         }
     }
-    Ok(json!({"source":source,"render_config":project.render_config,"voice_bindings":bindings,"tracks":tracks(&project)}))
+    Ok(
+        json!({"source":source,"render_config":project.render_config,"voice_bindings":bindings,"tracks":tracks(&project)}),
+    )
 }

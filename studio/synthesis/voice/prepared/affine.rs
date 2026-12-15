@@ -38,9 +38,15 @@ impl PreparedAffine {
                 input_exponent,
                 scales,
                 values,
-            } => {
-                DenseMatrix::from_quantized_execution(*rows, *columns, *bits, *input_exponent, scales, values,*legacy_integer_execution)
-            }
+            } => DenseMatrix::from_quantized_execution(
+                *rows,
+                *columns,
+                *bits,
+                *input_exponent,
+                scales,
+                values,
+                *legacy_integer_execution,
+            ),
             TensorStorage::FloatVector { .. } => {
                 return Err(VoiceError::new("Affine first child is not a matrix"));
             }

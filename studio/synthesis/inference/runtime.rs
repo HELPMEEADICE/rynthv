@@ -75,9 +75,12 @@ impl<'a> ModelRuntime<'a> {
                 let _profile = crate::synthesis::profiling::span("op.unary");
                 let mut output = Sequence::zeros(input.frames, input.channels)?;
                 if tree.legacy_numeric() {
-                    super::legacy_activation::execute(*operator,&input.values,&mut output.values).map_err(error)?;
+                    super::legacy_activation::execute(*operator, &input.values, &mut output.values)
+                        .map_err(error)?;
                 } else {
-                    operator.execute(&input.values, &mut output.values).map_err(error)?;
+                    operator
+                        .execute(&input.values, &mut output.values)
+                        .map_err(error)?;
                 }
                 output
             }
@@ -190,8 +193,10 @@ impl<'a> ModelRuntime<'a> {
                 output
             }
             PreparedModule::RmsNorm(operator) => {
-                let mut output=Sequence::zeros(input.frames,input.channels)?;
-                operator.execute_batch(&input.values,&mut output.values,input.frames).map_err(error)?;
+                let mut output = Sequence::zeros(input.frames, input.channels)?;
+                operator
+                    .execute_batch(&input.values, &mut output.values, input.frames)
+                    .map_err(error)?;
                 output
             }
             PreparedModule::ChannelAffine(operator) => {

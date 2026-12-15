@@ -1,8 +1,7 @@
 //! Dense affine reference: y = W x, followed by an optional bias addition.
 
-#[path="../../../src/synthesis/inference/affine/batch.rs"]
+#[path = "../../../src/synthesis/inference/affine/batch.rs"]
 mod batch;
-
 
 use std::sync::Arc;
 
@@ -80,7 +79,10 @@ impl Affine {
             .ok_or(MatrixError::InvalidShape)?;
         check_length("affine input", inputs, input.len())?;
         check_length("affine output", outputs, output.len())?;
-        if frames != 0 && !self.matrix.has_integer_execution() && super::gpu::affine(self, input, output, frames)? {
+        if frames != 0
+            && !self.matrix.has_integer_execution()
+            && super::gpu::affine(self, input, output, frames)?
+        {
             return Ok(());
         }
         self.execute_frames(input, output, frames)
@@ -93,7 +95,11 @@ impl Affine {
     #[inline]
     fn execute_frame<const ACCUMULATE: bool>(&self, input: &[f32], output: &mut [f32]) {
         if self.matrix.integer_frame(input, output, ACCUMULATE) {
-            if let Some(bias)=&self.bias {for (value,bias) in output.iter_mut().zip(bias.iter()) {*value+=bias;}}
+            if let Some(bias) = &self.bias {
+                for (value, bias) in output.iter_mut().zip(bias.iter()) {
+                    *value += bias;
+                }
+            }
             return;
         }
 

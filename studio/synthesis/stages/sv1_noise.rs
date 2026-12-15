@@ -27,7 +27,6 @@ impl Normal {
                 .wrapping_add(index as u32);
         }
         self.index = 0;
-
     }
 
     fn word(&mut self) -> u32 {

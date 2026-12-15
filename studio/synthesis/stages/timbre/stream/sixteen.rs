@@ -95,8 +95,8 @@ impl<'network, 'tree> Program16<'network, 'tree> {
         self.features
             .push(&input.features.slice_frames(network, start..end)?)?;
         if network.sampler.ppg_mean.is_some() {
-
-            self.mean_features.push(&input.features.pointwise_slice_frames(network, start..end)?)?;
+            self.mean_features
+                .push(&input.features.pointwise_slice_frames(network, start..end)?)?;
         }
         let embedded = Sequence::from_values(
             layout.pitch_embedding_channels,
@@ -113,8 +113,12 @@ impl<'network, 'tree> Program16<'network, 'tree> {
             flush,
         )?)?;
         let (prior, mean_prior) = take_ppg_features(
-            &mut self.features, &mut self.mean_features, &mut self.pitch,
-            &mut self.impulse, network.sampler.ppg_mean.is_some(), flush,
+            &mut self.features,
+            &mut self.mean_features,
+            &mut self.pitch,
+            &mut self.impulse,
+            network.sampler.ppg_mean.is_some(),
+            flush,
         )?;
         let range = self.ppg_rows..self.ppg_rows + prior.frames;
         let noise = input.ppg_noise.slice_frames(range.clone())?;
@@ -130,7 +134,11 @@ impl<'network, 'tree> Program16<'network, 'tree> {
         self.ppg_rows = range.end;
 
         let mean = match network.sampler.ppg_mean {
-            Some(node) => runtime.execute(node, mean_prior.as_ref().expect("aligned mean branch"), flush)?,
+            Some(node) => runtime.execute(
+                node,
+                mean_prior.as_ref().expect("aligned mean branch"),
+                flush,
+            )?,
             None => noise.clone(),
         };
         let hidden = runtime.execute_conditioned(children[2], &mean, &condition, flush)?;
@@ -167,7 +175,12 @@ impl<'network, 'tree> Program16<'network, 'tree> {
         self.pointwise
             .push(&runtime.execute(refinement.pointwise, &refinement_input, flush)?)?;
         #[cfg(feature = "acoustic-diagnostic")]
-        super::super::diagnostic::capture(0, input.first_frame, &refinement_input, &refinement_input)?;
+        super::super::diagnostic::capture(
+            0,
+            input.first_frame,
+            &refinement_input,
+            &refinement_input,
+        )?;
         #[cfg(feature = "acoustic-diagnostic")]
         super::super::probe::capture("0x1b2ed9", &refinement_input, &refinement_input)?;
         let refined = runtime.execute_conditioned(
@@ -276,20 +289,40 @@ impl<'network, 'tree> Program16<'network, 'tree> {
 }
 
 fn take_ppg_features(
-    features: &mut Rows, mean_features: &mut Rows, pitch: &mut Rows, impulse: &mut Rows,
-    needs_mean: bool, flush: bool,
+    features: &mut Rows,
+    mean_features: &mut Rows,
+    pitch: &mut Rows,
+    impulse: &mut Rows,
+    needs_mean: bool,
+    flush: bool,
 ) -> Result<(Sequence, Option<Sequence>)> {
-    if flush && (features.len() != pitch.len() || features.len() != impulse.len()
-        || (needs_mean && features.len() != mean_features.len())) {
-        return Err(VoiceError::new("16-child acoustic input branches ended at different rows"));
+    if flush
+        && (features.len() != pitch.len()
+            || features.len() != impulse.len()
+            || (needs_mean && features.len() != mean_features.len()))
+    {
+        return Err(VoiceError::new(
+            "16-child acoustic input branches ended at different rows",
+        ));
     }
     let mut count = features.len().min(pitch.len()).min(impulse.len());
-    if needs_mean { count = count.min(mean_features.len()); }
-    let mean_prior = if needs_mean { Some(mean_features.take(count)?) } else { None };
+    if needs_mean {
+        count = count.min(mean_features.len());
+    }
+    let mean_prior = if needs_mean {
+        Some(mean_features.take(count)?)
+    } else {
+        None
+    };
     let mut prior = features.take(count)?;
     let pitch = pitch.take(count)?;
     let impulse = impulse.take(count)?;
-    for ((value, pitch), impulse) in prior.values.iter_mut().zip(pitch.values).zip(impulse.values) {
+    for ((value, pitch), impulse) in prior
+        .values
+        .iter_mut()
+        .zip(pitch.values)
+        .zip(impulse.values)
+    {
         *value = (*value + pitch) + impulse;
     }
     Ok((prior, mean_prior))
@@ -301,42 +334,123 @@ mod pointwise_ppg_tests {
 
     #[test]
     fn native_different_chunk_availability_keeps_unsummed_mean_aligned() {
-        let (mut feature, mut mean, mut pitch, mut impulse) = (Rows::new(1), Rows::new(1), Rows::new(1), Rows::new(1));
+        let (mut feature, mut mean, mut pitch, mut impulse) =
+            (Rows::new(1), Rows::new(1), Rows::new(1), Rows::new(1));
         let (mut incoming_mean, mut incoming_conv, mut consumed) = (0, 0, 0);
-        for (batch, (mean_count, conv_count)) in [(128, 7), (128, 128), (128, 128), (116, 237)].into_iter().enumerate() {
-            mean.push(&Sequence::new(mean_count, 1, (incoming_mean..incoming_mean + mean_count).map(|i| 1000.0 + i as f32).collect()).unwrap()).unwrap();
-            feature.push(&Sequence::new(conv_count, 1, (incoming_conv..incoming_conv + conv_count).map(|i| i as f32).collect()).unwrap()).unwrap();
-            pitch.push(&Sequence::new(conv_count, 1, vec![2.0; conv_count]).unwrap()).unwrap();
-            impulse.push(&Sequence::new(conv_count, 1, vec![3.0; conv_count]).unwrap()).unwrap();
+        for (batch, (mean_count, conv_count)) in [(128, 7), (128, 128), (128, 128), (116, 237)]
+            .into_iter()
+            .enumerate()
+        {
+            mean.push(
+                &Sequence::new(
+                    mean_count,
+                    1,
+                    (incoming_mean..incoming_mean + mean_count)
+                        .map(|i| 1000.0 + i as f32)
+                        .collect(),
+                )
+                .unwrap(),
+            )
+            .unwrap();
+            feature
+                .push(
+                    &Sequence::new(
+                        conv_count,
+                        1,
+                        (incoming_conv..incoming_conv + conv_count)
+                            .map(|i| i as f32)
+                            .collect(),
+                    )
+                    .unwrap(),
+                )
+                .unwrap();
+            pitch
+                .push(&Sequence::new(conv_count, 1, vec![2.0; conv_count]).unwrap())
+                .unwrap();
+            impulse
+                .push(&Sequence::new(conv_count, 1, vec![3.0; conv_count]).unwrap())
+                .unwrap();
             incoming_mean += mean_count;
             incoming_conv += conv_count;
-            let (condition, mean_input) = take_ppg_features(&mut feature, &mut mean, &mut pitch, &mut impulse, true, batch == 3).unwrap();
-            assert_eq!(condition.values, (consumed..consumed + conv_count).map(|i| i as f32 + 5.0).collect::<Vec<_>>());
-            assert_eq!(mean_input.unwrap().values, (consumed..consumed + conv_count).map(|i| 1000.0 + i as f32).collect::<Vec<_>>());
+            let (condition, mean_input) = take_ppg_features(
+                &mut feature,
+                &mut mean,
+                &mut pitch,
+                &mut impulse,
+                true,
+                batch == 3,
+            )
+            .unwrap();
+            assert_eq!(
+                condition.values,
+                (consumed..consumed + conv_count)
+                    .map(|i| i as f32 + 5.0)
+                    .collect::<Vec<_>>()
+            );
+            assert_eq!(
+                mean_input.unwrap().values,
+                (consumed..consumed + conv_count)
+                    .map(|i| 1000.0 + i as f32)
+                    .collect::<Vec<_>>()
+            );
             consumed += conv_count;
         }
         assert_eq!(consumed, 500);
-        assert_eq!((feature.len(), mean.len(), pitch.len(), impulse.len()), (0, 0, 0, 0));
+        assert_eq!(
+            (feature.len(), mean.len(), pitch.len(), impulse.len()),
+            (0, 0, 0, 0)
+        );
     }
 
     #[test]
     fn absent_mean_does_not_require_or_substitute_a_pointwise_branch() {
-        let (mut feature, mut mean, mut pitch, mut impulse) = (Rows::new(1), Rows::new(1), Rows::new(1), Rows::new(1));
-        feature.push(&Sequence::new(1, 1, vec![1.0]).unwrap()).unwrap();
-        pitch.push(&Sequence::new(1, 1, vec![2.0]).unwrap()).unwrap();
-        impulse.push(&Sequence::new(1, 1, vec![3.0]).unwrap()).unwrap();
-        let (condition, mean_input) = take_ppg_features(&mut feature, &mut mean, &mut pitch, &mut impulse, false, true).unwrap();
+        let (mut feature, mut mean, mut pitch, mut impulse) =
+            (Rows::new(1), Rows::new(1), Rows::new(1), Rows::new(1));
+        feature
+            .push(&Sequence::new(1, 1, vec![1.0]).unwrap())
+            .unwrap();
+        pitch
+            .push(&Sequence::new(1, 1, vec![2.0]).unwrap())
+            .unwrap();
+        impulse
+            .push(&Sequence::new(1, 1, vec![3.0]).unwrap())
+            .unwrap();
+        let (condition, mean_input) = take_ppg_features(
+            &mut feature,
+            &mut mean,
+            &mut pitch,
+            &mut impulse,
+            false,
+            true,
+        )
+        .unwrap();
         assert_eq!(condition.values, vec![6.0]);
         assert!(mean_input.is_none());
     }
 
     #[test]
     fn present_mean_cannot_finalize_with_missing_pointwise_rows() {
-        let (mut feature, mut mean, mut pitch, mut impulse) = (Rows::new(1), Rows::new(1), Rows::new(1), Rows::new(1));
+        let (mut feature, mut mean, mut pitch, mut impulse) =
+            (Rows::new(1), Rows::new(1), Rows::new(1), Rows::new(1));
         for queue in [&mut feature, &mut pitch, &mut impulse] {
-            queue.push(&Sequence::new(1, 1, vec![1.0]).unwrap()).unwrap();
+            queue
+                .push(&Sequence::new(1, 1, vec![1.0]).unwrap())
+                .unwrap();
         }
-        assert!(take_ppg_features(&mut feature, &mut mean, &mut pitch, &mut impulse, true, true).is_err());
-        assert_eq!((feature.len(), mean.len(), pitch.len(), impulse.len()), (1, 0, 1, 1));
+        assert!(
+            take_ppg_features(
+                &mut feature,
+                &mut mean,
+                &mut pitch,
+                &mut impulse,
+                true,
+                true
+            )
+            .is_err()
+        );
+        assert_eq!(
+            (feature.len(), mean.len(), pitch.len(), impulse.len()),
+            (1, 0, 1, 1)
+        );
     }
 }

@@ -2,7 +2,6 @@ use super::Editor;
 use crate::model::*;
 
 impl Editor {
-
     pub fn add_note(&mut self, global: i64, duration: i64, pitch: i32) -> Option<EntityId> {
         let global = global.max(0);
         if !self.prepare_note_target(global) {
@@ -62,15 +61,24 @@ impl Editor {
     pub fn add_track(&mut self) {
         self.begin("创建音轨");
         let mut t = Track::new(self.project.tracks.len());
-        t.name = format!("{} {}",crate::i18n::t("未命名音轨"),self.project.tracks.iter().filter(|t|!t.is_instrument()&&!t.is_instrumental()).count()+1);
+        t.name = format!(
+            "{} {}",
+            crate::i18n::t("未命名音轨"),
+            self.project
+                .tracks
+                .iter()
+                .filter(|t| !t.is_instrument() && !t.is_instrumental())
+                .count()
+                + 1
+        );
         t.disp_color = self.project.next_track_color();
         self.track = t.id;
         self.reference = None;
         self.project.tracks.push(t);
         self.selected.clear();
-        self.selected_tracks=std::collections::BTreeSet::from([self.track]);
-        self.track_anchor=self.track;
-        self.track_focus=false;
+        self.selected_tracks = std::collections::BTreeSet::from([self.track]);
+        self.track_anchor = self.track;
+        self.track_focus = false;
         self.finish();
     }
     pub fn set_track_color(&mut self, id: EntityId, color: TrackColor) {
@@ -90,7 +98,7 @@ impl Editor {
             .group_mut()
             .and_then(|g| g.notes.iter_mut().find(|n| n.id == id))
         {
-            if n.lyrics!=lyric {
+            if n.lyrics != lyric {
                 n.lyrics = lyric;
                 n.phonemes.clear();
                 n.attributes.remove("phonemes");
@@ -100,9 +108,12 @@ impl Editor {
     }
     pub fn set_phonemes(&mut self, id: EntityId, phonemes: String) {
         self.begin("编辑音素");
-        if let Some(note)=self.group_mut().and_then(|g|g.notes.iter_mut().find(|n|n.id==id)) {
-            if note.phonemes!=phonemes {
-                note.phonemes=phonemes;
+        if let Some(note) = self
+            .group_mut()
+            .and_then(|g| g.notes.iter_mut().find(|n| n.id == id))
+        {
+            if note.phonemes != phonemes {
+                note.phonemes = phonemes;
                 note.attributes.remove("phonemes");
             }
         }

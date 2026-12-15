@@ -82,7 +82,6 @@ pub fn show(
     if !enabled || !transport.looping {
         drag = None;
     } else if primary_pressed {
-
         drag = pointer
             .filter(|_| response.contains_pointer())
             .and_then(|pointer| {
@@ -134,12 +133,18 @@ pub fn show(
             let Some(at) = ui.ctx().data(|data| data.get_temp::<i64>(menu_id)) else {
                 return;
             };
-            if ui.button(crate::i18n::t("将循环开始标记移至此处")).clicked() {
+            if ui
+                .button(crate::i18n::t("将循环开始标记移至此处"))
+                .clicked()
+            {
                 transport.loop_region.place_start(at);
                 transport.looping = true;
                 ui.close();
             }
-            if ui.button(crate::i18n::t("将循环结束标记移至此处")).clicked() {
+            if ui
+                .button(crate::i18n::t("将循环结束标记移至此处"))
+                .clicked()
+            {
                 transport.loop_region.place_end(at);
                 transport.looping = true;
                 ui.close();
@@ -182,9 +187,17 @@ pub fn show(
         }
     });
 
-    if enabled && !ui.input(|i| i.pointer.any_down()) && !Popup::is_any_open(ui.ctx()) && response.contains_pointer() {
-        ui.input(|i|i.pointer.hover_pos()).filter(|p| {
-            !transport.looping || hit(marker_rect(ruler,view,transport),ruler,*p).is_none()
-        }).map(|p|position(beat_at(ruler,view,p.x),options.seek_step))
-    } else {None}
+    if enabled
+        && !ui.input(|i| i.pointer.any_down())
+        && !Popup::is_any_open(ui.ctx())
+        && response.contains_pointer()
+    {
+        ui.input(|i| i.pointer.hover_pos())
+            .filter(|p| {
+                !transport.looping || hit(marker_rect(ruler, view, transport), ruler, *p).is_none()
+            })
+            .map(|p| position(beat_at(ruler, view, p.x), options.seek_step))
+    } else {
+        None
+    }
 }

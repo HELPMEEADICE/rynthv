@@ -64,12 +64,16 @@ impl App {
             state.clear();
             state.instance = Some(self.editor.instance);
         }
-        if self.editor.is_editing() { return; }
+        if self.editor.is_editing() {
+            return;
+        }
         if !self.editor.dirty() {
             state.clear();
             return;
         }
-        if state.revision == Some(self.editor.revision) { return; }
+        if state.revision == Some(self.editor.revision) {
+            return;
+        }
         let now = Instant::now();
         if now < state.next {
             ctx.request_repaint_after(state.next - now);

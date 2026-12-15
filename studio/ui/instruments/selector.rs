@@ -71,12 +71,17 @@ pub fn waveform_picker(
     ui: &mut Ui,
     selected: &mut Option<crate::model::InstrumentSelection>,
 ) {
-    let entry = selected.as_ref().and_then(|selection| app.synthesis.instruments.entry(selection));
+    let entry = selected
+        .as_ref()
+        .and_then(|selection| app.synthesis.instruments.entry(selection));
     let label = crate::i18n::t("Select Instrument");
     let hint = entry.map(|entry| format!("v{}", entry.selection.revision));
     let anchor = crate::ui::resource_picker::selection_card(
-        ui, entry.map_or(label, |entry| crate::i18n::t(&entry.name)), hint.as_deref(),
-        entry.map(|entry| entry.main.display().to_string()), label,
+        ui,
+        entry.map_or(label, |entry| crate::i18n::t(&entry.name)),
+        hint.as_deref(),
+        entry.map(|entry| entry.main.display().to_string()),
+        label,
         |ui, rect| artwork(ui, rect, entry),
     );
     if let Some(entry) = pick(app, &anchor, selected.as_ref(), false) {
@@ -163,7 +168,9 @@ fn pick(
                     crate::i18n::t("Manage Instruments"),
                     Some(Icon::Cloud),
                     true,
-                ).clicked() {
+                )
+                .clicked()
+                {
                     app.instrument_manager = true;
                     ui.close();
                 }
@@ -230,7 +237,8 @@ fn pick(
                         .widget_info(|| WidgetInfo::labeled(WidgetType::Button, available, name));
                     if response
                         .on_hover_text(entry.main.display().to_string())
-                        .clicked() && available
+                        .clicked()
+                        && available
                     {
                         choose = Some(entry.clone());
                         ui.close();

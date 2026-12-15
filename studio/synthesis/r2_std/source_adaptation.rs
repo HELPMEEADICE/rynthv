@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
 use super::{
-    AcousticFrame, DecodedFrame, Error, Result, StdBank, StoredFrames,
+    AcousticFrame, DecodedFrame, Error, Result, StdBank, StoredFrames, UnitCostModel,
     decoder::{fast_log, interpolate, uniform},
     directional::Directions,
     directional_model::finite,
     selection::{Handle, Target},
     source_frames,
-    UnitCostModel,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -221,10 +220,20 @@ fn conditions(
         let duration = finish - start;
         let q = ((time - start) / duration.max(0.005)).clamp(0.0, 1.0);
         let inverse = 1.0 - q;
-        let phones = [cursor + 1, cursor + 2, cursor].map(|relative|
-            context.get((2 + relative) as usize).copied().unwrap_or(silence));
-        let features = [q as f32, inverse as f32, (inverse * inverse + q * q) as f32,
-            (5.0 * duration) as f32, encoded[index].0[0], encoded[index].0[1]];
+        let phones = [cursor + 1, cursor + 2, cursor].map(|relative| {
+            context
+                .get((2 + relative) as usize)
+                .copied()
+                .unwrap_or(silence)
+        });
+        let features = [
+            q as f32,
+            inverse as f32,
+            (inverse * inverse + q * q) as f32,
+            (5.0 * duration) as f32,
+            encoded[index].0[0],
+            encoded[index].0[1],
+        ];
         finite(&features)?;
         rows.push(Condition { phones, features });
     }

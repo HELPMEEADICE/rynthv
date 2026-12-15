@@ -7,13 +7,13 @@ mod playback;
 mod source;
 mod wav;
 
-pub use live::LiveAudio;
 pub use export::AudioFileFormat;
+pub use live::LiveAudio;
 pub use piano::PianoControl;
 pub(crate) use playback::LoopControl;
 pub use playback::{OutputFormat, PlaybackControl, Player};
-pub use source::{AudioLayer, PlaybackSource};
 pub(crate) use source::MorphLayer;
+pub use source::{AudioLayer, PlaybackSource};
 pub use wav::{WaveFormat, save_wav, save_wav_as};
 
 use std::{fmt, sync::Arc};
@@ -43,7 +43,11 @@ pub struct RenderedAudio {
 }
 
 #[derive(Clone, Debug)]
-struct ComponentSamples { primary: Arc<[f32]>, aspiration: Arc<[f32]>, offset: usize }
+struct ComponentSamples {
+    primary: Arc<[f32]>,
+    aspiration: Arc<[f32]>,
+    offset: usize,
+}
 
 impl RenderedAudio {
     pub fn new(
@@ -107,21 +111,40 @@ impl RenderedAudio {
         self.frames() as f64 / f64::from(self.sample_rate)
     }
 
-    pub(crate) fn with_components(mut self, primary:Arc<[f32]>, aspiration:Arc<[f32]>, offset:usize) -> Result<Self,AudioError> {
-        if self.layout!=ChannelLayout::Mono || primary.len()!=aspiration.len()
-            || offset.checked_add(self.frames()).is_none_or(|end|end>primary.len()) {
-            return Err(AudioError::InvalidPcm("Invalid primary/aspiration slice".into()));
+    pub(crate) fn with_components(
+        mut self,
+        primary: Arc<[f32]>,
+        aspiration: Arc<[f32]>,
+        offset: usize,
+    ) -> Result<Self, AudioError> {
+        if self.layout != ChannelLayout::Mono
+            || primary.len() != aspiration.len()
+            || offset
+                .checked_add(self.frames())
+                .is_none_or(|end| end > primary.len())
+        {
+            return Err(AudioError::InvalidPcm(
+                "Invalid primary/aspiration slice".into(),
+            ));
         }
-        self.components=Some(ComponentSamples {primary,aspiration,offset});Ok(self)
+        self.components = Some(ComponentSamples {
+            primary,
+            aspiration,
+            offset,
+        });
+        Ok(self)
     }
 
     pub(crate) fn has_voice_components(&self) -> bool {
         self.components.is_some()
     }
 
-    pub(crate) fn voice_sample(&self, frame:usize)->[f32;2] {
-        if let Some(c)=&self.components {[c.primary[c.offset+frame],c.aspiration[c.offset+frame]]}
-        else {[self.samples[frame*self.layout.channels()],0.0]}
+    pub(crate) fn voice_sample(&self, frame: usize) -> [f32; 2] {
+        if let Some(c) = &self.components {
+            [c.primary[c.offset + frame], c.aspiration[c.offset + frame]]
+        } else {
+            [self.samples[frame * self.layout.channels()], 0.0]
+        }
     }
 }
 

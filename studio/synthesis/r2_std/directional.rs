@@ -36,7 +36,10 @@ impl Directions {
         }
         let [forward_groups, backward_groups] = groups;
         Ok(Some(Self {
-            forward: Network::new(Model::read(bank.archive.named(&names[0])?, phones)?, forward_groups),
+            forward: Network::new(
+                Model::read(bank.archive.named(&names[0])?, phones)?,
+                forward_groups,
+            ),
             backward: Network::new(
                 Model::read(bank.archive.named(&names[1])?, phones)?,
                 backward_groups,

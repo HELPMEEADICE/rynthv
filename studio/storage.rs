@@ -1,15 +1,21 @@
 use crate::model::*;
 use std::{collections::HashSet, fs, io::Write, path::Path};
 
-pub mod sv1_migration;
-pub mod ust_export;
-mod identity;
 mod audio;
+mod identity;
 mod instrument;
+pub mod sv1_migration;
 mod tunelab;
+pub mod ust_export;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum ProjectFormat { Rvp, Svp, Ixp, Tlp, Tlpx }
+pub enum ProjectFormat {
+    Rvp,
+    Svp,
+    Ixp,
+    Tlp,
+    Tlpx,
+}
 
 impl ProjectFormat {
     pub const ALL: [Self; 5] = [Self::Rvp, Self::Svp, Self::Ixp, Self::Tlp, Self::Tlpx];
@@ -36,7 +42,9 @@ impl ProjectFormat {
 
     pub fn from_path(path: &Path) -> Option<Self> {
         let extension = path.extension()?;
-        Self::ALL.into_iter().find(|format| extension.eq_ignore_ascii_case(format.extension()))
+        Self::ALL
+            .into_iter()
+            .find(|format| extension.eq_ignore_ascii_case(format.extension()))
     }
 
     pub fn can_save(self, project: &Project) -> bool {
@@ -48,25 +56,43 @@ impl ProjectFormat {
         }
         match self {
             Self::Svp => !project.tracks.iter().any(Track::is_instrument),
-            Self::Ixp => project.tracks.iter().all(|track| track.is_instrument() || track.is_instrumental()),
+            Self::Ixp => project
+                .tracks
+                .iter()
+                .all(|track| track.is_instrument() || track.is_instrumental()),
             Self::Rvp | Self::Tlp | Self::Tlpx => true,
         }
     }
 }
 
 fn requires_rvp(project: &Project) -> bool {
-    project.tracks.iter().any(|track| track.rocoflex.is_some()
-        || std::iter::once(&track.main_ref).chain(&track.groups)
-            .any(|reference| reference.extra.contains_key("advancedDictionary")))
-        || project.library.iter().chain(project.tracks.iter().map(|track| &track.main_group))
-            .flat_map(|group| &group.notes).any(|note| note.attributes.contains_key("advancedDictionary")
-                || note.attributes.contains_key("advancedDictionaryPronunciation")
-                || note.attributes.contains_key("advancedDictionarySinging"))
-        || project.dictionaries.values().any(|dictionary| dictionary.target_model().is_some())
+    project.tracks.iter().any(|track| {
+        track.rocoflex.is_some()
+            || std::iter::once(&track.main_ref)
+                .chain(&track.groups)
+                .any(|reference| reference.extra.contains_key("advancedDictionary"))
+    }) || project
+        .library
+        .iter()
+        .chain(project.tracks.iter().map(|track| &track.main_group))
+        .flat_map(|group| &group.notes)
+        .any(|note| {
+            note.attributes.contains_key("advancedDictionary")
+                || note
+                    .attributes
+                    .contains_key("advancedDictionaryPronunciation")
+                || note.attributes.contains_key("advancedDictionarySinging")
+        })
+        || project
+            .dictionaries
+            .values()
+            .any(|dictionary| dictionary.target_model().is_some())
 }
 
 /// Update native audio-reference metadata in memory; never writes a file.
-pub fn synchronize_audio_references(project: &mut Project) { audio::save(project); }
+pub fn synchronize_audio_references(project: &mut Project) {
+    audio::save(project);
+}
 
 pub fn load(path: &Path) -> Result<Project, String> {
     load_versioned(path).map(|(project, _)| project)
@@ -85,30 +111,56 @@ pub fn load_svp_bytes(bytes: &[u8], path: &Path) -> Result<Project, String> {
     decode_project(bytes, path, ProjectFormat::Svp).map(|(project, _)| project)
 }
 
-fn decode_project(bytes: &[u8], path: &Path, format: ProjectFormat) -> Result<(Project, Option<i32>), String> {
-    let bytes = if format==ProjectFormat::Tlpx {bytes} else {
-        let bytes=bytes.strip_prefix(&[0xef,0xbb,0xbf]).unwrap_or(bytes);
-        bytes.trim_ascii_end().strip_suffix(&[0]).unwrap_or(bytes).trim_ascii_end()
+fn decode_project(
+    bytes: &[u8],
+    path: &Path,
+    format: ProjectFormat,
+) -> Result<(Project, Option<i32>), String> {
+    let bytes = if format == ProjectFormat::Tlpx {
+        bytes
+    } else {
+        let bytes = bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(bytes);
+        bytes
+            .trim_ascii_end()
+            .strip_suffix(&[0])
+            .unwrap_or(bytes)
+            .trim_ascii_end()
     };
-    let mut project: Project = if matches!(format,ProjectFormat::Tlp|ProjectFormat::Tlpx) {tunelab::decode(bytes,format==ProjectFormat::Tlpx)?}
-    else if format==ProjectFormat::Ixp {instrument::decode(bytes)?}else{
+    let mut project: Project = if matches!(format, ProjectFormat::Tlp | ProjectFormat::Tlpx) {
+        tunelab::decode(bytes, format == ProjectFormat::Tlpx)?
+    } else if format == ProjectFormat::Ixp {
+        instrument::decode(bytes)?
+    } else {
         serde_json::from_slice(bytes).map_err(|e| format!("工程解析失败：{e}"))?
     };
     match format {
-        ProjectFormat::Rvp if project.version != RVP_VERSION => return Err("RVP_UNSUPPORTED_VERSION".into()),
+        ProjectFormat::Rvp if project.version != RVP_VERSION => {
+            return Err("RVP_UNSUPPORTED_VERSION".into());
+        }
         ProjectFormat::Svp if !(113..=SVP_VERSION).contains(&project.version) => {
-            return Err(crate::lformat!("支持的 SVP 版本为 113 至 {}；文件版本为 {}。", SVP_VERSION, project.version));
+            return Err(crate::lformat!(
+                "支持的 SVP 版本为 113 至 {}；文件版本为 {}。",
+                SVP_VERSION,
+                project.version
+            ));
         }
         ProjectFormat::Svp => {
-            for track in &mut project.tracks { track.rocoflex = None; }
-            for dictionary in project.dictionaries.values_mut() { dictionary.model = None; }
+            for track in &mut project.tracks {
+                track.rocoflex = None;
+            }
+            for dictionary in project.dictionaries.values_mut() {
+                dictionary.model = None;
+            }
         }
         ProjectFormat::Rvp => project.normalize_advanced_dictionaries(),
-        ProjectFormat::Ixp|ProjectFormat::Tlp|ProjectFormat::Tlpx => {}
+        ProjectFormat::Ixp | ProjectFormat::Tlp | ProjectFormat::Tlpx => {}
     }
-    let sv1 = (format == ProjectFormat::Svp && project.version <= sv1_migration::SV1_VERSION_MAX).then_some(project.version);
+    let sv1 = (format == ProjectFormat::Svp && project.version <= sv1_migration::SV1_VERSION_MAX)
+        .then_some(project.version);
     if sv1.is_some_and(|version| version < 120) {
-        project.extra.insert("instantModeEnabled".into(), serde_json::Value::Bool(false));
+        project
+            .extra
+            .insert("instantModeEnabled".into(), serde_json::Value::Bool(false));
     }
     project.version = RVP_VERSION;
     audio::load(&mut project)?;
@@ -139,7 +191,8 @@ pub fn save(path: &Path, project: &Project) -> Result<(), String> {
             "RVP_SAVE_REQUIRED"
         } else {
             "PROJECT_FORMAT_INCOMPATIBLE"
-        }.into());
+        }
+        .into());
     }
     let mut ordered = project.clone();
     let base = std::path::absolute(path).map_err(|e| e.to_string())?;
@@ -203,7 +256,11 @@ pub(crate) fn validate(p: &Project) -> Result<(), String> {
         return bad("至少需要一条音轨");
     }
     for (name, dictionary) in &p.dictionaries {
-        if dictionary.xsampa_entries.iter().any(|word|!dictionary.entries.contains_key(word)) {
+        if dictionary
+            .xsampa_entries
+            .iter()
+            .any(|word| !dictionary.entries.contains_key(word))
+        {
             return bad("发音词典的字词或音素无效");
         }
         if name.trim().is_empty() || name != name.trim() {
@@ -260,9 +317,13 @@ pub(crate) fn validate(p: &Project) -> Result<(), String> {
         }) {
             return bad("音符时间或 MIDI 音高无效");
         }
-        for (name,curve) in g.parameters.iter().chain(&g.vocal_modes) {
-            if name.trim().is_empty() {return bad("参数名称不能为空");}
-            curve.validate().map_err(|e|format!("工程校验失败：参数 {name}：{e}"))?;
+        for (name, curve) in g.parameters.iter().chain(&g.vocal_modes) {
+            if name.trim().is_empty() {
+                return bad("参数名称不能为空");
+            }
+            curve
+                .validate()
+                .map_err(|e| format!("工程校验失败：参数 {name}：{e}"))?;
         }
         for control in &g.pitch_controls {
             match control {
@@ -278,8 +339,10 @@ pub(crate) fn validate(p: &Project) -> Result<(), String> {
     }
     for track in &p.tracks {
         if let Some(rfx) = &track.rocoflex
-            && (track.is_instrumental() || !rfx.preset.is_object()
-                || !rfx.pregain_db.is_finite() || !rfx.pitch_semitones.is_finite())
+            && (track.is_instrumental()
+                || !rfx.preset.is_object()
+                || !rfx.pregain_db.is_finite()
+                || !rfx.pitch_semitones.is_finite())
         {
             return bad("Invalid Rocoflex preset");
         }

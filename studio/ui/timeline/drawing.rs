@@ -5,7 +5,6 @@ use crate::{
 };
 use eframe::egui::*;
 
-
 fn visible_end(rect: Rect, view: &Viewport) -> f64 {
     view.start + rect.width() as f64 / view.beat_width as f64
 }
@@ -45,7 +44,11 @@ pub fn grid(ui: &Ui, rect: Rect, view: &Viewport, time: &TimeAxis, step: f64) {
             rect.y_range(),
             Stroke::new(
                 if whole { 1.0 } else { 0.75 },
-                if whole { crate::ui::theme::palette::tokens().beat_line } else { crate::ui::theme::palette::tokens().subdivision_line },
+                if whole {
+                    crate::ui::theme::palette::tokens().beat_line
+                } else {
+                    crate::ui::theme::palette::tokens().subdivision_line
+                },
             ),
         );
     }
@@ -71,7 +74,11 @@ pub fn draw_ruler(ui: &Ui, rect: Rect, view: &Viewport, time: &TimeAxis, step: f
     }
     for (beat, index) in visible_bars(rect, view, time) {
         let x = x_at(rect, view, beat);
-        painter.vline(x, baseline - 32.0..=baseline, Stroke::new(1.0, crate::ui::theme::palette::tokens().bar_line));
+        painter.vline(
+            x,
+            baseline - 32.0..=baseline,
+            Stroke::new(1.0, crate::ui::theme::palette::tokens().bar_line),
+        );
         let text =
             painter.layout_no_wrap((index + 1).to_string(), FontId::proportional(12.0), TEXT());
         let pos = pos2(x + 7.0, baseline - 25.0 - text.size().y / 2.0);
@@ -90,18 +97,31 @@ pub fn playhead_line(ui: &Ui, rect: Rect, view: &Viewport, position: i64) {
 }
 
 pub fn playhead(ui: &Ui, rect: Rect, baseline: f32, view: &Viewport, position: i64) {
-    playhead_color(ui,rect,baseline,view,position,TEXT());
+    playhead_color(ui, rect, baseline, view, position, TEXT());
 }
 
 pub fn hover_playhead(ui: &Ui, rect: Rect, baseline: f32, view: &Viewport, position: i64) {
-    playhead_color(ui,rect,baseline,view,position,
-        Color32::from_rgba_unmultiplied(TEXT().r(),TEXT().g(),TEXT().b(),128));
+    playhead_color(
+        ui,
+        rect,
+        baseline,
+        view,
+        position,
+        Color32::from_rgba_unmultiplied(TEXT().r(), TEXT().g(), TEXT().b(), 128),
+    );
 }
 
-fn playhead_color(ui: &Ui, rect: Rect, baseline: f32, view: &Viewport, position: i64, color: Color32) {
+fn playhead_color(
+    ui: &Ui,
+    rect: Rect,
+    baseline: f32,
+    view: &Viewport,
+    position: i64,
+    color: Color32,
+) {
     let x = x_at(rect, view, beats(position));
     let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-    painter.vline(x,baseline..=rect.bottom(),Stroke::new(1.0,color));
+    painter.vline(x, baseline..=rect.bottom(), Stroke::new(1.0, color));
     let top = baseline - 14.0;
     painter.rect_filled(
         Rect::from_min_size(pos2(x - 4.0, top), vec2(8.0, 9.0)),

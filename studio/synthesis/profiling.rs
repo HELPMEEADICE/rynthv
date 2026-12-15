@@ -180,7 +180,6 @@ impl Drop for Span {
                 .iter()
                 .rposition(|active| active.token == token)
             {
-
                 while session.stack.len() > index {
                     session.close_top(now);
                 }

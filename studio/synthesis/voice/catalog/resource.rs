@@ -5,9 +5,9 @@ use std::{
     path::Path,
 };
 
+use super::{VoiceArtwork, artwork::ArtworkRole};
 use num_bigint::BigUint;
 use xxhash_rust::xxh3::{Xxh3, xxh3_128};
-use super::{VoiceArtwork, artwork::ArtworkRole};
 mod payload;
 
 use super::super::{
@@ -86,8 +86,12 @@ pub(super) fn configuration(directory: &Path, context: &FormatContext) -> Result
     let mut portrait = None;
     for path in files {
         let metadata = read_metadata(&path, context, &mut models)?;
-        if metadata.icon.is_some() {icon=metadata.icon;}
-        if metadata.portrait.is_some() {portrait=metadata.portrait;}
+        if metadata.icon.is_some() {
+            icon = metadata.icon;
+        }
+        if metadata.portrait.is_some() {
+            portrait = metadata.portrait;
+        }
         if let Some(bytes) = metadata.configuration {
             if configuration.is_some() {
                 return Err(VoiceError::new("声库含有多个配置资源，需要明确模型路由"));
@@ -143,9 +147,9 @@ fn parse_configuration(bytes: &[u8]) -> Result<Configuration> {
 
 #[derive(Default)]
 struct FileMetadata {
-    configuration:Option<Vec<u8>>,
-    icon:Option<VoiceArtwork>,
-    portrait:Option<VoiceArtwork>,
+    configuration: Option<Vec<u8>>,
+    icon: Option<VoiceArtwork>,
+    portrait: Option<VoiceArtwork>,
 }
 
 fn read_metadata(
@@ -212,10 +216,20 @@ fn read_metadata(
             return Err(VoiceError::new("声库资源索引内容无效"));
         }
         if id == CONFIGURATION_ID.0 {
-            metadata.configuration=Some(payload::read(&mut file,record,&material,context,MAX_CONFIGURATION_BYTES)?);
+            metadata.configuration = Some(payload::read(
+                &mut file,
+                record,
+                &material,
+                context,
+                MAX_CONFIGURATION_BYTES,
+            )?);
         } else if let Some(role) = ArtworkRole::from_resource(id) {
             let image = VoiceArtwork::embedded(payload::read(
-                &mut file, record, &material, context, 8 * 1024 * 1024,
+                &mut file,
+                record,
+                &material,
+                context,
+                8 * 1024 * 1024,
             )?)?;
             match role {
                 ArtworkRole::Avatar => metadata.icon = Some(image),

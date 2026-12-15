@@ -371,4 +371,3 @@ fn rounded_ratio(numerator: u32, denominator: u32, scale: i32) -> Result<u32, St
     }
     u32::try_from(quotient).map_err(|_| StdNumericError::IntegerBound)
 }
-

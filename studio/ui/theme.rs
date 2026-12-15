@@ -4,33 +4,61 @@ pub mod library;
 pub mod palette;
 use palette::{Palette, tokens};
 #[allow(non_snake_case)]
-pub fn BACKGROUND() -> Color32 { tokens().background }
+pub fn BACKGROUND() -> Color32 {
+    tokens().background
+}
 #[allow(non_snake_case)]
-pub fn PANEL() -> Color32 { tokens().panel }
+pub fn PANEL() -> Color32 {
+    tokens().panel
+}
 #[allow(non_snake_case)]
-pub fn CANVAS() -> Color32 { tokens().canvas }
+pub fn CANVAS() -> Color32 {
+    tokens().canvas
+}
 #[allow(non_snake_case)]
-pub fn ROW() -> Color32 { tokens().row }
+pub fn ROW() -> Color32 {
+    tokens().row
+}
 #[allow(non_snake_case)]
-pub fn BLACK_ROW() -> Color32 { tokens().black_row }
+pub fn BLACK_ROW() -> Color32 {
+    tokens().black_row
+}
 #[allow(non_snake_case)]
-pub fn GRID() -> Color32 { tokens().grid }
+pub fn GRID() -> Color32 {
+    tokens().grid
+}
 #[allow(non_snake_case)]
-pub fn TEXT() -> Color32 { tokens().text }
+pub fn TEXT() -> Color32 {
+    tokens().text
+}
 #[allow(non_snake_case)]
-pub fn MUTED() -> Color32 { tokens().muted }
+pub fn MUTED() -> Color32 {
+    tokens().muted
+}
 #[allow(non_snake_case)]
-pub fn EDGE() -> Color32 { tokens().edge }
+pub fn EDGE() -> Color32 {
+    tokens().edge
+}
 #[allow(non_snake_case)]
-pub fn BORDER() -> Color32 { tokens().border }
+pub fn BORDER() -> Color32 {
+    tokens().border
+}
 #[allow(non_snake_case)]
-pub fn BUTTON() -> Color32 { tokens().button }
+pub fn BUTTON() -> Color32 {
+    tokens().button
+}
 #[allow(non_snake_case)]
-pub fn BUTTON_HOVER() -> Color32 { tokens().button_hover }
+pub fn BUTTON_HOVER() -> Color32 {
+    tokens().button_hover
+}
 #[allow(non_snake_case)]
-pub fn BUTTON_ACTIVE() -> Color32 { tokens().button_active }
+pub fn BUTTON_ACTIVE() -> Color32 {
+    tokens().button_active
+}
 #[allow(non_snake_case)]
-pub fn ICON_TOOL() -> Color32 { tokens().icon_tool }
+pub fn ICON_TOOL() -> Color32 {
+    tokens().icon_tool
+}
 
 pub use fonts::install as fonts;
 pub const GREEN: Color32 = Color32::from_rgb(125, 178, 53);
@@ -39,7 +67,15 @@ pub fn accent(ui: &Ui) -> Color32 {
 }
 pub fn set_accent(ui: &mut Ui, rgb: [u8; 3]) {
     let color = Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
-    if ui.ctx().style_of(Theme::Dark).visuals.selection.stroke.color != color {
+    if ui
+        .ctx()
+        .style_of(Theme::Dark)
+        .visuals
+        .selection
+        .stroke
+        .color
+        != color
+    {
         ui.ctx().style_mut_of(Theme::Dark, |style| {
             style.visuals.selection.stroke = Stroke::new(1.0, color);
             style.visuals.selection.bg_fill = color.lerp_to_gamma(PANEL(), 0.7);
@@ -74,7 +110,10 @@ pub fn install(ctx: &Context) {
 }
 
 pub fn set_palette(ctx: &Context, palette: Palette) {
-    if palette::set(palette) { style_colors(ctx); ctx.request_repaint(); }
+    if palette::set(palette) {
+        style_colors(ctx);
+        ctx.request_repaint();
+    }
 }
 
 fn style_colors(ctx: &Context) {
@@ -83,7 +122,12 @@ fn style_colors(ctx: &Context) {
         style.visuals.window_fill = PANEL();
         style.visuals.extreme_bg_color = BACKGROUND();
         style.visuals.override_text_color = Some(TEXT());
-        style.visuals.selection.bg_fill = style.visuals.selection.stroke.color.lerp_to_gamma(PANEL(), 0.7);
+        style.visuals.selection.bg_fill = style
+            .visuals
+            .selection
+            .stroke
+            .color
+            .lerp_to_gamma(PANEL(), 0.7);
         style.visuals.widgets.noninteractive.fg_stroke.color = TEXT();
         style.visuals.widgets.inactive.fg_stroke.color = ICON_TOOL();
         style.visuals.widgets.hovered.fg_stroke.color = TEXT();

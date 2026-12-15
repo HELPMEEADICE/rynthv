@@ -6,7 +6,15 @@ impl Runtime {
     pub(super) fn prepare_recordings(&mut self, project: &Project) {
         match mixer::recordings(project, &self.instrumentals, &self.solo_tracks) {
             Ok(mut mix) => {
-                if let Err(error)=mixer::append_instruments(&mut mix,project,&self.instruments,&self.solo_tracks){self.recording_error=Some(error);return;}
+                if let Err(error) = mixer::append_instruments(
+                    &mut mix,
+                    project,
+                    &self.instruments,
+                    &self.solo_tracks,
+                ) {
+                    self.recording_error = Some(error);
+                    return;
+                }
                 self.recordings = mix;
                 self.recording_error = None;
             }
@@ -30,8 +38,14 @@ impl Runtime {
                 / coverage.sample_rate as f64)
                 .ceil() as usize;
             end = end.max(last);
-            let voice = self.routes.get(&id.reference()).and_then(|key| self.voices.get(key));
-            if plan.output_controls[id].rocoflex || self.effects.contains(plan.output_controls[id].track_id) || voice.is_some_and(|v| v.live.is_some()) {
+            let voice = self
+                .routes
+                .get(&id.reference())
+                .and_then(|key| self.voices.get(key));
+            if plan.output_controls[id].rocoflex
+                || self.effects.contains(plan.output_controls[id].track_id)
+                || voice.is_some_and(|v| v.live.is_some())
+            {
                 continue;
             }
 
@@ -68,7 +82,12 @@ impl Runtime {
                 pending,
                 end.max(self.metronome.end_frames),
             )
-            .with_morphs(self.morph_playback().into_iter().chain(self.effects.playback()).collect())
+            .with_morphs(
+                self.morph_playback()
+                    .into_iter()
+                    .chain(self.effects.playback())
+                    .collect(),
+            )
             .with_metronome(Arc::clone(&self.metronome.track));
             self.playback
                 .load_source(Arc::new(source), self.desired_seconds, self.desired_playing);

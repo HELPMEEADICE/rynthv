@@ -9,7 +9,10 @@ pub enum Choice {
 }
 
 pub(crate) fn form_frame() -> Frame {
-    Frame::new().fill(Color32::from_rgb(61, 59, 64)).corner_radius(4).inner_margin(24)
+    Frame::new()
+        .fill(Color32::from_rgb(61, 59, 64))
+        .corner_radius(4)
+        .inner_margin(24)
 }
 
 pub(super) fn action_button(
@@ -23,8 +26,14 @@ pub(super) fn action_button(
         let widgets = &mut ui.visuals_mut().widgets;
         for (visuals, color) in [
             (&mut widgets.inactive, fill),
-            (&mut widgets.hovered, fill.lerp_to_gamma(Color32::WHITE, 0.16)),
-            (&mut widgets.active, fill.lerp_to_gamma(Color32::BLACK, 0.16)),
+            (
+                &mut widgets.hovered,
+                fill.lerp_to_gamma(Color32::WHITE, 0.16),
+            ),
+            (
+                &mut widgets.active,
+                fill.lerp_to_gamma(Color32::BLACK, 0.16),
+            ),
         ] {
             visuals.bg_fill = color;
             visuals.weak_bg_fill = color;
@@ -33,37 +42,56 @@ pub(super) fn action_button(
             ui.disable();
         }
         ui.add_sized(size, button)
-    }).inner
+    })
+    .inner
 }
 
-pub fn preset_name(ctx:&Context,id:&str,text:&mut String,focus:&mut bool)->Option<bool> {
-    let mut answer=None;
-    let response=Modal::new(Id::new(id))
-        .frame(form_frame())
-        .show(ctx,|ui|{
-            ui.set_width(340.);ui.spacing_mut().item_spacing.y=12.;
-            ui.label(RichText::new(crate::i18n::t("保存为新的预设")).font(section_title_font()));
-            ui.label(crate::i18n::t("预设名称"));
-            let input=ui.add_sized(vec2(ui.available_width(),28.),TextEdit::singleline(text));
-            if *focus {
-                input.request_focus();
-                if let Some(mut state)=TextEdit::load_state(ctx,input.id){
-                    state.cursor.set_char_range(Some(text::CCursorRange::two(text::CCursor::new(0),text::CCursor::new(text.chars().count()))));
-                    state.store(ctx,input.id);
-                }
-                *focus=false;
+pub fn preset_name(ctx: &Context, id: &str, text: &mut String, focus: &mut bool) -> Option<bool> {
+    let mut answer = None;
+    let response = Modal::new(Id::new(id)).frame(form_frame()).show(ctx, |ui| {
+        ui.set_width(340.);
+        ui.spacing_mut().item_spacing.y = 12.;
+        ui.label(RichText::new(crate::i18n::t("保存为新的预设")).font(section_title_font()));
+        ui.label(crate::i18n::t("预设名称"));
+        let input = ui.add_sized(vec2(ui.available_width(), 28.), TextEdit::singleline(text));
+        if *focus {
+            input.request_focus();
+            if let Some(mut state) = TextEdit::load_state(ctx, input.id) {
+                state.cursor.set_char_range(Some(text::CCursorRange::two(
+                    text::CCursor::new(0),
+                    text::CCursor::new(text.chars().count()),
+                )));
+                state.store(ctx, input.id);
             }
-            ui.add_space(8.);
-            let valid=!text.trim().is_empty()&&!text.chars().any(char::is_control);
-            ui.with_layout(Layout::right_to_left(Align::Center),|ui|{
-                let accent = accent(ui);
-                let confirm = Button::new(RichText::new(crate::i18n::t("确定")).color(CANVAS())).corner_radius(4);
-                if action_button(ui, confirm, vec2(80., 28.), valid, accent).clicked(){answer=Some(true);}
-                if ui.add_sized(vec2(80.,28.),Button::new(crate::i18n::t("取消"))).clicked(){answer=Some(false);}
-            });
-            if valid&&ui.input(|i|i.key_pressed(Key::Enter)){answer=Some(true);}
+            *focus = false;
+        }
+        ui.add_space(8.);
+        let valid = !text.trim().is_empty() && !text.chars().any(char::is_control);
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            let accent = accent(ui);
+            let confirm =
+                Button::new(RichText::new(crate::i18n::t("确定")).color(CANVAS())).corner_radius(4);
+            if action_button(ui, confirm, vec2(80., 28.), valid, accent).clicked() {
+                answer = Some(true);
+            }
+            if ui
+                .add_sized(vec2(80., 28.), Button::new(crate::i18n::t("取消")))
+                .clicked()
+            {
+                answer = Some(false);
+            }
         });
-    if (response.is_top_modal && !response.any_popup_open && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)))&&answer.is_none(){answer=Some(false);}
+        if valid && ui.input(|i| i.key_pressed(Key::Enter)) {
+            answer = Some(true);
+        }
+    });
+    if (response.is_top_modal
+        && !response.any_popup_open
+        && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)))
+        && answer.is_none()
+    {
+        answer = Some(false);
+    }
     answer
 }
 
@@ -151,18 +179,18 @@ pub fn choices(
                 } else {
                     TEXT()
                 };
-                let fill = if i == 2 {
-                    accent(&button)
-                } else {
-                    BUTTON()
-                };
-                let action = Button::new(RichText::new(label).font(font.clone()).color(color)).corner_radius(4);
+                let fill = if i == 2 { accent(&button) } else { BUTTON() };
+                let action = Button::new(RichText::new(label).font(font.clone()).color(color))
+                    .corner_radius(4);
                 if action_button(&mut button, action, rect.size(), true, fill).clicked() {
                     choice = Some(i);
                 }
             }
         });
-    if response.is_top_modal && !response.any_popup_open && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+    if response.is_top_modal
+        && !response.any_popup_open
+        && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
+    {
         choice = Some(0);
     }
     choice
@@ -221,8 +249,12 @@ pub fn notice(ctx: &Context, title: &str, message: &str) -> bool {
                 RichText::new(crate::i18n::t("确定"))
                     .font(FontId::new(14.0, FontFamily::Name("SectionTitle".into())))
                     .color(CANVAS()),
-            ).corner_radius(4);
+            )
+            .corner_radius(4);
             accepted = action_button(&mut button, action, rect.size(), true, fill).clicked();
         });
-    accepted || (response.is_top_modal && !response.any_popup_open && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)))
+    accepted
+        || (response.is_top_modal
+            && !response.any_popup_open
+            && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)))
 }

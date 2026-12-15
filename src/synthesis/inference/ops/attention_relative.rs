@@ -129,7 +129,9 @@ impl RelativeAttention {
     ) -> Result<Vec<f32>, AttentionError> {
         #[cfg(feature = "synth-profile")]
         let _profile = crate::synthesis::profiling::span("kernel.relative_attention");
-        if !options.distance_penalty.is_finite() || options.distance_penalty<0. {return Err(AttentionError::InvalidDimensions);}
+        if !options.distance_penalty.is_finite() || options.distance_penalty < 0. {
+            return Err(AttentionError::InvalidDimensions);
+        }
         let query_width = checked_width(heads, key_channels)?;
         let output_width = checked_width(heads, value_channels)?;
         if !query.len().is_multiple_of(query_width) {

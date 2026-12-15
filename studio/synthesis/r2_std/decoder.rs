@@ -30,16 +30,18 @@ fn lip_divisors(nyquist: f32) -> Vec<f32> {
     let scale = (f64::from(1.5 * f32::from_bits(0x3cda740e)) * 0.0009362055475993844) as f32;
     let rr = f32::from_bits(0x3fb87318);
     let rr2 = f32::from_bits(0x4004e5a6);
-    (0..1025).map(|i| {
-        let omega = (((i + 1) as f64) * f64::from(step) * std::f64::consts::TAU) as f32;
-        let u = omega * scale;
-        let den = u * u + rr2;
-        let inv = 1.0 / den;
-        let v = u * rr;
-        let a = ((((u * u) * rr2) * u) * inv) * u;
-        let b = ((v * rr2) * inv) * v;
-        ((a + b) / den).sqrt()
-    }).collect()
+    (0..1025)
+        .map(|i| {
+            let omega = (((i + 1) as f64) * f64::from(step) * std::f64::consts::TAU) as f32;
+            let u = omega * scale;
+            let den = u * u + rr2;
+            let inv = 1.0 / den;
+            let v = u * rr;
+            let a = ((((u * u) * rr2) * u) * inv) * u;
+            let b = ((v * rr2) * inv) * v;
+            ((a + b) / den).sqrt()
+        })
+        .collect()
 }
 impl SourceDecoder {
     pub fn new(bank: &StdBank) -> Result<Self> {

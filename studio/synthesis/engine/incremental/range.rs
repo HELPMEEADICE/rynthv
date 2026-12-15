@@ -22,25 +22,34 @@ pub struct IncrementalEdit {
 }
 
 impl IncrementalEdit {
-
     pub fn between(
         old: &OwnerInput,
         new: &OwnerInput,
         previous: &PreparedPhrase,
         phrase: &PreparedPhrase,
     ) -> Result<Option<Self>> {
-        if new.system_pitch_delta.is_some() || previous.dictionary_marks != phrase.dictionary_marks ||
-            phrase.dictionary_marks.values().any(|m|m.targets.timing_active() || m.targets.pitch_active()) {
+        if new.system_pitch_delta.is_some()
+            || previous.dictionary_marks != phrase.dictionary_marks
+            || phrase
+                .dictionary_marks
+                .values()
+                .any(|m| m.targets.timing_active() || m.targets.pitch_active())
+        {
             return Ok(None);
         }
         let Some(changed) = input::changed_notes(old, new) else {
             return Ok(None);
         };
 
-        if previous.notes.iter().zip(&previous.source_note_ids)
+        if previous
+            .notes
+            .iter()
+            .zip(&previous.source_note_ids)
             .chain(phrase.notes.iter().zip(&phrase.source_note_ids))
-            .any(|(note,source)|source.is_some() && note.kind!=0)
-            || !previous.note_errors.is_empty() || !phrase.note_errors.is_empty() {
+            .any(|(note, source)| source.is_some() && note.kind != 0)
+            || !previous.note_errors.is_empty()
+            || !phrase.note_errors.is_empty()
+        {
             return Ok(None);
         }
         let notes = &new.notes;
@@ -92,12 +101,29 @@ impl IncrementalEdit {
         let work_records = layout.records(input_first..input_last + 1);
         let write_frames = layout.frames(&layout.records(first..last + 1));
 
-        let begin_seconds=phrase.start_seconds+write_frames.start as f64*crate::synthesis::score::FRAME_SECONDS;
-        let end_seconds=phrase.start_seconds+write_frames.end as f64*crate::synthesis::score::FRAME_SECONDS;
-        for source in previous.phoneme_controls.keys().chain(phrase.phoneme_controls.keys()) {
-            let old=previous.phoneme_controls.get(source).and_then(|v|v.onset_seconds);
-            let new=phrase.phoneme_controls.get(source).and_then(|v|v.onset_seconds);
-            if old!=new && old.into_iter().chain(new).any(|seconds|seconds<begin_seconds || seconds>=end_seconds) {
+        let begin_seconds = phrase.start_seconds
+            + write_frames.start as f64 * crate::synthesis::score::FRAME_SECONDS;
+        let end_seconds =
+            phrase.start_seconds + write_frames.end as f64 * crate::synthesis::score::FRAME_SECONDS;
+        for source in previous
+            .phoneme_controls
+            .keys()
+            .chain(phrase.phoneme_controls.keys())
+        {
+            let old = previous
+                .phoneme_controls
+                .get(source)
+                .and_then(|v| v.onset_seconds);
+            let new = phrase
+                .phoneme_controls
+                .get(source)
+                .and_then(|v| v.onset_seconds);
+            if old != new
+                && old
+                    .into_iter()
+                    .chain(new)
+                    .any(|seconds| seconds < begin_seconds || seconds >= end_seconds)
+            {
                 return Ok(None);
             }
         }

@@ -38,7 +38,6 @@ impl Default for TrackColor {
 
 impl super::Project {
     pub fn next_track_color(&self) -> TrackColor {
-
         [4, 7, 0, 3, 9, 5, 11, 1, 6, 10, 2, 8]
             .into_iter()
             .map(|index| TrackColor::PALETTE[index].1)

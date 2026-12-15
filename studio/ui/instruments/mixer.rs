@@ -71,8 +71,11 @@ pub fn dialog(app: &mut App, ctx: &Context) {
             ui.spacing_mut().item_spacing = vec2(3., 3.) * fit;
             let header_rect = Rect::from_min_size(rect.min, vec2(size.x, 44. * fit));
             actions = header::show(app, ui, header_rect, color, fit);
-            ui.painter()
-                .hline(rect.x_range(), header_rect.bottom(), Stroke::new(1., EDGE()));
+            ui.painter().hline(
+                rect.x_range(),
+                header_rect.bottom(),
+                Stroke::new(1., EDGE()),
+            );
             let body = Rect::from_min_max(
                 rect.min + vec2(9., 54.) * fit,
                 rect.max - vec2(9., 10.) * fit,

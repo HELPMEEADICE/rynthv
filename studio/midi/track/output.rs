@@ -11,7 +11,6 @@ impl Track {
         ppqn: u16,
         warnings: &mut Vec<String>,
     ) -> Result<Vec<MidiTrack>, String> {
-
         for note in &mut self.notes {
             if note.end.is_none() {
                 note.end = Some(end);

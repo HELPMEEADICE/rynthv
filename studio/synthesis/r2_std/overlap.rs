@@ -43,7 +43,11 @@ pub(super) fn weights(
     let mut second = vec![0.0; n];
     let mut third = None;
     if n == 0 {
-        return Ok(Weights { first, second, third });
+        return Ok(Weights {
+            first,
+            second,
+            third,
+        });
     }
     if roles.category == 10 {
         for i in 0..n {
@@ -79,7 +83,7 @@ pub(super) fn weights(
             }
         } else {
             let delay = (n as i64 - ((roles.end - roles.mid) / hop) as i64 - 2).max(0) as usize;
-            third=Some((0..n).map(fast).collect());
+            third = Some((0..n).map(fast).collect());
             for i in 0..n {
                 first[i] = if i < delay {
                     0.0
@@ -132,22 +136,36 @@ pub(super) fn weights(
     if first.iter().chain(&second).any(|v| !v.is_finite()) {
         return Err(Error::Format("overlap weights"));
     }
-    Ok(Weights { first, second, third })
+    Ok(Weights {
+        first,
+        second,
+        third,
+    })
 }
 pub(super) fn blend(a: Row, b: Row, w0: f32, w1: f32, w2: Option<f32>) -> Result<Row> {
-    let source_pitch=(b.0.source_pitch-a.0.source_pitch)*f64::from(w0)+a.0.source_pitch;
-    if !source_pitch.is_finite() { return Err(Error::Format("source pitch overlap wrapper")); }
-    let incoming=b.0.noise_wave.clone();
-    let mut output=blend_payload(a,b,w0,w1)?;
-    output.0.source_pitch=source_pitch;
-    let weight=w2.unwrap_or(w1);
-    if let Some(existing)=&mut output.0.noise_wave { existing.gain *= 1.0-weight; }
-    if let Some(mut incoming)=incoming {
-        if output.0.noise_wave.is_none() || weight>0.5 {
-            incoming.gain*=weight;output.0.noise_wave=Some(incoming);
+    let source_pitch = (b.0.source_pitch - a.0.source_pitch) * f64::from(w0) + a.0.source_pitch;
+    if !source_pitch.is_finite() {
+        return Err(Error::Format("source pitch overlap wrapper"));
+    }
+    let incoming = b.0.noise_wave.clone();
+    let mut output = blend_payload(a, b, w0, w1)?;
+    output.0.source_pitch = source_pitch;
+    let weight = w2.unwrap_or(w1);
+    if let Some(existing) = &mut output.0.noise_wave {
+        existing.gain *= 1.0 - weight;
+    }
+    if let Some(mut incoming) = incoming {
+        if output.0.noise_wave.is_none() || weight > 0.5 {
+            incoming.gain *= weight;
+            output.0.noise_wave = Some(incoming);
         }
     }
-    if output.0.noise_wave.as_ref().is_some_and(|key|!key.gain.is_finite()) {
+    if output
+        .0
+        .noise_wave
+        .as_ref()
+        .is_some_and(|key| !key.gain.is_finite())
+    {
         return Err(Error::Format("embedded wave overlap gain"));
     }
     Ok(output)

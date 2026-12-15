@@ -58,15 +58,22 @@ pub(super) fn synthesize_acoustics_with_host(
     checkpoint: impl FnMut(RenderStage) -> Result<()>,
     host_pitch: Option<&mut super::pitch::HostPitchSampler<'_>>,
 ) -> Result<AcousticRender> {
-    let mut render = prepare::prepare_acoustics_with_host(voice, duration_identity, phrase, checkpoint, host_pitch)?;
+    let mut render = prepare::prepare_acoustics_with_host(
+        voice,
+        duration_identity,
+        phrase,
+        checkpoint,
+        host_pitch,
+    )?;
     let started = Instant::now();
     #[cfg(feature = "synth-profile")]
     let _profile = crate::synthesis::profiling::span("stage.timbre");
     let modulation = render.modulation();
     let impulses = render.impulses();
-    let frame_controls=render.frame_controls();
+    let frame_controls = render.frame_controls();
     let acoustic_pitch = render.acoustic_pitch()?;
-    let request = TimbreRequest { dds:None,
+    let request = TimbreRequest {
+        dds: None,
         mode_coefficients: render.prepared.phrase.mode_coefficients.as_ref(),
         notes: &render.prepared.phrase.notes,
         phones: &render.prepared.phones,

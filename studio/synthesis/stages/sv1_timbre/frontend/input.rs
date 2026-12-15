@@ -11,11 +11,16 @@ impl Frontend<'_> {
         let mut raw = Sequence::zeros(phones.len(), self.width)?;
         let mut language_ids = Vec::with_capacity(phones.len());
         let mut noise_ids = Vec::with_capacity(phones.len());
-        let mut silence=Vec::with_capacity(phones.len());
+        let mut silence = Vec::with_capacity(phones.len());
         for (phone, row) in phones.iter().zip(raw.values.chunks_exact_mut(self.width)) {
-            let resolved =
-                resolve_alphabet(&self.languages, self.unified, &phone.language, &phone.token,phone.xsampa)?;
-            silence.push(resolved.source_class.unwrap_or("silence")=="silence");
+            let resolved = resolve_alphabet(
+                &self.languages,
+                self.unified,
+                &phone.language,
+                &phone.token,
+                phone.xsampa,
+            )?;
+            silence.push(resolved.source_class.unwrap_or("silence") == "silence");
             if resolved.unified_phone_index >= self.width - 1 {
                 return Err(VoiceError::new(
                     "SV1 timbre phone exceeds its one-hot feature width",
@@ -35,7 +40,8 @@ impl Frontend<'_> {
                 .flatten()
                 .copied()
                 .unwrap_or(self.unified);
-            let symbol=crate::synthesis::voice::resource_phone_symbol(&phone.token).unwrap_or(&phone.token);
+            let symbol = crate::synthesis::voice::resource_phone_symbol(&phone.token)
+                .unwrap_or(&phone.token);
             let noise_id = source
                 .lookup(symbol)
                 .or_else(|| source.lookup("sil"))
@@ -46,18 +52,26 @@ impl Frontend<'_> {
                 })
                 .transpose()?
                 .unwrap_or(-1);
-            noise_ids.push(if crate::synthesis::voice::resource_phone_symbol(&phone.token).is_some() {
-                resolved.local_stored_index.map_or(noise_id,|index|index as i32)
-            }else{noise_id});
+            noise_ids.push(
+                if crate::synthesis::voice::resource_phone_symbol(&phone.token).is_some() {
+                    resolved
+                        .local_stored_index
+                        .map_or(noise_id, |index| index as i32)
+                } else {
+                    noise_id
+                },
+            );
         }
         let mut normalized = Sequence::zeros(phones.len(), self.width)?;
         if self.contract == Contract::Native {
-            self.linguistic.normalize_native(&raw.values, &mut normalized.values, true)
+            self.linguistic
+                .normalize_native(&raw.values, &mut normalized.values, true)
         } else {
-            self.linguistic.normalize(&raw.values, &mut normalized.values, true)
-        }.map_err(error)?;
+            self.linguistic
+                .normalize(&raw.values, &mut normalized.values, true)
+        }
+        .map_err(error)?;
         if self.contract == Contract::Native {
-
             for (row, id) in normalized
                 .values
                 .chunks_exact(self.width)

@@ -1,6 +1,6 @@
-pub mod recording;
 pub mod export;
 mod instruments;
+pub mod recording;
 mod time;
 mod track;
 

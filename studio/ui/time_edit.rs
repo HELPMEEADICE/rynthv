@@ -81,7 +81,10 @@ pub fn show(app: &mut App, ctx: &Context) {
             ui.spacing_mut().item_spacing.y = 8.0;
             let (title, label) = match edit.target {
                 Target::Meter(_) => (crate::i18n::t("编辑拍号"), crate::i18n::t("分子")),
-                Target::Tempo(_) => (crate::i18n::t("编辑曲速标记"), crate::i18n::t("每分钟节拍数 (BPM)")),
+                Target::Tempo(_) => (
+                    crate::i18n::t("编辑曲速标记"),
+                    crate::i18n::t("每分钟节拍数 (BPM)"),
+                ),
             };
             ui.label(
                 RichText::new(title)
@@ -120,13 +123,18 @@ pub fn show(app: &mut App, ctx: &Context) {
                     });
             }
             if let Some(error) = &edit.error {
-                ui.label(RichText::new(crate::i18n::message(error)).color(Color32::from_rgb(230, 139, 122)));
+                ui.label(
+                    RichText::new(crate::i18n::message(error))
+                        .color(Color32::from_rgb(230, 139, 122)),
+                );
             }
             ui.add_space(12.0);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;
                 let size = vec2((WIDTH - 8.0) / 2.0, 32.0);
-                cancel = ui.add_sized(size, Button::new(crate::i18n::t("取消"))).clicked();
+                cancel = ui
+                    .add_sized(size, Button::new(crate::i18n::t("取消")))
+                    .clicked();
                 let accent = accent(ui);
                 let confirm = Button::new(RichText::new(crate::i18n::t("确定")).color(CANVAS()));
                 submit |= super::prompt::action_button(ui, confirm, size, true, accent).clicked();

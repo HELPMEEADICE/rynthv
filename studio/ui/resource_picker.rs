@@ -22,7 +22,11 @@ pub(crate) fn selection_card(
     ui.painter().rect(
         rect,
         4,
-        if response.hovered() { BUTTON() } else { BORDER() },
+        if response.hovered() {
+            BUTTON()
+        } else {
+            BORDER()
+        },
         Stroke::new(0.7, BUTTON()),
         StrokeKind::Inside,
     );

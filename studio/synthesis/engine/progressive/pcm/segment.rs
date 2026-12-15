@@ -55,7 +55,6 @@ impl PcmStore {
             && (self.first_block..segment.plan.first_sample.div_euclid(BLOCK))
                 .all(|block| !self.block_ready(block))
         {
-
             segment.plan.first_sample = self.clock.origin;
             segment.next_sample = self.clock.origin;
         }
@@ -86,7 +85,6 @@ impl PcmStore {
         let shift = i64::from(segment.shift.unwrap_or(0));
         let body_end = segment.plan.tail.map_or_else(
             || {
-
                 if natural_final {
                     self.clock.end
                 } else {
@@ -94,7 +92,6 @@ impl PcmStore {
                 }
             },
             |(begin, _)| {
-
                 (begin - BLOCK * (1 + i64::from(segment.plan.has_head))).max(self.clock.origin)
             },
         );
@@ -176,7 +173,6 @@ impl PcmStore {
             fresh,
             PREVIEW_SAMPLE_RATE,
             PREVIEW_BLOCK_SAMPLES,
-
             0.0,
         )?;
         let pending = segment

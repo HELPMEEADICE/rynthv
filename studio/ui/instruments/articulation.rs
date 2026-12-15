@@ -10,8 +10,8 @@ mod dock;
 mod rules;
 mod shortcuts;
 pub use dock::toolbar;
-pub use shortcuts::shortcuts;
 use rules::{BUTTONS, TECHNIQUES, Technique, incompatible, matches_button};
+pub use shortcuts::shortcuts;
 
 pub(crate) fn title(name: &str) -> String {
     super::native_label(&format!("Articulation_{name}")).to_owned()
@@ -104,7 +104,11 @@ impl Selection {
             }
         };
         if let Some(crate::ui::piano::Gesture::Create { id, .. }) = app.gesture {
-            if let Some(note) = app.editor.group_mut().and_then(|group| group.notes.iter_mut().find(|note| note.id == id)) {
+            if let Some(note) = app
+                .editor
+                .group_mut()
+                .and_then(|group| group.notes.iter_mut().find(|note| note.id == id))
+            {
                 apply(note);
             }
         } else {

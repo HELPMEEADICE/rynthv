@@ -1,7 +1,4 @@
-use super::{
-    Result, archive::Archive, id, program::Program, render::WAVE_PROGRAM,
-    tensor::Tensor,
-};
+use super::{Result, archive::Archive, id, program::Program, render::WAVE_PROGRAM, tensor::Tensor};
 use std::sync::{Arc, atomic::AtomicBool};
 
 pub struct WaveStream {
@@ -18,8 +15,14 @@ pub struct WaveStream {
 impl WaveStream {
     pub fn new(archive: Arc<Archive>, input: Tensor, seeds: Tensor, pitch: Vec<f32>) -> Self {
         Self {
-            archive, program: None, input, seeds, pitch, controls: Vec::new(),
-            next: 256, published: 0,
+            archive,
+            program: None,
+            input,
+            seeds,
+            pitch,
+            controls: Vec::new(),
+            next: 256,
+            published: 0,
         }
     }
     pub fn ready(&self) -> usize {
@@ -38,21 +41,25 @@ impl WaveStream {
             shape[1] = count;
             t.view(shape, t.strides.clone(), 0)
         };
-        if self.program.is_none(){
-            self.program = Some(Program::new(self.archive.clone(), id(WAVE_PROGRAM), cancel.clone())?);
+        if self.program.is_none() {
+            self.program = Some(Program::new(
+                self.archive.clone(),
+                id(WAVE_PROGRAM),
+                cancel.clone(),
+            )?);
         }
-        let program=self.program.as_mut().unwrap();
+        let program = self.program.as_mut().unwrap();
         program.set_cancel(cancel);
-        let inputs = vec![
-            (900, prefix(&self.input)?),
-            (910, prefix(&self.seeds)?),
-        ];
+        let inputs = vec![(900, prefix(&self.input)?), (910, prefix(&self.seeds)?)];
         let (out, safe) = program.run_stable(inputs)?;
         program.release_inputs();
         let primary = out.get(&931).ok_or("Instrument primary source absent")?;
         let noise = out.get(&941).ok_or("Instrument noise source absent")?;
-        if primary.shape != noise.shape || primary.shape.len() != 3
-            || primary.shape[0] != 1 || primary.shape[2] != 4 {
+        if primary.shape != noise.shape
+            || primary.shape.len() != 3
+            || primary.shape[0] != 1
+            || primary.shape[2] != 4
+        {
             return Err("Invalid instrument source stream".into());
         }
         let until = if finished { primary.shape[1] } else { safe };
@@ -66,12 +73,20 @@ impl WaveStream {
             }
         }
         super::completion::apply(&mut sources, self.published, frames * 240, 8);
-        if sources.iter().any(|x| !x.is_finite()) { return Err("Nonfinite instrument source".into()); }
-        if !sources.is_empty() { emit(self.published, sources)?; }
+        if sources.iter().any(|x| !x.is_finite()) {
+            return Err("Nonfinite instrument source".into());
+        }
+        if !sources.is_empty() {
+            emit(self.published, sources)?;
+        }
         self.published = until;
-        self.next = if self.next==256 {2048} else {self.next.saturating_mul(4)};
+        self.next = if self.next == 256 {
+            2048
+        } else {
+            self.next.saturating_mul(4)
+        };
         if frames.saturating_sub(self.next) < self.next / 2 {
-            self.next=frames;
+            self.next = frames;
         }
         Ok(finished)
     }

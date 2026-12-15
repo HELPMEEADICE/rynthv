@@ -59,8 +59,15 @@ pub fn draw_notes(app: &App, ui: &Ui, canvas: Rect, groups: &[SceneGroup]) {
     let drawing_pitch = app.piano_tool.is_pitch();
     for g in groups {
         let active = app.editor.reference == Some(g.reference.id);
-        let issues=crate::synthesis::plan::note_issues::timeline(g.notes.iter().map(|n|
-            (n.id,n.onset,n.duration,n.pitch.saturating_add(g.reference.pitch_offset),n.muted())));
+        let issues = crate::synthesis::plan::note_issues::timeline(g.notes.iter().map(|n| {
+            (
+                n.id,
+                n.onset,
+                n.duration,
+                n.pitch.saturating_add(g.reference.pitch_offset),
+                n.muted(),
+            )
+        }));
         let painter = ui.painter().with_clip_rect(
             clip_rect(&g.reference, canvas, &app.view.piano).intersect(ui.clip_rect()),
         );
@@ -85,7 +92,8 @@ pub fn draw_notes(app: &App, ui: &Ui, canvas: Rect, groups: &[SceneGroup]) {
                 app,
             );
             let selected = active && !drawing_pitch && app.editor.selected.contains(&note.id);
-            let invalid=issues.contains_key(&note.id)||super::phonemes::error(app,&g.reference,note).is_some();
+            let invalid = issues.contains_key(&note.id)
+                || super::phonemes::error(app, &g.reference, note).is_some();
             let color = if note.muted() || invalid {
                 MUTED().gamma_multiply(0.4)
             } else if selected {
@@ -123,9 +131,16 @@ pub fn draw_notes(app: &App, ui: &Ui, canvas: Rect, groups: &[SceneGroup]) {
                     StrokeKind::Inside,
                 );
             }
-            if app.editor.current_track().is_instrument(){
-                crate::ui::instruments::articulation::note_symbols(app,g.reference.id,ui,note,r,painter.clip_rect(),
-                    if active { foreground(color) } else { MUTED() });
+            if app.editor.current_track().is_instrument() {
+                crate::ui::instruments::articulation::note_symbols(
+                    app,
+                    g.reference.id,
+                    ui,
+                    note,
+                    r,
+                    painter.clip_rect(),
+                    if active { foreground(color) } else { MUTED() },
+                );
                 continue;
             }
             painter
@@ -170,7 +185,11 @@ pub fn headers(app: &mut App, ui: &mut Ui, canvas: Rect, groups: &[SceneGroup]) 
             .group(&g.reference.group_id)
             .map(|g| g.name.as_str())
             .unwrap_or("");
-        let name = if name == "main" { crate::i18n::t("主音符组") } else { name };
+        let name = if name == "main" {
+            crate::i18n::t("主音符组")
+        } else {
+            name
+        };
         let ink = foreground(color);
         let text = painter.layout_no_wrap(name.into(), FontId::proportional(12.0), ink);
         if let Some(tag) = label_rect(r, canvas, text.size().x + 12.0) {

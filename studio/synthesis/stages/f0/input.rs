@@ -1,5 +1,5 @@
-use crate::synthesis::voice::{Result, VoiceError};
 use super::features::FeaturePhones;
+use crate::synthesis::voice::{Result, VoiceError};
 
 use super::{
     F0Stage, TimedPhone,
@@ -19,7 +19,6 @@ pub(super) struct PitchInput {
 }
 
 impl F0Stage<'_> {
-
     pub(super) fn prepare_input(
         &self,
         notes: &[FrontendNote],
@@ -45,14 +44,14 @@ impl F0Stage<'_> {
         for _ in &notes {
             fixed_style.extend_from_slice(&self.fixed_style);
         }
-        let phone_features=self.features.prepare_phones(phones)?;
+        let phone_features = self.features.prepare_phones(phones)?;
         let mut phone_to_note = Vec::with_capacity(phones.len());
         let mut phone_frames = Vec::with_capacity(phones.len());
         let tokens = phone_features.noise_tokens(phones)?;
         let mut vowel_mask = Vec::with_capacity(frames);
         let mut last_note = 0;
         let mut per_note_frames = vec![0_usize; notes.len()];
-        for (phone,&is_vowel) in phones.iter().zip(&phone_features.vowels) {
+        for (phone, &is_vowel) in phones.iter().zip(&phone_features.vowels) {
             if phone.note_index >= notes.len() || phone.note_index < last_note {
                 return Err(VoiceError::new(
                     "F0 phones are not ordered by their prepared note records",

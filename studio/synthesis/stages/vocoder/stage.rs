@@ -19,12 +19,12 @@ pub struct VocoderStage<'a> {
     pub(crate) modules: Modules,
     pub(crate) condition: VocoderCondition,
     pub(crate) positional: Option<PositionalGru>,
-    pub(crate) effects:Option<super::effects::EffectTimeline>,
-    pub(crate) compatible_dispatch:bool,
+    pub(crate) effects: Option<super::effects::EffectTimeline>,
+    pub(crate) compatible_dispatch: bool,
     pub(crate) native_dds: bool,
-    pub(crate) independent_branches:bool,
-    pub(crate) streamed_frame_noise:bool,
-    pub(crate) editor_seed_source:Option<std::sync::Arc<[u64]>>,
+    pub(crate) independent_branches: bool,
+    pub(crate) streamed_frame_noise: bool,
+    pub(crate) editor_seed_source: Option<std::sync::Arc<[u64]>>,
 }
 
 pub struct VocoderParameters {
@@ -33,7 +33,7 @@ pub struct VocoderParameters {
     pub harmonic_parameters: Sequence,
     pub excitation: Vec<ExcitationFrame>,
     pub metadata: Vec<FrameMetadata>,
-    pub effects:Vec<Option<super::effects::FrameEffect>>,
+    pub effects: Vec<Option<super::effects::FrameEffect>>,
 }
 
 impl<'a> VocoderStage<'a> {
@@ -64,8 +64,13 @@ impl<'a> VocoderStage<'a> {
         };
         let positional = modules
             .recurrent_sampler
-            .map(|sampler| if compact { PositionalGru::prepare_compact(tree, sampler) }
-                else { PositionalGru::prepare(tree, sampler) })
+            .map(|sampler| {
+                if compact {
+                    PositionalGru::prepare_compact(tree, sampler)
+                } else {
+                    PositionalGru::prepare(tree, sampler)
+                }
+            })
             .transpose()?;
 
         let condition_channels = match &positional {
@@ -90,26 +95,35 @@ impl<'a> VocoderStage<'a> {
             modules,
             condition,
             positional,
-            effects:None,
-            compatible_dispatch:false,
+            effects: None,
+            compatible_dispatch: false,
             native_dds: false,
-            independent_branches:false,
-            streamed_frame_noise:false,
-            editor_seed_source:None,
+            independent_branches: false,
+            streamed_frame_noise: false,
+            editor_seed_source: None,
         })
     }
 
-    pub fn set_editor_controls(&mut self,phrase:&crate::synthesis::score::PreparedPhrase,origin:f64) {
-        self.effects=Some(super::effects::EffectTimeline::new(phrase,origin));
+    pub fn set_editor_controls(
+        &mut self,
+        phrase: &crate::synthesis::score::PreparedPhrase,
+        origin: f64,
+    ) {
+        self.effects = Some(super::effects::EffectTimeline::new(phrase, origin));
     }
 
-    pub fn set_compatible_dispatch(&mut self) {self.compatible_dispatch=true;self.independent_branches=true;}
+    pub fn set_compatible_dispatch(&mut self) {
+        self.compatible_dispatch = true;
+        self.independent_branches = true;
+    }
     pub fn set_native_dds(&mut self) {
         self.native_dds = true;
         self.independent_branches = true;
     }
-    pub fn set_editor_seed_source(&mut self,seeds:std::sync::Arc<[u64]>) {
-        self.editor_seed_source=Some(seeds);self.streamed_frame_noise=true;self.independent_branches=true;
+    pub fn set_editor_seed_source(&mut self, seeds: std::sync::Arc<[u64]>) {
+        self.editor_seed_source = Some(seeds);
+        self.streamed_frame_noise = true;
+        self.independent_branches = true;
     }
 
     pub fn parameters(

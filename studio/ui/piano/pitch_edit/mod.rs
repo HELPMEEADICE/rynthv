@@ -158,11 +158,22 @@ fn start(app: &mut App, ctx: &Context, canvas: Rect, pos: Pos2, button: PointerB
     true
 }
 
-fn sample(app: &App, canvas: Rect, reference: &GroupRef, pos: Pos2, button: PointerButton) -> (i64, f64) {
+fn sample(
+    app: &App,
+    canvas: Rect,
+    reference: &GroupRef,
+    pos: Pos2,
+    button: PointerButton,
+) -> (i64, f64) {
     let pos = clip_rect(reference, canvas, &app.view.piano).clamp(pos);
     let beat = beat_at(canvas, &app.view.piano, pos.x);
-    let global = if button == PointerButton::Primary { crate::ui::graph_points::time(app, beat) } else { ticks(beat) };
-    let time = global.clamp(reference.blick_absolute_begin, reference.visible_end())
+    let global = if button == PointerButton::Primary {
+        crate::ui::graph_points::time(app, beat)
+    } else {
+        ticks(beat)
+    };
+    let time = global
+        .clamp(reference.blick_absolute_begin, reference.visible_end())
         .saturating_sub(reference.blick_offset);
     let midi = (app.view.top_pitch + 0.5 - (pos.y - canvas.top()) / app.view.row_height)
         .clamp(0.0, 127.0) as f64
@@ -218,10 +229,19 @@ fn apply(app: &mut App) {
                 .map(|(&time, &value)| (time, value))
                 .collect();
             if let [(time, pitch)] = points[..] {
-                let begin = gesture.reference.blick_absolute_begin.saturating_sub(gesture.reference.blick_offset);
-                let end = gesture.reference.visible_end().saturating_sub(gesture.reference.blick_offset);
-                if time < end { points.push((time.saturating_add(step).min(end), pitch)); }
-                else if time > begin { points.insert(0, (time.saturating_sub(step).max(begin), pitch)); }
+                let begin = gesture
+                    .reference
+                    .blick_absolute_begin
+                    .saturating_sub(gesture.reference.blick_offset);
+                let end = gesture
+                    .reference
+                    .visible_end()
+                    .saturating_sub(gesture.reference.blick_offset);
+                if time < end {
+                    points.push((time.saturating_add(step).min(end), pitch));
+                } else if time > begin {
+                    points.insert(0, (time.saturating_sub(step).max(begin), pitch));
+                }
             }
             pitch::replace_curve(&mut group.pitch_controls, &points);
         } else {

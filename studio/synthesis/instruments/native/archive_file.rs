@@ -73,9 +73,14 @@ pub(super) fn read_index(
     read_at(file, layout.end, &mut nodes)?;
     let root: [u8; 32] = nodes[nodes.len() - 32..].try_into().unwrap();
     let mut footer = [0; 256];
-    file.read_exact(&mut footer).map_err(|error| error.to_string())?;
+    file.read_exact(&mut footer)
+        .map_err(|error| error.to_string())?;
     let profile = super::archive::signature(&footer, &root)?;
-    let tree = DigestTree { nodes, leaves: layout.leaves, root };
+    let tree = DigestTree {
+        nodes,
+        leaves: layout.leaves,
+        root,
+    };
     let mut index = Vec::with_capacity(length);
     let mut buffer = vec![0; layout.block_size.min(layout.end).min(BLOCK_READ_BUFFER)];
     file.seek(SeekFrom::Start(0)).map_err(|e| e.to_string())?;

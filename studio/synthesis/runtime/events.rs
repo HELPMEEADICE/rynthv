@@ -1,6 +1,13 @@
 use super::worker::Event;
 use eframe::egui;
-use std::{sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc::{SendError, Sender}}, time::Duration};
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{SendError, Sender},
+    },
+    time::Duration,
+};
 
 #[derive(Clone)]
 pub(super) struct RenderWake {
@@ -10,14 +17,20 @@ pub(super) struct RenderWake {
 
 impl RenderWake {
     pub fn new(repaint: egui::Context) -> Self {
-        Self { repaint, pending: Arc::new(AtomicBool::new(false)) }
+        Self {
+            repaint,
+            pending: Arc::new(AtomicBool::new(false)),
+        }
     }
 
-    pub fn begin_poll(&self) { self.pending.store(false, Ordering::Release); }
+    pub fn begin_poll(&self) {
+        self.pending.store(false, Ordering::Release);
+    }
 
     pub fn request(&self) {
         if !self.pending.swap(true, Ordering::AcqRel) {
-            self.repaint.request_repaint_after_for(Duration::from_millis(33), egui::ViewportId::ROOT);
+            self.repaint
+                .request_repaint_after_for(Duration::from_millis(33), egui::ViewportId::ROOT);
         }
     }
 }
@@ -33,10 +46,19 @@ impl Events {
     }
 
     pub fn send(&self, event: Event) -> Result<(), SendError<Event>> {
-        let urgent = matches!(&event, Event::Voice { .. } | Event::Ready | Event::ContextRequired { .. } | Event::Error { .. });
+        let urgent = matches!(
+            &event,
+            Event::Voice { .. }
+                | Event::Ready
+                | Event::ContextRequired { .. }
+                | Event::Error { .. }
+        );
         self.sender.send(event)?;
-        if urgent { self.wake.repaint.request_repaint_of(egui::ViewportId::ROOT); }
-        else { self.wake.request(); }
+        if urgent {
+            self.wake.repaint.request_repaint_of(egui::ViewportId::ROOT);
+        } else {
+            self.wake.request();
+        }
         Ok(())
     }
 }

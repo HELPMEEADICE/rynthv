@@ -1,7 +1,7 @@
 use crate::synthesis::{
     stages::f0::{
         TimedPhone,
-        features::{FeatureEncoding, FeatureInputs, FeatureNetwork,FeaturePhones},
+        features::{FeatureEncoding, FeatureInputs, FeatureNetwork, FeaturePhones},
         frontend::{FrontendNote, NoteFeatures, NoteFrontend},
     },
     voice::{Result, VoiceError},
@@ -21,7 +21,6 @@ pub(super) struct TimbreFeatureInputs<'a> {
 }
 
 impl TimbreNetwork<'_> {
-
     pub fn prepare_features(
         &self,
         notes: &[FrontendNote],
@@ -70,7 +69,7 @@ impl TimbreNetwork<'_> {
             .range_normalizer(frontend.normalizer_node)?
             .normalize(&notes.values, &mut normalized_notes, true)
             .map_err(|error| VoiceError::new(error.to_string()))?;
-        let phone_features=network.prepare_phones(phones)?;
+        let phone_features = network.prepare_phones(phones)?;
         let mut phone_to_note = Vec::with_capacity(phones.len());
         let mut phone_durations = Vec::with_capacity(phones.len());
         let mut per_note_frames = vec![0_usize; notes.frame_counts.len()];

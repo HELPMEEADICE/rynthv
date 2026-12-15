@@ -7,7 +7,9 @@ pub(super) const EXTENSIONS: &[&str] = &["wav", "mp3", "flac", "ogg", "aif", "ai
 
 pub(super) fn supports(path: &Path) -> bool {
     path.extension().is_some_and(|extension| {
-        EXTENSIONS.iter().any(|candidate| extension.eq_ignore_ascii_case(candidate))
+        EXTENSIONS
+            .iter()
+            .any(|candidate| extension.eq_ignore_ascii_case(candidate))
     })
 }
 
@@ -29,7 +31,12 @@ impl App {
         self.import_audio_path(target, path, ctx);
     }
 
-    pub(super) fn import_audio_path(&mut self, target: Option<EntityId>, path: PathBuf, ctx: &Context) {
+    pub(super) fn import_audio_path(
+        &mut self,
+        target: Option<EntityId>,
+        path: PathBuf,
+        ctx: &Context,
+    ) {
         if !supports(&path) {
             self.error = Some("PROJECT_UNSUPPORTED_FORMAT".into());
             return;

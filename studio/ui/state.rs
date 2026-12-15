@@ -92,7 +92,7 @@ pub struct ViewState {
     pub auto_hidden: std::collections::HashSet<Column>,
     #[serde(skip)]
     pub focused_panel: Option<Column>,
-    #[serde(default="panel_order")]
+    #[serde(default = "panel_order")]
     pub panel_order: Vec<Column>,
     pub panel_width: f32,
     pub arrangement_first: bool,
@@ -110,7 +110,7 @@ pub struct ViewState {
     pub phonemes: bool,
     #[serde(default)]
     pub instrument_lanes: super::instruments::lanes::InstrumentLanes,
-    #[serde(default="dock_position")]
+    #[serde(default = "dock_position")]
     pub instrument_dock: [f32; 2],
 }
 impl Default for ViewState {
@@ -174,7 +174,9 @@ impl ViewState {
     }
 
     pub fn show(&mut self, column: Column) {
-        if !self.columns.contains(&column) { self.toggle(column); }
+        if !self.columns.contains(&column) {
+            self.toggle(column);
+        }
         self.focused_panel = Some(column);
     }
     pub fn toggle(&mut self, column: Column) {
@@ -184,13 +186,20 @@ impl ViewState {
         }
         if self.columns.contains(&column) {
             self.columns.retain(|c| *c != column);
-            if self.focused_panel == Some(column) { self.focused_panel = None; }
+            if self.focused_panel == Some(column) {
+                self.focused_panel = None;
+            }
         } else {
             self.focused_panel = Some(column);
-            if !self.panel_order.contains(&column){self.panel_order.push(column);}
-            let rank = self.panel_order.iter().position(|c|*c==column).unwrap();
-            let index = self.columns.iter().position(|c|
-                self.panel_order.iter().position(|p|p==c).unwrap()>rank).unwrap_or(self.columns.len());
+            if !self.panel_order.contains(&column) {
+                self.panel_order.push(column);
+            }
+            let rank = self.panel_order.iter().position(|c| *c == column).unwrap();
+            let index = self
+                .columns
+                .iter()
+                .position(|c| self.panel_order.iter().position(|p| p == c).unwrap() > rank)
+                .unwrap_or(self.columns.len());
             self.columns.insert(index, column);
         }
     }
@@ -206,13 +215,19 @@ impl ViewState {
     }
     pub fn valid(&self) -> bool {
         self.panel_order.contains(&Column::Editor)
-            && self.panel_order.iter().collect::<std::collections::HashSet<_>>().len()==self.panel_order.len()
-            && self.columns.iter().all(|c|self.panel_order.contains(c))
-            && self.columns
-            .iter()
-            .filter(|c| **c == Column::Editor)
-            .count()
-            == 1
+            && self
+                .panel_order
+                .iter()
+                .collect::<std::collections::HashSet<_>>()
+                .len()
+                == self.panel_order.len()
+            && self.columns.iter().all(|c| self.panel_order.contains(c))
+            && self
+                .columns
+                .iter()
+                .filter(|c| **c == Column::Editor)
+                .count()
+                == 1
             && self
                 .columns
                 .iter()
@@ -223,11 +238,9 @@ impl ViewState {
             && (120.0..=600.0).contains(&self.panel_width)
             && self.arrangement_height.is_finite()
             && (28.0..=1000.0).contains(&self.arrangement_height)
-            && [&self.piano, &self.arrangement].iter().all(|v| {
-                v.start.is_finite()
-                    && v.beat_width.is_finite()
-                    && v.beat_width>0.0
-            })
+            && [&self.piano, &self.arrangement]
+                .iter()
+                .all(|v| v.start.is_finite() && v.beat_width.is_finite() && v.beat_width > 0.0)
             && (2.0..=100.0).contains(&self.arrangement.beat_width)
             && (10.0..=500.0).contains(&self.piano.beat_width)
             && self.top_pitch.is_finite()
@@ -237,7 +250,10 @@ impl ViewState {
             && [4, 8, 16, 32, 64, 128].contains(&self.grid)
             && self.lanes.len() <= 16
             && self.instrument_lanes.valid()
-            && self.instrument_dock.iter().all(|v|v.is_finite() && (0.0..=1.0).contains(v))
+            && self
+                .instrument_dock
+                .iter()
+                .all(|v| v.is_finite() && (0.0..=1.0).contains(v))
             && self.lanes.iter().all(|l| {
                 l.height.is_finite()
                     && (64.0..=600.0).contains(&l.height)
@@ -246,10 +262,20 @@ impl ViewState {
             })
     }
 }
-fn panel_order()->Vec<Column> {
-    vec![Column::Editor,Column::Voice,Column::Note,Column::Dictionary,Column::Effects,Column::Render,Column::Script]
+fn panel_order() -> Vec<Column> {
+    vec![
+        Column::Editor,
+        Column::Voice,
+        Column::Note,
+        Column::Dictionary,
+        Column::Effects,
+        Column::Render,
+        Column::Script,
+    ]
 }
-fn dock_position()->[f32;2] {[0.5,0.94]}
+fn dock_position() -> [f32; 2] {
+    [0.5, 0.94]
+}
 #[derive(Clone, Copy)]
 pub enum DragPayload {
     Column(Column),

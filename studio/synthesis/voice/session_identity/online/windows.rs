@@ -20,7 +20,6 @@ use native::Handle;
 pub(super) fn sources() -> Result<Vec<OnlineContextSource>> {
     let mut sources = Vec::new();
     for process_id in process::candidate_process_ids()? {
-
         let Ok(process) = Handle::process(process_id, false) else {
             continue;
         };
@@ -54,7 +53,11 @@ pub(super) fn read_field(process_id: u32) -> Result<Zeroizing<Vec<u8>>> {
 
     let _verified_executable = verify_executable(&path, &layout.executable_sha256)?;
     let (base, size) = process::main_module(process_id, &path)?;
-    if layout.singleton_offset.checked_add(size_of::<u64>()).is_none_or(|end| end > size) {
+    if layout
+        .singleton_offset
+        .checked_add(size_of::<u64>())
+        .is_none_or(|end| end > size)
+    {
         return Err(VoiceError::new("原编辑器的主模块范围不符合已验证版本。"));
     }
     let slot = base

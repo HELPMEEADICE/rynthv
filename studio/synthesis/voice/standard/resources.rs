@@ -21,7 +21,8 @@ pub(super) fn resolve(bank: &Discovered) -> Result<StdResources> {
         .parent()
         .ok_or_else(|| VoiceError::new("RynthV executable has no resource directory"))?
         .join("std-resources");
-    let settings = crate::synthesis::settings::SynthesisSettings::load().map_err(VoiceError::new)?;
+    let settings =
+        crate::synthesis::settings::SynthesisSettings::load().map_err(VoiceError::new)?;
     use crate::synthesis::settings::PhonemeVersion;
     let version = if bank.family == VoiceFamily::R1Std {
         PhonemeVersion::R1Std

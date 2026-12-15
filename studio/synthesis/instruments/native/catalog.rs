@@ -129,7 +129,9 @@ pub fn scan(settings: &InstrumentSettings, cancel: Arc<AtomicBool>) -> Result<Ca
                                 None => 0.,
                                 _ => return fail("Invalid instrument model gain"),
                             };
-                            if !gain_db.is_finite() || (gain_db > -100. && !10f32.powf(gain_db * 0.05).is_finite()) {
+                            if !gain_db.is_finite()
+                                || (gain_db > -100. && !10f32.powf(gain_db * 0.05).is_finite())
+                            {
                                 return fail("Invalid instrument model gain");
                             }
                             let pitch_range =
@@ -152,18 +154,22 @@ pub fn scan(settings: &InstrumentSettings, cancel: Arc<AtomicBool>) -> Result<Ca
                                 None
                             };
                             let name = metadata::name(&root, nonce)?;
-                            let vendor = super::manifest::vendor(&rev, &name, &selection.revision.to_string())
-                                .unwrap_or_default();
+                            let vendor = super::manifest::vendor(
+                                &rev,
+                                &name,
+                                &selection.revision.to_string(),
+                            )
+                            .unwrap_or_default();
                             let artwork = if vendor.is_empty() {
                                 display.lookup_unique_name(&name)
                             } else {
                                 display.lookup(&name, &vendor)
                             }
-                                .and_then(|m| m.icon_path.as_ref())
-                                .filter(|p| {
-                                    std::fs::metadata(p).is_ok_and(|m| m.len() <= 8 * 1024 * 1024)
-                                })
-                                .and_then(|path| std::path::absolute(path).ok());
+                            .and_then(|m| m.icon_path.as_ref())
+                            .filter(|p| {
+                                std::fs::metadata(p).is_ok_and(|m| m.len() <= 8 * 1024 * 1024)
+                            })
+                            .and_then(|path| std::path::absolute(path).ok());
                             let vocabulary = super::vocabulary::read(&root, nonce)?;
                             mains.push(Entry {
                                 selection: selection.clone(),
@@ -174,18 +180,19 @@ pub fn scan(settings: &InstrumentSettings, cancel: Arc<AtomicBool>) -> Result<Ca
                                 pitch_range,
                                 gain_db,
                                 microphones: metadata::microphone_order(&root)?
-                                    .into_iter().map(|(name,_)|name).collect(),
+                                    .into_iter()
+                                    .map(|(name, _)| name)
+                                    .collect(),
                                 close_microphones: metadata::placements(&extra)?,
                                 identity: identity(&path)?,
                                 room,
                                 artwork,
-                                explicit_vibrato: super::protocol::Protocol::from_main(&a)?.explicit_vibrato(),
+                                explicit_vibrato: super::protocol::Protocol::from_main(&a)?
+                                    .explicit_vibrato(),
                                 articulations: vocabulary.supported(),
                                 auxiliary_articulations: vocabulary.auxiliary_only(),
                             });
-                        } else if a.contains(&id(PROGRAMS[0]))
-                            && a.contains(&id(PROGRAMS[1]))
-                        {
+                        } else if a.contains(&id(PROGRAMS[0])) && a.contains(&id(PROGRAMS[1])) {
                             aux.push(path.clone());
                         }
                         Ok(())
@@ -219,7 +226,9 @@ pub fn scan(settings: &InstrumentSettings, cancel: Arc<AtomicBool>) -> Result<Ca
     });
     use_latest_artwork(&mut out);
     out.entries.sort_by(|a, b| {
-        a.name.to_lowercase().cmp(&b.name.to_lowercase())
+        a.name
+            .to_lowercase()
+            .cmp(&b.name.to_lowercase())
             .then(a.selection.database_id.cmp(&b.selection.database_id))
             .then(b.selection.revision.cmp(&a.selection.revision))
     });
@@ -232,18 +241,25 @@ fn use_latest_artwork(catalog: &mut Catalog) {
         .entries
         .iter()
         .map(|entry| (&entry.selection, entry.artwork.as_ref()))
-        .chain(catalog.unavailable.iter().map(|entry| (&entry.selection, None)));
+        .chain(
+            catalog
+                .unavailable
+                .iter()
+                .map(|entry| (&entry.selection, None)),
+        );
     for (selection, artwork) in revisions {
         let revision = selection.revision;
-        let newest = latest.entry(selection.database_id.clone()).or_insert_with(|| {
-            (revision, artwork.cloned())
-        });
+        let newest = latest
+            .entry(selection.database_id.clone())
+            .or_insert_with(|| (revision, artwork.cloned()));
         if revision > newest.0 {
             *newest = (revision, artwork.cloned());
         }
     }
     for entry in &mut catalog.entries {
-        entry.artwork.clone_from(&latest[&entry.selection.database_id].1);
+        entry
+            .artwork
+            .clone_from(&latest[&entry.selection.database_id].1);
     }
 }
 fn directories(p: &Path) -> Result<Vec<std::path::PathBuf>> {

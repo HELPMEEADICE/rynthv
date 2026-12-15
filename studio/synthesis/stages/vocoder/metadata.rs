@@ -8,7 +8,6 @@ pub fn from_timbre(
     controls: Option<&Sequence>,
     physical_frames: usize,
 ) -> Result<Vec<FrameMetadata>> {
-
     let Some(controls) = controls else {
         let mut metadata = Vec::new();
         metadata

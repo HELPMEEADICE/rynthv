@@ -2,7 +2,10 @@ use super::controls::*;
 use crate::{
     app::App,
     model::Extra,
-    synthesis::{runtime::{ExportRequest, export_directory}, audio::AudioFileFormat},
+    synthesis::{
+        audio::AudioFileFormat,
+        runtime::{ExportRequest, export_directory},
+    },
     ui::{theme::*, track_color::TrackColors},
 };
 use eframe::egui::*;
@@ -55,14 +58,29 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
         let mut name = string(&config, "filename");
         field(ui, &mut name);
         config.insert("filename".into(), name.into());
-        let flag = |key: &str| config.get(key).and_then(serde_json::Value::as_bool).unwrap_or(false);
-        let (gain, pan, mut effects) = (flag("bypassGain"), flag("bypassPan"), flag("bypassEffects"));
+        let flag = |key: &str| {
+            config
+                .get(key)
+                .and_then(serde_json::Value::as_bool)
+                .unwrap_or(false)
+        };
+        let (gain, pan, mut effects) =
+            (flag("bypassGain"), flag("bypassPan"), flag("bypassEffects"));
         let mut levels = gain && pan;
-        if ui.add(Checkbox::new(&mut levels, crate::i18n::t("Bypass mixer volume and pan")).indeterminate(gain != pan)).changed() {
+        if ui
+            .add(
+                Checkbox::new(&mut levels, crate::i18n::t("Bypass mixer volume and pan"))
+                    .indeterminate(gain != pan),
+            )
+            .changed()
+        {
             config.insert("bypassGain".into(), levels.into());
             config.insert("bypassPan".into(), levels.into());
         }
-        if ui.checkbox(&mut effects, crate::i18n::t("绕过效果")).changed() {
+        if ui
+            .checkbox(&mut effects, crate::i18n::t("绕过效果"))
+            .changed()
+        {
             config.insert("bypassEffects".into(), effects.into());
         }
         ui.add_space(12.0);
@@ -70,7 +88,8 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
         export_clicked = ui
             .add_enabled(
                 ready,
-                Button::new(crate::i18n::t("导出为文件")).min_size(vec2(ui.available_width(), 28.0)),
+                Button::new(crate::i18n::t("导出为文件"))
+                    .min_size(vec2(ui.available_width(), 28.0)),
             )
             .clicked();
         if app.synthesis.is_exporting() {
@@ -136,8 +155,15 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
     });
     section(ui, crate::i18n::t("格式"), |ui| {
         ui.weak(crate::i18n::t("文件格式"));
-        let mut file_format = config.get("audioFormat").and_then(serde_json::Value::as_str).unwrap_or("wav").to_owned();
-        let formats: Vec<_> = AudioFileFormat::ALL.iter().map(|format| (format.id().to_owned(), format.label())).collect();
+        let mut file_format = config
+            .get("audioFormat")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("wav")
+            .to_owned();
+        let formats: Vec<_> = AudioFileFormat::ALL
+            .iter()
+            .map(|format| (format.id().to_owned(), format.label()))
+            .collect();
         combo(ui, "audio-file-format", &mut file_format, &formats);
         let flac = file_format == "flac";
         let opus = file_format == "opus";
@@ -147,7 +173,8 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
             config.insert("bitDepth".into(), 24.into());
         }
         if (opus && config.get("sampleRate").and_then(serde_json::Value::as_u64) != Some(48000))
-            || (mp3 && config.get("sampleRate").and_then(serde_json::Value::as_u64) == Some(96000)) {
+            || (mp3 && config.get("sampleRate").and_then(serde_json::Value::as_u64) == Some(96000))
+        {
             config.insert("sampleRate".into(), 48000.into());
         }
         numeric(
@@ -157,14 +184,34 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
             crate::i18n::t("声道"),
             &[(1, crate::i18n::t("单声道")), (2, crate::i18n::t("立体声"))],
         );
-        render_choice(ui, &mut config, "aspirationFormat", "气声输出", &[
-            ("noAspiration","Combined"), ("separateAspiration","Separate files"),
-            ("onlyMain","Primary only"), ("onlyAspiration","Aspiration only"),
-        ]);
-        render_choice(ui, &mut config, "labExport", "Phoneme labels (.lab)", &[
-            ("none","无"), ("withAudio","Audio + phoneme labels"), ("labelsOnly","Phoneme labels only"),
-        ]);
-        let depths = [(16, crate::i18n::t("16 位")), (24, crate::i18n::t("24 位")), (32, crate::i18n::t("32 位浮点"))];
+        render_choice(
+            ui,
+            &mut config,
+            "aspirationFormat",
+            "气声输出",
+            &[
+                ("noAspiration", "Combined"),
+                ("separateAspiration", "Separate files"),
+                ("onlyMain", "Primary only"),
+                ("onlyAspiration", "Aspiration only"),
+            ],
+        );
+        render_choice(
+            ui,
+            &mut config,
+            "labExport",
+            "Phoneme labels (.lab)",
+            &[
+                ("none", "无"),
+                ("withAudio", "Audio + phoneme labels"),
+                ("labelsOnly", "Phoneme labels only"),
+            ],
+        );
+        let depths = [
+            (16, crate::i18n::t("16 位")),
+            (24, crate::i18n::t("24 位")),
+            (32, crate::i18n::t("32 位浮点")),
+        ];
         numeric(
             ui,
             &mut config,
@@ -177,13 +224,17 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
             &mut config,
             "sampleRate",
             crate::i18n::t("采样率"),
-            if opus { &[(48000, "48000 Hz")] }
-            else if mp3 { &[(44100, "44100 Hz"), (48000, "48000 Hz")] }
-            else { &[
-                (44100, "44100 Hz"),
-                (48000, "48000 Hz"),
-                (96000, "96000 Hz"),
-            ] },
+            if opus {
+                &[(48000, "48000 Hz")]
+            } else if mp3 {
+                &[(44100, "44100 Hz"), (48000, "48000 Hz")]
+            } else {
+                &[
+                    (44100, "44100 Hz"),
+                    (48000, "48000 Hz"),
+                    (96000, "96000 Hz"),
+                ]
+            },
         );
     });
     if config != app.editor.project.render_config || tracks != original_tracks {
@@ -205,7 +256,11 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
 }
 
 fn start_export(app: &mut App) {
-    let request = match ExportRequest::from_project(&app.editor.project, app.path.as_deref(), app.synthesis.library.settings.audio_converter.as_deref()) {
+    let request = match ExportRequest::from_project(
+        &app.editor.project,
+        app.path.as_deref(),
+        app.synthesis.library.settings.audio_converter.as_deref(),
+    ) {
         Ok(request) => request,
         Err(message) => {
             app.synthesis.export_result = Some(Err(message));
@@ -233,16 +288,27 @@ fn start_export(app: &mut App) {
     app.synthesis.export_project(request, app.editor.revision);
 }
 
-fn render_choice(ui: &mut Ui, config: &mut Extra, field: &str, label: &str, choices: &[(&str,&str)]) {
+fn render_choice(
+    ui: &mut Ui,
+    config: &mut Extra,
+    field: &str,
+    label: &str,
+    choices: &[(&str, &str)],
+) {
     ui.weak(crate::i18n::t(label));
     let current = match config.get(field) {
         None => choices[0].0,
         Some(value) => value.as_str().unwrap_or(""),
     };
-    let options: Vec<_> = choices.iter().map(|&(key,title)| (key,crate::i18n::t(title))).collect();
+    let options: Vec<_> = choices
+        .iter()
+        .map(|&(key, title)| (key, crate::i18n::t(title)))
+        .collect();
     let mut selection = current;
-    combo(ui,field,&mut selection,&options);
-    if selection != current { config.insert(field.into(),selection.to_owned().into()); }
+    combo(ui, field, &mut selection, &options);
+    if selection != current {
+        config.insert(field.into(), selection.to_owned().into());
+    }
 }
 
 fn string(config: &Extra, key: &str) -> String {

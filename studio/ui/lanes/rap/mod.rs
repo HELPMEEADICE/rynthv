@@ -46,7 +46,11 @@ pub(super) fn show(app: &mut App, ui: &Ui, response: &Response, canvas: Rect, fo
         let Some(group) = app.editor.project.group(&reference.group_id) else {
             continue;
         };
-        for piece in app.synthesis.visuals(OwnerId::new(reference.id)).flat_map(|v|v.pieces()) {
+        for piece in app
+            .synthesis
+            .visuals(OwnerId::new(reference.id))
+            .flat_map(|v| v.pieces())
+        {
             for predicted in piece.snapshot.data.pitch.rap_controls.iter() {
                 let Some(snapshot) = piece
                     .snapshot
@@ -113,7 +117,6 @@ pub(super) fn show(app: &mut App, ui: &Ui, response: &Response, canvas: Rect, fo
         };
         let points: Vec<_> = (0..=32).map(|i| cell.point(i as f32 / 32.0)).collect();
         if cell.explicit && foreground {
-
             for p in points.windows(2) {
                 painter.add(Shape::convex_polygon(
                     vec![

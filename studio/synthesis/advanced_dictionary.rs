@@ -20,8 +20,8 @@ pub(crate) use lattice::Sound;
 pub use reading::{ReadingGuidance, ReadingPreview};
 pub use registry::ResourceModel;
 use schema::Header;
-pub(crate) use schema::Syllable;
 use schema::Profile;
+pub(crate) use schema::Syllable;
 
 #[derive(Clone, Debug)]
 pub struct ModelInfo {
@@ -83,16 +83,21 @@ struct ModelCache {
 impl ModelCache {
     fn retain(&mut self, model: &Arc<DictionaryModel>) -> Option<Arc<DictionaryModel>> {
         const CAPACITY: usize = 3;
-        if self.recent.front().is_some_and(|current| Arc::ptr_eq(current, model)) {
+        if self
+            .recent
+            .front()
+            .is_some_and(|current| Arc::ptr_eq(current, model))
+        {
             return None;
         }
-        let retired = if let Some(index) = self.recent.iter().position(|m| m.info.id == model.info.id) {
-            self.recent.remove(index)
-        } else if self.recent.len() == CAPACITY {
-            self.recent.pop_back()
-        } else {
-            None
-        };
+        let retired =
+            if let Some(index) = self.recent.iter().position(|m| m.info.id == model.info.id) {
+                self.recent.remove(index)
+            } else if self.recent.len() == CAPACITY {
+                self.recent.pop_back()
+            } else {
+                None
+            };
         self.recent.push_front(model.clone());
         retired
     }
@@ -101,39 +106,56 @@ impl ModelCache {
 static MODELS: LazyLock<Mutex<ModelCache>> = LazyLock::new(|| Mutex::new(ModelCache::default()));
 
 pub(crate) fn current_catalog() -> Result<Arc<registry::Catalog>, String> {
-    if let Some(catalog) = &MODELS.lock().map_err(|_| "Dictionary library unavailable")?.catalog {
+    if let Some(catalog) = &MODELS
+        .lock()
+        .map_err(|_| "Dictionary library unavailable")?
+        .catalog
+    {
         return Ok(catalog.clone());
     }
     let snapshot = Arc::new(registry::scan(&registry::sources()?));
-    Ok(MODELS.lock().map_err(|_| "Dictionary library unavailable")?.catalog.get_or_insert(snapshot).clone())
+    Ok(MODELS
+        .lock()
+        .map_err(|_| "Dictionary library unavailable")?
+        .catalog
+        .get_or_insert(snapshot)
+        .clone())
 }
 
 pub(crate) fn publish_catalog(catalog: Arc<registry::Catalog>) {
-    let mut cache = MODELS.lock().unwrap_or_else(|e|e.into_inner());
+    let mut cache = MODELS.lock().unwrap_or_else(|e| e.into_inner());
     cache.catalog = Some(catalog);
     cache.slots.clear();
     let retired = std::mem::take(&mut cache.recent);
     drop(cache);
     if !retired.is_empty() {
-        let _ = std::thread::Builder::new().name("dictionary-release".into()).spawn(move || drop(retired));
+        let _ = std::thread::Builder::new()
+            .name("dictionary-release".into())
+            .spawn(move || drop(retired));
     }
 }
 
 pub fn registered(id: &str) -> Loaded {
     let (slot, canonical_id) = loop {
         let catalog = current_catalog()?;
-        let resource = catalog.get(id).ok_or_else(|| format!("Missing advanced dictionary: {id}"))?;
+        let resource = catalog
+            .get(id)
+            .ok_or_else(|| format!("Missing advanced dictionary: {id}"))?;
         let path = &resource.path;
         let id = resource.id.as_str();
         let file = ModelFile::new(path, std::fs::metadata(path).map_err(|e| e.to_string())?);
         let mut cache = MODELS
             .lock()
             .map_err(|_| "Dictionary library unavailable")?;
-        if cache.catalog.as_ref().is_none_or(|c| !Arc::ptr_eq(c, &catalog)) { continue; }
+        if cache
+            .catalog
+            .as_ref()
+            .is_none_or(|c| !Arc::ptr_eq(c, &catalog))
+        {
+            continue;
+        }
         let slot = match cache.slots.get(id) {
-            Some(s) if s.file == file => {
-                s.clone()
-            }
+            Some(s) if s.file == file => s.clone(),
             _ => {
                 let slot = Arc::new(Slot {
                     file,
@@ -147,13 +169,20 @@ pub fn registered(id: &str) -> Loaded {
     };
     let id = canonical_id.as_str();
     let model = {
-        let mut value = slot.value.lock().map_err(|_| "Dictionary library unavailable")?;
+        let mut value = slot
+            .value
+            .lock()
+            .map_err(|_| "Dictionary library unavailable")?;
         if let Some(model) = value.as_ref().map_err(Clone::clone)?.upgrade() {
             model
         } else {
             let result = DictionaryModel::load(&slot.file.path).and_then(|model| {
-                if model.info.id != id { return Err(format!("Dictionary model ID differs: {id}")); }
-                if model.file != slot.file { return Err("Dictionary file changed while loading".into()); }
+                if model.info.id != id {
+                    return Err(format!("Dictionary model ID differs: {id}"));
+                }
+                if model.file != slot.file {
+                    return Err("Dictionary file changed while loading".into());
+                }
                 Ok(Arc::new(model))
             });
             *value = result.as_ref().map(Arc::downgrade).map_err(Clone::clone);
@@ -161,10 +190,18 @@ pub fn registered(id: &str) -> Loaded {
         }
     };
     let retired = {
-        let mut cache = MODELS.lock().map_err(|_| "Dictionary library unavailable")?;
-        if cache.slots.get(id).is_some_and(|current| Arc::ptr_eq(current, &slot)) {
+        let mut cache = MODELS
+            .lock()
+            .map_err(|_| "Dictionary library unavailable")?;
+        if cache
+            .slots
+            .get(id)
+            .is_some_and(|current| Arc::ptr_eq(current, &slot))
+        {
             cache.retain(&model)
-        } else { None }
+        } else {
+            None
+        }
     };
     drop(retired);
     Ok(model)
@@ -219,7 +256,8 @@ impl DictionaryModel {
         weights.finish().map_err(|e| e.to_string())?;
         let entries = read_lexicon(compressed, header.lexicon.decoded_bytes)?;
         let mut index = BTreeMap::<String, Vec<usize>>::new();
-        let spellings: std::collections::BTreeSet<_> = entries.iter().map(|e| e.text.as_str()).collect();
+        let spellings: std::collections::BTreeSet<_> =
+            entries.iter().map(|e| e.text.as_str()).collect();
         let mut reading_ids = BTreeMap::<&str, usize>::new();
         for (i, e) in entries.iter().enumerate() {
             let canonical = *reading_ids.entry(e.reading_id.as_str()).or_insert(i);
@@ -231,7 +269,10 @@ impl DictionaryModel {
                 ));
             }
             let written = index.entry(e.text.clone()).or_default();
-            if !written.iter().any(|&row| entries[row].reading_id == e.reading_id) {
+            if !written
+                .iter()
+                .any(|&row| entries[row].reading_id == e.reading_id)
+            {
                 written.push(i);
             }
             for key in [
@@ -268,19 +309,29 @@ impl DictionaryModel {
             .collect();
         let joint = joint::Frontend::compile(header.productive_g2p.as_mut(), &symbols)?;
         let mut target_phones = BTreeMap::<String, usize>::new();
-        if header.productive_g2p.as_ref().is_some_and(|g| g.id == "rynthv.spanish/1" && g.language == "es") {
+        if header
+            .productive_g2p
+            .as_ref()
+            .is_some_and(|g| g.id == "rynthv.spanish/1" && g.language == "es")
+        {
             let language = crate::model::Language::Spanish.id();
             for (i, h) in header.graph.hints.iter().enumerate() {
                 if h.lang != language || h.phoneset != language {
                     continue;
                 }
                 if h.ipa.is_empty() || h.ipa.iter().any(String::is_empty) {
-                    return Err(format!("Missing dictionary target transcription: {}", h.symbol));
+                    return Err(format!(
+                        "Missing dictionary target transcription: {}",
+                        h.symbol
+                    ));
                 }
                 if let Some(old) = target_phones.insert(h.symbol.clone(), i)
                     && header.graph.hints[old].ipa != h.ipa
                 {
-                    return Err(format!("Conflicting dictionary target transcription: {}", h.symbol));
+                    return Err(format!(
+                        "Conflicting dictionary target transcription: {}",
+                        h.symbol
+                    ));
                 }
             }
         }
@@ -306,22 +357,36 @@ impl DictionaryModel {
     }
 
     fn reading_indices(&self, text: &str) -> &[usize] {
-        if let Some(rows) = self.index.get(text) { return rows; }
+        if let Some(rows) = self.index.get(text) {
+            return rows;
+        }
         if self.joint.is_some() && text.len() <= 256 && text.chars().any(char::is_uppercase) {
             let lower = text.to_lowercase();
             if let Some(rows) = self.index.get(&lower)
-                && rows.first().is_some_and(|&i| self.entries[i].text == lower) {
+                && rows.first().is_some_and(|&i| self.entries[i].text == lower)
+            {
                 return rows;
             }
         }
         &[]
     }
 
-    fn reading_entry(&self, text: &str, selected: Option<&str>) -> Result<Option<&schema::Entry>, String> {
+    fn reading_entry(
+        &self,
+        text: &str,
+        selected: Option<&str>,
+    ) -> Result<Option<&schema::Entry>, String> {
         let rows = self.reading_indices(text);
         if let Some(id) = selected {
-            return rows.iter().map(|&i| &self.entries[i]).find(|entry| entry.reading_id == id)
-                .map(Some).ok_or_else(|| "The saved pronunciation is unavailable. Choose another pronunciation.".to_owned());
+            return rows
+                .iter()
+                .map(|&i| &self.entries[i])
+                .find(|entry| entry.reading_id == id)
+                .map(Some)
+                .ok_or_else(|| {
+                    "The saved pronunciation is unavailable. Choose another pronunciation."
+                        .to_owned()
+                });
         }
         Ok(rows.first().map(|&i| &self.entries[i]))
     }
@@ -343,11 +408,15 @@ impl DictionaryModel {
             Some(entry) => Ok(Some(std::borrow::Cow::Borrowed(&entry.syllables))),
             None if let Some(rule) = &self.productive_g2p
                 && rule.id == "rynthv.spanish/1"
-                && rule.language == "es" && crate::synthesis::score::spanish_spelling(text) =>
+                && rule.language == "es"
+                && crate::synthesis::score::spanish_spelling(text) =>
             {
-                let syllables = crate::synthesis::score::dictionary_syllables(text, rule.european, |symbol| {
-                    self.target_phones.get(symbol).map(|&i| self.graph.hints[i].ipa.as_slice())
-                })?;
+                let syllables =
+                    crate::synthesis::score::dictionary_syllables(text, rule.european, |symbol| {
+                        self.target_phones
+                            .get(symbol)
+                            .map(|&i| self.graph.hints[i].ipa.as_slice())
+                    })?;
                 Ok(Some(std::borrow::Cow::Owned(
                     syllables
                         .into_iter()
@@ -396,7 +465,12 @@ impl DictionaryModel {
         Ok(score)
     }
 
-    pub(crate) fn targets(&self, voice: Option<&str>, s: &schema::Syllable,allow_suggested_singing:bool) -> prosody::Targets {
+    pub(crate) fn targets(
+        &self,
+        voice: Option<&str>,
+        s: &schema::Syllable,
+        allow_suggested_singing: bool,
+    ) -> prosody::Targets {
         if !allow_suggested_singing {
             return prosody::Targets::default();
         }
@@ -406,7 +480,10 @@ impl DictionaryModel {
             .filter(|p| !s.generated && p.mode == "singing" && p.variety == self.info.variety)
             .find(|p| Some(p.id.as_str()) == voice);
         let mut contour = s.contour.as_ref().and_then(|c| {
-            c.adjustment(profile.map(|p| (p.duration_gain, p.f0_gain, p.speech_contour_calibrated)),allow_suggested_singing)
+            c.adjustment(
+                profile.map(|p| (p.duration_gain, p.f0_gain, p.speech_contour_calibrated)),
+                allow_suggested_singing,
+            )
         });
         if profile.is_none() {
             contour = self.singing_references.for_syllable(s, contour);

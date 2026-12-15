@@ -3,14 +3,27 @@
 use super::{GlobalBlick, OwnerInput};
 
 pub(super) fn sections(input: &OwnerInput) -> Vec<(Option<u64>, OwnerInput)> {
-    let seconds = |local: i64| input.tempo.seconds_at(GlobalBlick(
-        local.saturating_add(input.content_offset.0)));
-    let active: Vec<_> = input.notes.iter().enumerate().filter(|(_, note)|
-        note.attributes.get("muted").and_then(serde_json::Value::as_bool) != Some(true)).collect();
+    let seconds = |local: i64| {
+        input
+            .tempo
+            .seconds_at(GlobalBlick(local.saturating_add(input.content_offset.0)))
+    };
+    let active: Vec<_> = input
+        .notes
+        .iter()
+        .enumerate()
+        .filter(|(_, note)| {
+            note.attributes
+                .get("muted")
+                .and_then(serde_json::Value::as_bool)
+                != Some(true)
+        })
+        .collect();
     let mut ranges = Vec::new();
     let mut first = 0;
-    let mut covered_end = active.first().map_or(0, |(_, note)|
-        note.onset.0.saturating_add(note.duration));
+    let mut covered_end = active
+        .first()
+        .map_or(0, |(_, note)| note.onset.0.saturating_add(note.duration));
     for i in 1..active.len() {
         let (_, next) = active[i];
         // Never sever a pending word/hold chain, including the kana hold alias.
@@ -25,7 +38,9 @@ pub(super) fn sections(input: &OwnerInput) -> Vec<(Option<u64>, OwnerInput)> {
         }
         covered_end = covered_end.max(next.onset.0.saturating_add(next.duration));
     }
-    if ranges.is_empty() { return vec![(None, input.clone())]; }
+    if ranges.is_empty() {
+        return vec![(None, input.clone())];
+    }
     ranges.push((first..active.len(), covered_end));
     let (publication_begin, publication_end) = input.publication_bounds();
     let mut boundaries = Vec::with_capacity(ranges.len() - 1);
@@ -38,17 +53,26 @@ pub(super) fn sections(input: &OwnerInput) -> Vec<(Option<u64>, OwnerInput)> {
         let boundary = (previous_end + next_start) * 0.5;
         boundaries.push(input.tempo.position_at(boundary));
     }
-    ranges.iter().enumerate().map(|(index, (range, _))| {
-        let (start, first_note) = active[range.start];
-        let (end, _) = active[range.end - 1];
-        let mut section = input.clone();
-        section.notes = input.notes[start..=end].to_vec();
-        let begin = if index == 0 { publication_begin } else {
-            GlobalBlick(publication_begin.0.max(boundaries[index - 1].0))
-        };
-        let end = boundaries.get(index).map_or(publication_end, |boundary|
-            Some(GlobalBlick(publication_end.map_or(boundary.0, |end| end.0.min(boundary.0)))));
-        section.section_bounds = Some((begin, end));
-        (Some(first_note.id), section)
-    }).collect()
+    ranges
+        .iter()
+        .enumerate()
+        .map(|(index, (range, _))| {
+            let (start, first_note) = active[range.start];
+            let (end, _) = active[range.end - 1];
+            let mut section = input.clone();
+            section.notes = input.notes[start..=end].to_vec();
+            let begin = if index == 0 {
+                publication_begin
+            } else {
+                GlobalBlick(publication_begin.0.max(boundaries[index - 1].0))
+            };
+            let end = boundaries.get(index).map_or(publication_end, |boundary| {
+                Some(GlobalBlick(
+                    publication_end.map_or(boundary.0, |end| end.0.min(boundary.0)),
+                ))
+            });
+            section.section_bounds = Some((begin, end));
+            (Some(first_note.id), section)
+        })
+        .collect()
 }

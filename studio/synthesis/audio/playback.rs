@@ -28,7 +28,6 @@ impl PlaybackControl {
 
     pub fn request(&self, playing: bool, seek: Option<f64>) -> Result<(), AudioError> {
         if !playing {
-
             self.pause();
         }
         if let Some(seconds) = seek {
@@ -61,7 +60,6 @@ struct Session {
 type SharedSource = RwLock<Option<Session>>;
 
 pub struct Player {
-
     stream: Option<cpal::Stream>,
     source: Arc<SharedSource>,
     state: Arc<DeviceState>,

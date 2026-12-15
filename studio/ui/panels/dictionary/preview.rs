@@ -32,7 +32,9 @@ impl State {
         ui: &mut Ui,
         id: &str,
     ) -> Option<(u64, String, Option<String>, Option<bool>)> {
-        if app.editor.selected.len() > 1 || (app.editor.group_focus && !app.editor.selected_groups.is_empty()) {
+        if app.editor.selected.len() > 1
+            || (app.editor.group_focus && !app.editor.selected_groups.is_empty())
+        {
             ui.weak(t("Select one note to inspect its pronunciation."));
             return None;
         }
@@ -64,19 +66,23 @@ impl State {
             .map(|v| format!("{}@{}", v.database_id, v.revision));
         let word = dictionary_spelling(&note.lyrics);
         let resource = app.synthesis.library.dictionary_model(id);
-        let group_model = crate::model::reference_advanced_language(track,reference);
+        let group_model = crate::model::reference_advanced_language(track, reference);
         let dict = app
             .editor
             .project
             .dictionary_for(track, reference)
-            .filter(|d| resource.is_some_and(|r| r.matches_dictionary(d))
-                && group_model.and_then(|id| app.synthesis.library.dictionary_model(id))
-                    .is_some_and(|r| r.matches_dictionary(d)));
+            .filter(|d| {
+                resource.is_some_and(|r| r.matches_dictionary(d))
+                    && group_model
+                        .and_then(|id| app.synthesis.library.dictionary_model(id))
+                        .is_some_and(|r| r.matches_dictionary(d))
+            });
         let (note_reading, note_singing) =
             crate::model::advanced_note_options(&note.attributes, id, word);
         let inherited = dict.and_then(|d| d.readings.get(word)).map(String::as_str);
         let chosen = note_reading.or(inherited).map(str::to_owned);
-        let inherited_singing = app.preferences.auto_pronunciation_adjustments || dict.is_some_and(|d| d.apply_suggested_singing);
+        let inherited_singing = app.preferences.auto_pronunciation_adjustments
+            || dict.is_some_and(|d| d.apply_suggested_singing);
         let apply_suggested_singing = note_singing.unwrap_or(inherited_singing);
         let key = Query {
             resources: app.synthesis.library.dictionary_revision,
@@ -175,9 +181,18 @@ impl State {
                             }
                         }
                         if s.timing_eligible || s.pitch_eligible {
-                            let available = [(s.timing_eligible, t("时值")), (s.pitch_eligible, t("音高"))]
-                                .into_iter().filter_map(|(enabled, label)| enabled.then_some(label)).collect::<Vec<_>>();
-                            ui.weak(format!("{} · {}", t("Eligible adjustments"), available.join(" / ")));
+                            let available = [
+                                (s.timing_eligible, t("时值")),
+                                (s.pitch_eligible, t("音高")),
+                            ]
+                            .into_iter()
+                            .filter_map(|(enabled, label)| enabled.then_some(label))
+                            .collect::<Vec<_>>();
+                            ui.weak(format!(
+                                "{} · {}",
+                                t("Eligible adjustments"),
+                                available.join(" / ")
+                            ));
                         }
                         if let Some([onset, end]) = s.boundaries {
                             ui.weak(format!(
@@ -205,7 +220,9 @@ impl State {
             }
         }
         for snapshot in app.synthesis.phonemes(OwnerId::new(reference.id)) {
-            if snapshot.input.voice.auto_pronunciation_adjustments != app.preferences.auto_pronunciation_adjustments {
+            if snapshot.input.voice.auto_pronunciation_adjustments
+                != app.preferences.auto_pronunciation_adjustments
+            {
                 continue;
             }
             if !snapshot.input.notes.iter().any(|n| n.id == note.id) {
@@ -235,7 +252,11 @@ impl State {
             ui.weak(t("Rendered phones"));
             for phone in phones {
                 let duration = (phone.end_seconds - phone.start_seconds) * 1000.0;
-                let mut label = format!("{} [{}] · {duration:.0} ms", crate::ui::phoneme_text::label(&phone.token), phone.language);
+                let mut label = format!(
+                    "{} [{}] · {duration:.0} ms",
+                    crate::ui::phoneme_text::label(&phone.token),
+                    phone.language
+                );
                 if phone.dictionary_fallback {
                     label.push_str(" · ");
                     label.push_str(t("Voice pronunciation"));
@@ -254,6 +275,7 @@ impl State {
                 ui.label(label);
             }
         }
-        (selected.as_deref() != note_reading).then(|| (note.id, word.into(), selected, note_singing))
+        (selected.as_deref() != note_reading)
+            .then(|| (note.id, word.into(), selected, note_singing))
     }
 }

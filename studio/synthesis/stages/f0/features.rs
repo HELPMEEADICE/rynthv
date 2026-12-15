@@ -1,14 +1,14 @@
+#[cfg(feature = "acoustic-diagnostic")]
+pub mod diagnostic;
 mod encode;
 mod expand;
-mod prepare;
+mod gap_frames;
 mod phones;
+pub mod phonetic_context;
 mod phonetic_prepare;
+mod prepare;
 mod project;
 mod rows;
-mod gap_frames;
-pub mod phonetic_context;
-#[cfg(feature="acoustic-diagnostic")]
-pub mod diagnostic;
 
 pub use expand::{ExpandedFeatures, ExpansionInput, FeatureRows};
 pub use phones::FeaturePhones;
@@ -23,9 +23,8 @@ use crate::synthesis::{
 pub const FEATURE_TYPE_ID: [u8; 16] = [
     0xc9, 0x73, 0x5a, 0xd3, 0xe2, 0x78, 0x74, 0xcf, 0x5f, 0x28, 0x2c, 0x5f, 0xdf, 0x8e, 0xff, 0x6a,
 ];
-pub const PHONETIC_FEATURE_TYPE_ID:[u8;16]=[
-    0xa1,0xd1,0x0a,0x74,0x1d,0x35,0x42,0x47,
-    0x38,0x26,0x6a,0x20,0x0f,0x92,0x44,0x4a,
+pub const PHONETIC_FEATURE_TYPE_ID: [u8; 16] = [
+    0xa1, 0xd1, 0x0a, 0x74, 0x1d, 0x35, 0x42, 0x47, 0x38, 0x26, 0x6a, 0x20, 0x0f, 0x92, 0x44, 0x4a,
 ];
 
 pub(crate) const EMPTY_SLOT_TYPE_ID: [u8; 16] = [
@@ -54,7 +53,6 @@ pub struct FeatureNetwork<'a> {
 }
 
 pub struct FeatureInputs<'a> {
-
     pub notes: &'a [f32],
     pub style: Option<&'a [f32]>,
     pub phone_to_note: &'a [usize],
@@ -91,7 +89,6 @@ pub struct FrameConditioning {
 }
 
 impl FeatureNetwork<'_> {
-
     pub(super) fn shared_frame_source(&self) -> bool {
         self.phonetic()
     }
@@ -109,7 +106,7 @@ impl FeatureNetwork<'_> {
         input
             .encoding
             .validate(config.note_channels, config.phone_channels)?;
-        let mut expanded=self.expand(
+        let mut expanded = self.expand(
             &ExpansionInput {
                 first_primary: FeatureRows {
                     rows: input.encoding.note_count,
@@ -137,9 +134,9 @@ impl FeatureNetwork<'_> {
             },
             condition,
         )?;
-        self.restore_gap_frames(&mut expanded,input.source_notes,input.frontend)?;
-        #[cfg(feature="acoustic-diagnostic")]
-        diagnostic::capture_frames(self.tree,&expanded)?;
+        self.restore_gap_frames(&mut expanded, input.source_notes, input.frontend)?;
+        #[cfg(feature = "acoustic-diagnostic")]
+        diagnostic::capture_frames(self.tree, &expanded)?;
         Ok(expanded)
     }
 

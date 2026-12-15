@@ -2,7 +2,6 @@ use super::{OwnerId, RenderCache, RenderJob, State};
 use std::sync::{Arc, atomic::AtomicBool};
 
 impl RenderCache {
-
     pub fn reuse_queued(&mut self) {
         let queued: Vec<_> = self
             .owners

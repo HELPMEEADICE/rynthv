@@ -1,13 +1,13 @@
 mod config;
 #[cfg(feature = "acoustic-diagnostic")]
 pub mod diagnostic;
-#[cfg(feature = "acoustic-diagnostic")]
-pub mod probe;
 mod features;
 mod frames;
 mod frontend;
 mod pipeline;
 mod prepared;
+#[cfg(feature = "acoustic-diagnostic")]
+pub mod probe;
 pub mod records;
 mod refinement;
 mod sampling;

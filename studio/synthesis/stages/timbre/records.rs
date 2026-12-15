@@ -4,7 +4,6 @@ use crate::synthesis::voice::{Result, VoiceError};
 
 #[derive(Clone, Copy, Debug)]
 pub struct PhoneImpulse {
-
     pub value: f64,
 
     pub position: f64,
@@ -18,7 +17,6 @@ pub struct AcousticPhone<'a> {
 
 #[derive(Clone, Copy, Debug)]
 pub struct AcousticNote {
-
     pub frames: usize,
 
     pub timbre_seed: Option<u32>,

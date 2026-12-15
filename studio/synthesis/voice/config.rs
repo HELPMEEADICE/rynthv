@@ -33,27 +33,69 @@ pub struct VoiceConfiguration {
 }
 
 impl VoiceConfiguration {
-    pub(super) fn standard(family:VoiceFamily,name:String,version:String,vendor:String,language:String)->Self {
-        Self {family,model_version:family.model_version(),f0_enhancement:None,name,version,vendor,
-            supported_languages:vec![language.clone()],default_language:language,
-            styles:Vec::new(),hidden_styles:Vec::new(),available_styles:Vec::new(),styles_declared:false,
-            speakers:Vec::new(),additional_fields:0,parser_scope:"RynthV standard voice profile",
-            _uninterpreted:BTreeMap::new()}
+    pub(super) fn standard(
+        family: VoiceFamily,
+        name: String,
+        version: String,
+        vendor: String,
+        language: String,
+    ) -> Self {
+        Self {
+            family,
+            model_version: family.model_version(),
+            f0_enhancement: None,
+            name,
+            version,
+            vendor,
+            supported_languages: vec![language.clone()],
+            default_language: language,
+            styles: Vec::new(),
+            hidden_styles: Vec::new(),
+            available_styles: Vec::new(),
+            styles_declared: false,
+            speakers: Vec::new(),
+            additional_fields: 0,
+            parser_scope: "RynthV standard voice profile",
+            _uninterpreted: BTreeMap::new(),
+        }
     }
 
-    pub(super) fn from_materialized(name:String,version:String,vendor:String,language:String,f0:f32)->Result<Self> {
-        let mut fields=BTreeMap::from([
-            (".type".into(),"mu".into()),("f0model-configs".into(),"_ _ _ _ _ _ _ _".into()),
-            (".name".into(),name),(".version".into(),version),(".vendor".into(),if vendor.is_empty(){"Flat".into()}else{vendor}),
-            (".language".into(),language),(".feature_f0_enhancement".into(),f0.to_string()),
+    pub(super) fn from_materialized(
+        name: String,
+        version: String,
+        vendor: String,
+        language: String,
+        f0: f32,
+    ) -> Result<Self> {
+        let mut fields = BTreeMap::from([
+            (".type".into(), "mu".into()),
+            ("f0model-configs".into(), "_ _ _ _ _ _ _ _".into()),
+            (".name".into(), name),
+            (".version".into(), version),
+            (
+                ".vendor".into(),
+                if vendor.is_empty() {
+                    "Flat".into()
+                } else {
+                    vendor
+                },
+            ),
+            (".language".into(), language),
+            (".feature_f0_enhancement".into(), f0.to_string()),
         ]);
-        if fields[".version"].is_empty() {fields.insert(".version".into(),"0".into());}
+        if fields[".version"].is_empty() {
+            fields.insert(".version".into(), "0".into());
+        }
         Self::from_nofs(fields)
     }
 
-    pub fn additional_metadata(&self) -> &BTreeMap<String, String> { &self._uninterpreted }
+    pub fn additional_metadata(&self) -> &BTreeMap<String, String> {
+        &self._uninterpreted
+    }
 
-    pub fn has_declared_vocal_modes(&self) -> bool { self.styles_declared }
+    pub fn has_declared_vocal_modes(&self) -> bool {
+        self.styles_declared
+    }
 
     pub fn vocal_mode_names(&self) -> &[String] {
         &self.available_styles
@@ -71,7 +113,9 @@ impl VoiceConfiguration {
         for line in text.lines() {
             let (key, value) = line
                 .split_once(' ')
-                .filter(|(key, value)| !key.is_empty() && (!value.is_empty() || *key == "style_config"))
+                .filter(|(key, value)| {
+                    !key.is_empty() && (!value.is_empty() || *key == "style_config")
+                })
                 .ok_or_else(|| VoiceError::new("Unsupported voice configuration line grammar"))?;
             if fields.insert(key.to_owned(), value.to_owned()).is_some() {
                 return Err(VoiceError::new(
@@ -113,7 +157,12 @@ impl VoiceConfiguration {
                 "Extended voice style configuration grammar is not implemented",
             ));
         }
-        if model_version == 2 && styles.iter().enumerate().any(|(i, name)| styles[..i].contains(name)) {
+        if model_version == 2
+            && styles
+                .iter()
+                .enumerate()
+                .any(|(i, name)| styles[..i].contains(name))
+        {
             return Err(VoiceError::new("Duplicate declared vocal-mode name"));
         }
         Ok(Self {
@@ -146,10 +195,14 @@ impl VoiceConfiguration {
 
             self.styles.sort();
         }
-        self.hidden_styles = basis_names.iter()
-            .filter(|name| !self.styles.contains(name)).cloned().collect();
+        self.hidden_styles = basis_names
+            .iter()
+            .filter(|name| !self.styles.contains(name))
+            .cloned()
+            .collect();
         self.available_styles = self.styles.clone();
-        self.available_styles.extend(self.hidden_styles.iter().cloned());
+        self.available_styles
+            .extend(self.hidden_styles.iter().cloned());
         Ok(())
     }
 
@@ -222,23 +275,35 @@ mod mode_catalog_tests {
     use super::*;
 
     fn configuration(version: u8, styles: Option<&str>) -> Result<VoiceConfiguration> {
-        let mut text = format!("model-version {version}\nname Test\nversion 1\nvendor Test\ndefault_language english\nsupported_languages english\n");
-        if let Some(styles) = styles { text.push_str(&format!("style_config {styles}\n")); }
+        let mut text = format!(
+            "model-version {version}\nname Test\nversion 1\nvendor Test\ndefault_language english\nsupported_languages english\n"
+        );
+        if let Some(styles) = styles {
+            text.push_str(&format!("style_config {styles}\n"));
+        }
         VoiceConfiguration::parse(text.as_bytes())
     }
 
     fn basis() -> Vec<String> {
-        ["Soulful", "Powerful", "Breathy", "Soft", "Resonant"].map(String::from).to_vec()
+        ["Soulful", "Powerful", "Breathy", "Soft", "Resonant"]
+            .map(String::from)
+            .to_vec()
     }
 
     #[test]
     fn declared_catalogue_keeps_its_order_and_exposes_embedded_names() {
         let mut config = configuration(2, Some("Breathy,Resonant,Soulful,Powerful")).unwrap();
         config.resolve_embedded_styles(&basis()).unwrap();
-        assert_eq!(config.styles, ["Breathy", "Resonant", "Soulful", "Powerful"]);
+        assert_eq!(
+            config.styles,
+            ["Breathy", "Resonant", "Soulful", "Powerful"]
+        );
         assert!(!config.styles.iter().any(|name| name == "Soft"));
         assert_eq!(config.hidden_styles, ["Soft"]);
-        assert_eq!(config.vocal_mode_names(), ["Breathy", "Resonant", "Soulful", "Powerful", "Soft"]);
+        assert_eq!(
+            config.vocal_mode_names(),
+            ["Breathy", "Resonant", "Soulful", "Powerful", "Soft"]
+        );
     }
 
     #[test]
@@ -250,7 +315,10 @@ mod mode_catalog_tests {
         assert_eq!(empty.vocal_mode_names(), basis());
         let mut absent = configuration(2, None).unwrap();
         absent.resolve_embedded_styles(&basis()).unwrap();
-        assert_eq!(absent.styles, ["Breathy", "Powerful", "Resonant", "Soft", "Soulful"]);
+        assert_eq!(
+            absent.styles,
+            ["Breathy", "Powerful", "Resonant", "Soft", "Soulful"]
+        );
         assert_eq!(absent.vocal_mode_names(), absent.styles);
     }
 

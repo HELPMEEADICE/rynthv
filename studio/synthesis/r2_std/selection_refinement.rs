@@ -34,12 +34,18 @@ pub(super) fn refine(
         if candidates[t].is_empty()
             || candidates[t].len() > 10
             || edges[t].len() != candidates[t].len()
-            || edges[t].iter().any(|row| row.len() != if t == 0 { 1 } else { candidates[t - 1].len() })
+            || edges[t]
+                .iter()
+                .any(|row| row.len() != if t == 0 { 1 } else { candidates[t - 1].len() })
         {
             return Err(Error::Format("selection refinement edge shape"));
         }
-        selected.push(candidates[t].iter().position(|h| *h == initial[t])
-            .ok_or(Error::Format("selection refinement initial membership"))?);
+        selected.push(
+            candidates[t]
+                .iter()
+                .position(|h| *h == initial[t])
+                .ok_or(Error::Format("selection refinement initial membership"))?,
+        );
     }
     let mut grouped = HashMap::new();
     for t in (0..n).rev().chain(0..n) {
@@ -62,8 +68,16 @@ pub(super) fn refine(
                 value += duration_penalty(bank, model, &mut grouped, row_durations[t], handle)?;
                 if let Some(right) = right {
                     value += edges[t + 1][right][c];
-                    value += duration_penalty(bank, model, &mut grouped, row_durations[t + 1],
-                        Handle { unit: handle.unit, phone: handle.phone + 1 })?;
+                    value += duration_penalty(
+                        bank,
+                        model,
+                        &mut grouped,
+                        row_durations[t + 1],
+                        Handle {
+                            unit: handle.unit,
+                            phone: handle.phone + 1,
+                        },
+                    )?;
                 }
                 value
             };
@@ -78,15 +92,26 @@ pub(super) fn refine(
             }
             scores[hole] = value;
         }
-        selected[t] = if scores[0].0 < SENTINEL { scores[0].1 } else { before };
+        selected[t] = if scores[0].0 < SENTINEL {
+            scores[0].1
+        } else {
+            before
+        };
     }
-    Ok(selected.iter().enumerate().map(|(t, &c)| candidates[t][c]).collect())
+    Ok(selected
+        .iter()
+        .enumerate()
+        .map(|(t, &c)| candidates[t][c])
+        .collect())
 }
 
 fn exact_pair(bank: &StdBank, handle: Handle, target: &Target) -> bool {
     let labels = &bank.units[handle.unit].timeline;
     labels[handle.phone].symbol == target.context[2]
-        && labels.get(handle.phone + 1).map(|p| p.symbol.as_str()).unwrap_or("sil")
+        && labels
+            .get(handle.phone + 1)
+            .map(|p| p.symbol.as_str())
+            .unwrap_or("sil")
             == target.context[3]
 }
 
@@ -116,7 +141,10 @@ fn duration_penalty(
         values[start..].fill(total);
         cache.insert(handle.unit, values);
     }
-    let source = cache[&handle.unit].get(handle.phone).copied().unwrap_or(0.0);
+    let source = cache[&handle.unit]
+        .get(handle.phone)
+        .copied()
+        .unwrap_or(0.0);
     if !prepared.is_finite() || prepared <= 0.0 || !source.is_finite() || source <= 0.0 {
         return Err(Error::Format("selection refinement reached log duration"));
     }

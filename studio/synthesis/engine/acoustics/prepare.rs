@@ -18,7 +18,7 @@ pub fn prepare_acoustics(
     duration_identity: Option<u64>,
     phrase: &PreparedPhrase,
     checkpoint: impl FnMut(RenderStage) -> Result<()>,
- ) -> Result<PreparedRenderAcoustics> {
+) -> Result<PreparedRenderAcoustics> {
     prepare_acoustics_with_host(voice, duration_identity, phrase, checkpoint, None)
 }
 
@@ -38,7 +38,7 @@ pub(super) fn prepare_acoustics_with_host(
         ));
     }
     let mut prepared_phrase = phrase.clone();
-    prepared_phrase.mode_coefficients = crate::synthesis::vocal_modes::for_phrase(voice,phrase)?;
+    prepared_phrase.mode_coefficients = crate::synthesis::vocal_modes::for_phrase(voice, phrase)?;
     let duration_seeds: Vec<_> = phrase
         .retake_seeds
         .iter()
@@ -55,7 +55,11 @@ pub(super) fn prepare_acoustics_with_host(
     #[cfg(feature = "synth-profile")]
     let profile = crate::synthesis::profiling::span("stage.duration");
     let mut duration = match voice.family {
-        VoiceFamily::R1Std | VoiceFamily::R2Std => return Err(VoiceError::new("STD banks use their dedicated duration backend")),
+        VoiceFamily::R1Std | VoiceFamily::R2Std => {
+            return Err(VoiceError::new(
+                "STD banks use their dedicated duration backend",
+            ));
+        }
         VoiceFamily::Sv1 => {
             if duration_identity.is_some() {
                 return Err(VoiceError::new(
@@ -90,16 +94,24 @@ pub(super) fn prepare_acoustics_with_host(
         )?
         .predict_explicit_seeded(&phrase.records, &duration_seeds)?,
     };
-    if voice.family==VoiceFamily::Sv2 {
-        if prepared_phrase.voice_parameters.consonant_duration!=0.0 {
-            duration.durations=crate::synthesis::stages::duration::frontend::postprocess_controlled(
-                voice.model("duration")?,&prepared_phrase.records,&duration.prediction,
-                prepared_phrase.voice_parameters.consonant_duration)?;
+    if voice.family == VoiceFamily::Sv2 {
+        if prepared_phrase.voice_parameters.consonant_duration != 0.0 {
+            duration.durations =
+                crate::synthesis::stages::duration::frontend::postprocess_controlled(
+                    voice.model("duration")?,
+                    &prepared_phrase.records,
+                    &duration.prediction,
+                    prepared_phrase.voice_parameters.consonant_duration,
+                )?;
         }
-        crate::synthesis::score::gaps::publish(&prepared_phrase,&mut duration,voice.model("duration")?)?;
-        crate::synthesis::score::phonemes::apply(&prepared_phrase,&mut duration)?;
+        crate::synthesis::score::gaps::publish(
+            &prepared_phrase,
+            &mut duration,
+            voice.model("duration")?,
+        )?;
+        crate::synthesis::score::phonemes::apply(&prepared_phrase, &mut duration)?;
     }
-    crate::synthesis::advanced_dictionary::prosody::duration(&mut prepared_phrase,&mut duration);
+    crate::synthesis::advanced_dictionary::prosody::duration(&mut prepared_phrase, &mut duration);
     if duration
         .prediction
         .phones
@@ -120,7 +132,7 @@ pub(super) fn prepare_acoustics_with_host(
             let record = &phrase.records[phone.record_index];
             let source = &record.phones[phone.phone_index];
             TimedPhone {
-                xsampa:source.xsampa,
+                xsampa: source.xsampa,
                 note_index: phone.record_index,
                 language: source.language.clone(),
                 token: source.token.clone(),
@@ -145,7 +157,11 @@ pub(super) fn prepare_acoustics_with_host(
     #[cfg(feature = "synth-profile")]
     let profile = crate::synthesis::profiling::span("stage.pitch");
     let (mut pitch, pitch_features) = match voice.family {
-        VoiceFamily::R1Std | VoiceFamily::R2Std => return Err(VoiceError::new("STD banks use their dedicated pitch backend")),
+        VoiceFamily::R1Std | VoiceFamily::R2Std => {
+            return Err(VoiceError::new(
+                "STD banks use their dedicated pitch backend",
+            ));
+        }
         VoiceFamily::Sv1 => {
             let seconds = duration
                 .durations
@@ -211,16 +227,24 @@ pub(super) fn prepare_acoustics_with_host(
         }
     };
     if host_pitch.is_none() {
-        crate::synthesis::advanced_dictionary::prosody::pitch(&mut prepared_phrase,&duration,&mut pitch)?;
+        crate::synthesis::advanced_dictionary::prosody::pitch(
+            &mut prepared_phrase,
+            &duration,
+            &mut pitch,
+        )?;
     }
     if voice.family != VoiceFamily::Sv2 {
         crate::synthesis::engine::pitch::apply_dds_curves(&prepared_phrase, &mut pitch)?;
     }
     if let Some(sampler) = host_pitch {
-        crate::synthesis::engine::pitch::apply_host_dds_pitch(&prepared_phrase, &mut pitch, sampler)?;
+        crate::synthesis::engine::pitch::apply_host_dds_pitch(
+            &prepared_phrase,
+            &mut pitch,
+            sampler,
+        )?;
     }
-    crate::synthesis::engine::pitch::apply_deviation(&prepared_phrase,&mut pitch);
-    crate::synthesis::engine::pitch::apply_growl(&prepared_phrase,&mut pitch)?;
+    crate::synthesis::engine::pitch::apply_deviation(&prepared_phrase, &mut pitch);
+    crate::synthesis::engine::pitch::apply_growl(&prepared_phrase, &mut pitch)?;
     let pitch_ms = started.elapsed().as_secs_f64() * 1000.0;
     #[cfg(feature = "synth-profile")]
     drop(profile);
@@ -232,8 +256,12 @@ pub(super) fn prepare_acoustics_with_host(
     let features = match pitch_features {
         Some(pitch) => PreparedModelFeatures::Sv2 {
             pitch,
-            timbre: TimbreNetwork::prepare(voice.model("timbre")?, voice.speaker, voice.retained_acoustic_noise_only)?
-                .prepare_features(&phrase.notes, &phones)?,
+            timbre: TimbreNetwork::prepare(
+                voice.model("timbre")?,
+                voice.speaker,
+                voice.retained_acoustic_noise_only,
+            )?
+            .prepare_features(&phrase.notes, &phones)?,
         },
         None => PreparedModelFeatures::Sv1Local,
     };

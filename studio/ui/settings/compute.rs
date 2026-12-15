@@ -1,8 +1,8 @@
 use super::widgets::{row, section};
 use crate::{
     app::App,
-    synthesis::inference::compute::{AdapterId, Backend},
     i18n::t,
+    synthesis::inference::compute::{AdapterId, Backend},
 };
 use eframe::egui::{ComboBox, Label, Ui};
 

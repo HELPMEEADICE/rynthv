@@ -3,7 +3,9 @@ use eframe::egui::*;
 
 pub fn status(app: &App) -> &'static str {
     if !app.editor.current_track().is_instrument() {
-        if app.synthesis.instruments.busy() {return "正在合成歌声";}
+        if app.synthesis.instruments.busy() {
+            return "正在合成歌声";
+        }
         return app.synthesis.status();
     }
     let library = &app.synthesis.instruments;
@@ -12,7 +14,9 @@ pub fn status(app: &App) -> &'static str {
         "正在加载…"
     } else if app.synthesis.project_error().is_some()
         || app.synthesis.playback_error().is_some()
-        || track.references().any(|r| library.errors.contains_key(&r.id))
+        || track
+            .references()
+            .any(|r| library.errors.contains_key(&r.id))
     {
         "Instrument rendering failed"
     } else if track.references().any(|r| library.reference_busy(r.id)) {
@@ -42,7 +46,14 @@ pub fn render_status(app: &mut App, ui: &mut Ui) {
                 failed = true;
             }
         }
-        if app.editor.current_track().references().any(|r|app.synthesis.instruments.reference_busy(r.id)){ui.spinner();}
+        if app
+            .editor
+            .current_track()
+            .references()
+            .any(|r| app.synthesis.instruments.reference_busy(r.id))
+        {
+            ui.spinner();
+        }
         if failed && ui.button(crate::i18n::t("重试合成")).clicked() {
             app.synthesis.retry_instruments();
         }

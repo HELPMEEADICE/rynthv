@@ -34,7 +34,10 @@ impl App {
         self.editor.finish();
         let Some(path) = rfd::FileDialog::new()
             .set_title(crate::i18n::t("导入工程"))
-            .add_filter(crate::i18n::t("歌声工程"), rynthv::project_import::EXTENSIONS)
+            .add_filter(
+                crate::i18n::t("歌声工程"),
+                rynthv::project_import::EXTENSIONS,
+            )
             .pick_file()
         else {
             return;
@@ -42,12 +45,19 @@ impl App {
         self.import_project_path(path, mode, ctx);
     }
 
-    pub(super) fn import_project_path(&mut self, path: PathBuf, mode: MidiImportMode, ctx: &Context) {
+    pub(super) fn import_project_path(
+        &mut self,
+        path: PathBuf,
+        mode: MidiImportMode,
+        ctx: &Context,
+    ) {
         if mode == MidiImportMode::NewProject {
             self.open_path(path);
             return;
         }
-        if crate::storage::ProjectFormat::from_path(&path) == Some(crate::storage::ProjectFormat::Rvp) {
+        if crate::storage::ProjectFormat::from_path(&path)
+            == Some(crate::storage::ProjectFormat::Rvp)
+        {
             self.request_file(super::FileAction::OpenPath(path), ctx);
             return;
         }
@@ -80,7 +90,9 @@ impl App {
                 self.error = Some(crate::lformat!("无法启动 MIDI 读取线程：{error}"));
                 return;
             }
-            Err(error) => MidiImportPhase::Failed(crate::lformat!("无法启动 MIDI 读取线程：{error}")),
+            Err(error) => {
+                MidiImportPhase::Failed(crate::lformat!("无法启动 MIDI 读取线程：{error}"))
+            }
         };
         if mode == MidiImportMode::NewProject {
             self.status = crate::i18n::t("正在导入工程…").into();
@@ -104,7 +116,9 @@ impl App {
         let result = match receiver.try_recv() {
             Ok(result) => result,
             Err(TryRecvError::Empty) => return,
-            Err(TryRecvError::Disconnected) => Err(crate::i18n::t("MIDI 读取线程意外停止。").into()),
+            Err(TryRecvError::Disconnected) => {
+                Err(crate::i18n::t("MIDI 读取线程意外停止。").into())
+            }
         };
         import.phase = match result {
             Ok(file) => {
@@ -121,7 +135,12 @@ impl App {
             let import = self.midi_import.take().unwrap();
             if self.editor.revision != import.revision {
                 self.status.clear();
-                self.error = Some(crate::i18n::t("导入期间当前工程已更改，已保留当前工程。请保存后重新打开要导入的文件。").into());
+                self.error = Some(
+                    crate::i18n::t(
+                        "导入期间当前工程已更改，已保留当前工程。请保存后重新打开要导入的文件。",
+                    )
+                    .into(),
+                );
             } else if let Err(error) = match &import.phase {
                 MidiImportPhase::Failed(error) => Err(error.clone()),
                 _ => self.apply_midi_import(&import),
@@ -172,11 +191,14 @@ impl App {
         self.focus_group_start();
         self.status = crate::lformat!(
             "已导入 {} 个音符到 {} 条音轨",
-            summary.notes, summary.tracks
+            summary.notes,
+            summary.tracks
         );
         if summary.split_tracks > 0 {
-            self.status
-                .push_str(&crate::lformat!(" · 重叠音符拆出 {} 条声部", summary.split_tracks));
+            self.status.push_str(&crate::lformat!(
+                " · 重叠音符拆出 {} 条声部",
+                summary.split_tracks
+            ));
         }
         Ok(())
     }

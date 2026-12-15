@@ -1,6 +1,4 @@
-use super::{
-    OwnerSynthesis, PcmComponents, RenderStage, StageTimings, models,
-};
+use super::{OwnerSynthesis, PcmComponents, RenderStage, StageTimings, models};
 use crate::synthesis::{
     audio::RenderedAudio,
     rendered::{RenderVisuals, Waveform},
@@ -34,7 +32,7 @@ pub(super) fn synthesize_member(
     duration_identity: Option<u64>,
     phrase: &PreparedPhrase,
     checkpoint: impl FnMut(RenderStage) -> Result<()>,
- ) -> Result<RenderResult> {
+) -> Result<RenderResult> {
     synthesize_member_with_host(voice, duration_identity, phrase, checkpoint, None)
 }
 
@@ -45,9 +43,13 @@ pub fn synthesize_host_pitch(
     mut sampler: impl FnMut(super::DdsPitchClock) -> Result<Vec<Option<f32>>>,
 ) -> Result<RenderResult> {
     if voice.family != crate::synthesis::voice::VoiceFamily::Sv1
-        || !voice.speakers.is_empty() || phrase.unison.requires_members() || phrase.pitch_controls.is_some()
+        || !voice.speakers.is_empty()
+        || phrase.unison.requires_members()
+        || phrase.pitch_controls.is_some()
     {
-        return Err(crate::synthesis::voice::VoiceError::new("Host pitch mode requires single Sv1 with no competing curve source"));
+        return Err(crate::synthesis::voice::VoiceError::new(
+            "Host pitch mode requires single Sv1 with no competing curve source",
+        ));
     }
     synthesize_member_with_host(voice, None, phrase, checkpoint, Some(&mut sampler))
 }
@@ -59,12 +61,22 @@ fn synthesize_member_with_host(
     mut checkpoint: impl FnMut(RenderStage) -> Result<()>,
     host_pitch: Option<&mut super::pitch::HostPitchSampler<'_>>,
 ) -> Result<RenderResult> {
-    let acoustic = super::acoustics::synthesize_acoustics_with_host(voice, duration_identity, phrase, &mut checkpoint, host_pitch)?;
-    publish_acoustic(voice,phrase,acoustic,checkpoint)
+    let acoustic = super::acoustics::synthesize_acoustics_with_host(
+        voice,
+        duration_identity,
+        phrase,
+        &mut checkpoint,
+        host_pitch,
+    )?;
+    publish_acoustic(voice, phrase, acoustic, checkpoint)
 }
 
-pub(super) fn publish_acoustic(voice:&PreparedVoice,phrase:&PreparedPhrase,acoustic:super::AcousticRender,
-    mut checkpoint:impl FnMut(RenderStage)->Result<()>)->Result<RenderResult> {
+pub(super) fn publish_acoustic(
+    voice: &PreparedVoice,
+    phrase: &PreparedPhrase,
+    acoustic: super::AcousticRender,
+    mut checkpoint: impl FnMut(RenderStage) -> Result<()>,
+) -> Result<RenderResult> {
     checkpoint(RenderStage::Vocoder)?;
     let started = Instant::now();
     #[cfg(feature = "synth-profile")]
@@ -72,21 +84,36 @@ pub(super) fn publish_acoustic(voice:&PreparedVoice,phrase:&PreparedPhrase,acous
     let mut vocoder = VocoderStage::prepare(voice.model("vocoder")?)?;
     let origin = phrase.start_seconds
         + acoustic.timbre.first_frame as f64 * crate::synthesis::score::FRAME_SECONDS;
-    if voice.family==crate::synthesis::voice::VoiceFamily::Sv2 {
-        vocoder.set_editor_controls(&acoustic.prepared.phrase,origin);
-        let seeds=crate::synthesis::stages::vocoder::noise_seeds::for_phrase(&acoustic.prepared.phrase,acoustic.timbre.first_frame)?;
+    if voice.family == crate::synthesis::voice::VoiceFamily::Sv2 {
+        vocoder.set_editor_controls(&acoustic.prepared.phrase, origin);
+        let seeds = crate::synthesis::stages::vocoder::noise_seeds::for_phrase(
+            &acoustic.prepared.phrase,
+            acoustic.timbre.first_frame,
+        )?;
         vocoder.set_editor_seed_source(seeds.into());
     }
-    if voice.family==crate::synthesis::voice::VoiceFamily::Sv2Compatible {vocoder.set_compatible_dispatch();}
+    if voice.family == crate::synthesis::voice::VoiceFamily::Sv2Compatible {
+        vocoder.set_compatible_dispatch();
+    }
     if acoustic.prepared.phrase.experimental_dds_expression {
-        let p=acoustic.prepared.phrase.voice_parameters;
-        let curves=acoustic.prepared.phrase.automation.as_ref();
-        if p.loudness!=0.0 || p.tension!=0.0 || p.breathiness!=0.0 || p.gender!=0.0
-            || curves.is_some_and(|a|["loudness","tension","breathiness","gender","voicing"].iter().any(|k|a.has(k))) {
-            vocoder.set_editor_controls(&acoustic.prepared.phrase,origin);
+        let p = acoustic.prepared.phrase.voice_parameters;
+        let curves = acoustic.prepared.phrase.automation.as_ref();
+        if p.loudness != 0.0
+            || p.tension != 0.0
+            || p.breathiness != 0.0
+            || p.gender != 0.0
+            || curves.is_some_and(|a| {
+                ["loudness", "tension", "breathiness", "gender", "voicing"]
+                    .iter()
+                    .any(|k| a.has(k))
+            })
+        {
+            vocoder.set_editor_controls(&acoustic.prepared.phrase, origin);
         }
     }
-    if voice.family==crate::synthesis::voice::VoiceFamily::Sv1 {vocoder.set_native_dds();}
+    if voice.family == crate::synthesis::voice::VoiceFamily::Sv1 {
+        vocoder.set_native_dds();
+    }
     let output = vocoder.render_components(
         &acoustic.timbre.acoustics,
         acoustic.timbre.controls.as_ref(),
@@ -106,7 +133,10 @@ pub(super) fn publish_acoustic(voice:&PreparedVoice,phrase:&PreparedPhrase,acous
     let _profile = crate::synthesis::profiling::span("stage.visuals");
     let pitch = models::pitch_track(voice, &acoustic.prepared.phrase, acoustic.pitch.clone())?;
     let visuals = RenderVisuals {
-        phonemes:crate::synthesis::rendered::PhonemeTrack::new(&acoustic.prepared.phrase,&acoustic.duration),
+        phonemes: crate::synthesis::rendered::PhonemeTrack::new(
+            &acoustic.prepared.phrase,
+            &acoustic.duration,
+        ),
         pitch,
         waveform: Waveform::new(&audio),
     };

@@ -36,16 +36,18 @@ pub(crate) struct NoiseWave {
 }
 impl NoiseWave {
     pub fn scale(&mut self, gain: f64) -> Result<()> {
-        if !gain.is_finite() { return Err(Error::Format("embedded noise-wave gain")); }
+        if !gain.is_finite() {
+            return Err(Error::Format("embedded noise-wave gain"));
+        }
         for value in std::sync::Arc::make_mut(&mut self.samples) {
-            *value = finite((f64::from(*value)*gain) as f32)?;
+            *value = finite((f64::from(*value) * gain) as f32)?;
         }
         Ok(())
     }
     pub fn adjust_psd(&mut self, old: &[f32], new: &[f32]) -> Result<()> {
-        let alpha=f32::from_bits(0x3e6bd3c3);
-        let peak=|values:&[f32]|values.iter().fold(-100.0f32,|p,&x|(x*alpha).max(p));
-        let gain=((peak(new)-peak(old))*0.5).exp();
+        let alpha = f32::from_bits(0x3e6bd3c3);
+        let peak = |values: &[f32]| values.iter().fold(-100.0f32, |p, &x| (x * alpha).max(p));
+        let gain = ((peak(new) - peak(old)) * 0.5).exp();
         self.scale(f64::from(gain))
     }
 }

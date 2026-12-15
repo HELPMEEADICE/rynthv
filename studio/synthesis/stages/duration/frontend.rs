@@ -23,7 +23,6 @@ pub struct ExplicitPhone {
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 pub struct DurationNote {
-
     pub sample_rate: u32,
 
     pub hop_samples: f64,
@@ -168,7 +167,8 @@ pub(crate) fn prepare_explicit_typed(
             .normalize_scalar(0, (seconds + 0.01).ln() as f32, true)
             .map_err(|error| VoiceError::new(error.to_string()))?;
         for (left_index, phone) in record.phones.iter().enumerate() {
-            let resolved = tree.resolve_phone_alphabet(&phone.language, &phone.token,phone.xsampa)?;
+            let resolved =
+                tree.resolve_phone_alphabet(&phone.language, &phone.token, phone.xsampa)?;
             output.push(PhoneFeatures {
                 unified_phone_index: resolved.unified_phone_index,
                 language_index: resolved.language_index,
@@ -189,7 +189,6 @@ pub fn postprocess(
     records: &[DurationRecord],
     raw_scalar: &[f32],
 ) -> Result<Vec<PhoneDuration>> {
-
     let allocation_scalar = sv2_allocation_scalars(raw_scalar);
     postprocess_typed(tree, records, &allocation_scalar, FRONTEND_TYPE)
 }
@@ -197,7 +196,6 @@ pub fn postprocess(
 fn sv2_allocation_scalars(raw: &[f32]) -> Vec<f32> {
     raw.iter()
         .map(|&value| {
-
             let scaled = value * 0.5;
             scaled + 0.5
         })
@@ -210,27 +208,49 @@ pub(crate) fn postprocess_typed(
     raw_scalar: &[f32],
     expected_type: [u8; 16],
 ) -> Result<Vec<PhoneDuration>> {
-    postprocess_biased(tree,records,raw_scalar,expected_type,None)
+    postprocess_biased(tree, records, raw_scalar, expected_type, None)
 }
 
 pub fn postprocess_controlled(
-    tree:&PreparedTree,records:&[DurationRecord],prediction:&super::DurationPrediction,control:f32,
-)->Result<Vec<PhoneDuration>> {
-    if !control.is_finite() || prediction.impulse_values.len()!=prediction.scalars.len() {
+    tree: &PreparedTree,
+    records: &[DurationRecord],
+    prediction: &super::DurationPrediction,
+    control: f32,
+) -> Result<Vec<PhoneDuration>> {
+    if !control.is_finite() || prediction.impulse_values.len() != prediction.scalars.len() {
         return Err(VoiceError::new("Invalid consonant duration conditions"));
     }
-    let adjustment=(1.0+control.clamp(-0.9,0.9)).ln();
-    let indices=super::separators::indices(records);
-    let biases:Vec<_>=indices.iter().map(|&i|if prediction.impulse_values[i]>0.0 {adjustment}else{0.0}).collect();
-    let scalars:Vec<_>=indices.iter().map(|&i|prediction.scalars[i]).collect();
-    let filtered=super::separators::filtered(records);
-    let allocated=postprocess_biased(tree,&filtered,&sv2_allocation_scalars(&scalars),FRONTEND_TYPE,Some(&biases))?;
-    super::separators::allocations(records,allocated)
+    let adjustment = (1.0 + control.clamp(-0.9, 0.9)).ln();
+    let indices = super::separators::indices(records);
+    let biases: Vec<_> = indices
+        .iter()
+        .map(|&i| {
+            if prediction.impulse_values[i] > 0.0 {
+                adjustment
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    let scalars: Vec<_> = indices.iter().map(|&i| prediction.scalars[i]).collect();
+    let filtered = super::separators::filtered(records);
+    let allocated = postprocess_biased(
+        tree,
+        &filtered,
+        &sv2_allocation_scalars(&scalars),
+        FRONTEND_TYPE,
+        Some(&biases),
+    )?;
+    super::separators::allocations(records, allocated)
 }
 
 fn postprocess_biased(
-    tree:&PreparedTree,records:&[DurationRecord],raw_scalar:&[f32],expected_type:[u8;16],biases:Option<&[f32]>,
-)->Result<Vec<PhoneDuration>> {
+    tree: &PreparedTree,
+    records: &[DurationRecord],
+    raw_scalar: &[f32],
+    expected_type: [u8; 16],
+    biases: Option<&[f32]>,
+) -> Result<Vec<PhoneDuration>> {
     let frontend = tree.node(frontend_node(tree, expected_type)?)?;
     if frontend.children.len() != 4 {
         return Err(VoiceError::new("Duration frontend requires four children"));
@@ -262,11 +282,15 @@ fn postprocess_biased(
             "Duration output normalization returned invalid scalars",
         ));
     }
-    if let Some(biases)=biases {
-        if biases.len()!=count || biases.iter().any(|v|!v.is_finite()) {
-            return Err(VoiceError::new("Duration allocation bias differs from phone records"));
+    if let Some(biases) = biases {
+        if biases.len() != count || biases.iter().any(|v| !v.is_finite()) {
+            return Err(VoiceError::new(
+                "Duration allocation bias differs from phone records",
+            ));
         }
-        for (value,bias) in transformed.iter_mut().zip(biases) {*value+=bias;}
+        for (value, bias) in transformed.iter_mut().zip(biases) {
+            *value += bias;
+        }
     }
     let mut output = Vec::with_capacity(count);
     let mut cursor = 0;
@@ -331,7 +355,6 @@ fn postprocess_biased(
 }
 
 fn rounded_frames(value: f64) -> f64 {
-
     (value + f64::from_bits(0x3fdf_ffff_ffff_ffff).copysign(value)).trunc()
 }
 

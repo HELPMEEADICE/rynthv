@@ -47,11 +47,24 @@ impl Editor {
         let Some(first) = values.first() else {
             return Ok(None);
         };
-        let project_manual = self.project.extra.get("instantModeEnabled").and_then(serde_json::Value::as_bool) == Some(false);
-        let manual = |note: &Note| note.extra.get("instantMode").and_then(serde_json::Value::as_bool).map_or(project_manual, |v| !v);
+        let project_manual = self
+            .project
+            .extra
+            .get("instantModeEnabled")
+            .and_then(serde_json::Value::as_bool)
+            == Some(false);
+        let manual = |note: &Note| {
+            note.extra
+                .get("instantMode")
+                .and_then(serde_json::Value::as_bool)
+                .map_or(project_manual, |v| !v)
+        };
         let first_manual = manual(notes[0]);
         Ok(Some(PerformanceSelection {
-            manual_pitch: notes.iter().all(|n| manual(n) == first_manual).then_some(first_manual),
+            manual_pitch: notes
+                .iter()
+                .all(|n| manual(n) == first_manual)
+                .then_some(first_manual),
             mode: values
                 .iter()
                 .all(|value| value.mode == first.mode)
@@ -77,9 +90,20 @@ impl Editor {
         crate::model::MANUAL_PITCH_CONTROLS.map(|control| {
             let read = |value: &serde_json::Value| value.as_f64().filter(|v| v.is_finite());
             let inherited = if control.supports_voice_default() {
-                [group, track].into_iter().flatten().find_map(|v| v.get(control.key).and_then(read)).unwrap_or(control.initial)
-            } else { control.initial };
-            let mut values = notes.iter().map(|n| n.attributes.get(control.key).and_then(read).unwrap_or(inherited));
+                [group, track]
+                    .into_iter()
+                    .flatten()
+                    .find_map(|v| v.get(control.key).and_then(read))
+                    .unwrap_or(control.initial)
+            } else {
+                control.initial
+            };
+            let mut values = notes.iter().map(|n| {
+                n.attributes
+                    .get(control.key)
+                    .and_then(read)
+                    .unwrap_or(inherited)
+            });
             let first = values.next();
             (first.filter(|v| values.all(|value| value == *v)), inherited)
         })
@@ -188,14 +212,18 @@ impl Editor {
     }
 
     pub fn update_choir_spread(&mut self, parameter: PerformanceParameter, value: f64) -> bool {
-        if !value.is_finite() || !(0.0..=2.0).contains(&value) { return false; }
+        if !value.is_finite() || !(0.0..=2.0).contains(&value) {
+            return false;
+        }
         let key = match parameter {
             PerformanceParameter::ChoirOnset => "cTimeDispersion",
             PerformanceParameter::ChoirTail => "cPhraseTailDispersion",
             PerformanceParameter::ChoirPitch => "cPitchDispersion",
             _ => return false,
         };
-        self.update_performance(parameter, |note| NotePerformance::write_choir_spread(note, key, value as f32))
+        self.update_performance(parameter, |note| {
+            NotePerformance::write_choir_spread(note, key, value as f32)
+        })
     }
 
     pub fn performance_edit_matches_selection(&self) -> bool {

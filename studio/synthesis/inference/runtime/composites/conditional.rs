@@ -1,4 +1,4 @@
-#[path="../../../../../src/synthesis/inference/runtime/composites/conditional/history.rs"]
+#[path = "../../../../../src/synthesis/inference/runtime/composites/conditional/history.rs"]
 mod history;
 
 use super::{ModelRuntime, queue::SumQueue};

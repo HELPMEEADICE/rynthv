@@ -106,7 +106,6 @@ impl TimeAxis {
             .map_or(self.tempo[0].bpm, |t| t.bpm)
     }
     pub fn seconds_at(&self, position: i64) -> f64 {
-
         if position < 0 {
             return position as f64 * 60.0 / self.tempo[0].bpm / QUARTER as f64
                 + self.start_time_seconds;
@@ -125,9 +124,9 @@ impl TimeAxis {
         seconds
     }
     pub fn position_at(&self, seconds: f64) -> i64 {
-
         if seconds < self.start_time_seconds {
-            return ((seconds - self.start_time_seconds) * QUARTER as f64 * self.tempo[0].bpm / 60.0) as i64;
+            return ((seconds - self.start_time_seconds) * QUARTER as f64 * self.tempo[0].bpm / 60.0)
+                as i64;
         }
         let mut left = seconds - self.start_time_seconds;
         for (i, tempo) in self.tempo.iter().enumerate() {

@@ -6,23 +6,39 @@ pub(super) fn identity(payload: &[u8], voice_name: &str, model_version: u8) -> R
 
 pub(super) fn is_session(payload: &[u8]) -> bool {
     std::str::from_utf8(payload).ok().is_some_and(|text| {
-        let lines: Vec<_> = text.trim_start_matches('\u{feff}').lines().take(7).collect();
-        lines.get(6).is_some_and(|line| line.contains("K1=") || line.contains("K3="))
-            || (lines.get(4).is_some_and(|s| uuid::Uuid::parse_str(s).is_ok())
-                && lines.get(5).is_some_and(|s| uuid::Uuid::parse_str(s).is_ok()))
+        let lines: Vec<_> = text
+            .trim_start_matches('\u{feff}')
+            .lines()
+            .take(7)
+            .collect();
+        lines
+            .get(6)
+            .is_some_and(|line| line.contains("K1=") || line.contains("K3="))
+            || (lines
+                .get(4)
+                .is_some_and(|s| uuid::Uuid::parse_str(s).is_ok())
+                && lines
+                    .get(5)
+                    .is_some_and(|s| uuid::Uuid::parse_str(s).is_ok()))
     })
 }
 
 pub(super) fn is_plaintext(payload: &[u8]) -> bool {
     std::str::from_utf8(payload).ok().is_some_and(|text| {
         let text = text.trim_end_matches('\0');
-        !text.is_empty() && text.chars().all(|c| !c.is_control() || matches!(c, '\r' | '\n' | '\t'))
+        !text.is_empty()
+            && text
+                .chars()
+                .all(|c| !c.is_control() || matches!(c, '\r' | '\n' | '\t'))
     })
 }
 
 pub(super) fn descriptor<'a>(payload: &'a [u8], voice_name: &str) -> Result<&'a [u8]> {
     let text = std::str::from_utf8(payload).map_err(|_| invalid_session())?;
-    let mut lines = text.trim_start_matches('\u{feff}').trim_end_matches('\0').lines();
+    let mut lines = text
+        .trim_start_matches('\u{feff}')
+        .trim_end_matches('\0')
+        .lines();
 
     for _ in 0..4 {
         if lines.next().is_none() {
@@ -79,9 +95,7 @@ pub(super) fn descriptor<'a>(payload: &'a [u8], voice_name: &str) -> Result<&'a 
 }
 
 fn invalid_session() -> VoiceError {
-    VoiceError::new(
-        "无法读取所选 session，文件格式无效。",
-    )
+    VoiceError::new("无法读取所选 session，文件格式无效。")
 }
 
 #[cfg(test)]
@@ -101,8 +115,10 @@ mod tests {
 
     #[test]
     fn valid_record() {
-        assert_eq!(descriptor(payload("Fixture Voice").as_bytes(), "Fixture Voice").unwrap(),
-            b"00000000-0000-0000-0000-000000000002");
+        assert_eq!(
+            descriptor(payload("Fixture Voice").as_bytes(), "Fixture Voice").unwrap(),
+            b"00000000-0000-0000-0000-000000000002"
+        );
     }
 
     #[test]
@@ -119,8 +135,12 @@ mod tests {
         for data in [
             vec![0xff],
             b"not an evaluation header".to_vec(),
-            payload("Fixture Voice").replace(";K9=synthetic", "").into_bytes(),
-            payload("Fixture Voice").replace("K9=synthetic", "K8=synthetic").into_bytes(),
+            payload("Fixture Voice")
+                .replace(";K9=synthetic", "")
+                .into_bytes(),
+            payload("Fixture Voice")
+                .replace("K9=synthetic", "K8=synthetic")
+                .into_bytes(),
         ] {
             let error = descriptor(&data, "Fixture Voice").unwrap_err().to_string();
             assert!(error.contains("格式无效"));
@@ -134,14 +154,22 @@ mod tests {
         let record = data.lines().last().unwrap().to_owned();
         data.push('\n');
         data.push_str(&record);
-        let error = descriptor(data.as_bytes(), "Fixture Voice").unwrap_err().to_string();
+        let error = descriptor(data.as_bytes(), "Fixture Voice")
+            .unwrap_err()
+            .to_string();
         assert!(error.contains("重复的声库记录"));
         assert!(!error.contains("已验证"));
     }
 
     #[test]
     fn evaluation_fix_preserves_explicit_manual_zero() {
-        assert_eq!(crate::synthesis::voice::session_identity::parse_identity("0").unwrap(), 0);
-        assert_eq!(crate::synthesis::voice::session_identity::parse_identity("0x0").unwrap(), 0);
+        assert_eq!(
+            crate::synthesis::voice::session_identity::parse_identity("0").unwrap(),
+            0
+        );
+        assert_eq!(
+            crate::synthesis::voice::session_identity::parse_identity("0x0").unwrap(),
+            0
+        );
     }
 }

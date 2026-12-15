@@ -75,7 +75,8 @@ pub(crate) fn vector(tree: &PreparedTree, node: usize, speaker: Option<usize>) -
         ) if index < *rows => Ok(&values[index * columns..(index + 1) * columns]),
         _ => {
             let layout = tensor.layout();
-            let selection = speaker.map_or_else(|| "single voice".to_owned(), |id| format!("speaker {id}"));
+            let selection =
+                speaker.map_or_else(|| "single voice".to_owned(), |id| format!("speaker {id}"));
             Err(VoiceError::new(format!(
                 "Conditioning node {node} has {} {}×{} storage for {selection}",
                 layout.storage, layout.rows, layout.columns,

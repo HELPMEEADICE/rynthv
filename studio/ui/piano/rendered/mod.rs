@@ -22,7 +22,9 @@ pub fn waveforms(app: &App, ui: &Ui, canvas: Rect, groups: &[SceneGroup]) {
     if !app.show_waveform {
         return;
     }
-    if app.editor.current_track().is_instrument(){return;}
+    if app.editor.current_track().is_instrument() {
+        return;
+    }
     let now = Instant::now();
     let mut animating = false;
     let mut notes = HashMap::new();
@@ -32,8 +34,19 @@ pub fn waveforms(app: &App, ui: &Ui, canvas: Rect, groups: &[SceneGroup]) {
                 let painter = painter(ui, canvas, app, &piece.range);
                 if painter.clip_rect().is_positive() {
                     let input = std::sync::Arc::as_ptr(&piece.snapshot.input);
-                    let notes = notes.entry(input).or_insert_with(|| waveform::active_notes(&piece.snapshot.input));
-                    animating |= waveform::draw(app, &painter, canvas, group, &piece.snapshot, notes, visuals, now);
+                    let notes = notes
+                        .entry(input)
+                        .or_insert_with(|| waveform::active_notes(&piece.snapshot.input));
+                    animating |= waveform::draw(
+                        app,
+                        &painter,
+                        canvas,
+                        group,
+                        &piece.snapshot,
+                        notes,
+                        visuals,
+                        now,
+                    );
                 }
             }
         }
@@ -47,9 +60,16 @@ pub fn pitch(app: &App, ui: &Ui, canvas: Rect, groups: &[SceneGroup]) {
     if !app.show_pitch {
         return;
     }
-    if app.editor.current_track().is_instrument(){crate::ui::instruments::visuals::show(app,ui,canvas,true);return;}
+    if app.editor.current_track().is_instrument() {
+        crate::ui::instruments::visuals::show(app, ui, canvas, true);
+        return;
+    }
     for group in groups {
-        for piece in app.synthesis.visuals(OwnerId::new(group.reference.id)).flat_map(|v|v.pieces()) {
+        for piece in app
+            .synthesis
+            .visuals(OwnerId::new(group.reference.id))
+            .flat_map(|v| v.pieces())
+        {
             let painter = painter(ui, canvas, app, &piece.range);
             if painter.clip_rect().is_positive() {
                 pitch::draw(app, &painter, canvas, group, &piece.snapshot);
@@ -60,11 +80,7 @@ pub fn pitch(app: &App, ui: &Ui, canvas: Rect, groups: &[SceneGroup]) {
 
 fn painter(ui: &Ui, canvas: Rect, app: &App, range: &Range<i64>) -> Painter {
     // VisualTimeline clips every installed piece to its publication bounds.
-    let left = timeline::x_at(
-        canvas,
-        &app.view.piano,
-        beats(range.start),
-    );
+    let left = timeline::x_at(canvas, &app.view.piano, beats(range.start));
     let right = timeline::x_at(canvas, &app.view.piano, beats(range.end)).min(canvas.right());
     let bounds = Rect::from_min_max(pos2(left, canvas.top()), pos2(right, canvas.bottom()));
     ui.painter()

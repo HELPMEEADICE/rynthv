@@ -8,14 +8,17 @@ use crate::synthesis::{
     voice::{PreparedModule, PreparedTree, Result, TensorStorage, VoiceError},
 };
 
-use super::{EMPTY_SLOT_TYPE_ID, FEATURE_TYPE_ID, PHONETIC_FEATURE_TYPE_ID, FeatureConfiguration, FeatureNetwork,phones::PhoneEncoder};
+use super::{
+    EMPTY_SLOT_TYPE_ID, FEATURE_TYPE_ID, FeatureConfiguration, FeatureNetwork,
+    PHONETIC_FEATURE_TYPE_ID, phones::PhoneEncoder,
+};
 
 impl<'a> FeatureNetwork<'a> {
     pub fn prepare(tree: &'a PreparedTree, index: usize) -> Result<Self> {
         #[cfg(feature = "synth-profile")]
         let _profile = crate::synthesis::profiling::span("features.prepare");
         let node = tree.node(index)?;
-        if node.type_id != FEATURE_TYPE_ID && node.type_id!=PHONETIC_FEATURE_TYPE_ID {
+        if node.type_id != FEATURE_TYPE_ID && node.type_id != PHONETIC_FEATURE_TYPE_ID {
             return Err(VoiceError::new(
                 "Expected the shared note/phone feature module",
             ));
@@ -40,8 +43,8 @@ impl<'a> FeatureNetwork<'a> {
         if words[2..].contains(&0) {
             return Err(VoiceError::new("Feature dimensions must be nonzero"));
         }
-        if node.type_id==PHONETIC_FEATURE_TYPE_ID {
-            return super::phonetic_prepare::prepare(tree,children,&words);
+        if node.type_id == PHONETIC_FEATURE_TYPE_ID {
+            return super::phonetic_prepare::prepare(tree, children, &words);
         }
         let configuration = FeatureConfiguration {
             style_channels: words[0],
@@ -94,7 +97,7 @@ impl<'a> FeatureNetwork<'a> {
             children,
             configuration,
             note_input_channels,
-            phone_encoder:PhoneEncoder::Categorical(phone_embedding),
+            phone_encoder: PhoneEncoder::Categorical(phone_embedding),
             language_embedding,
         })
     }

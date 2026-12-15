@@ -39,17 +39,30 @@ pub(super) struct WaveFile {
 
 impl WaveFile {
     pub(super) fn read(path: std::path::PathBuf) -> Result<Self, String> {
-        if !path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("dnni")) {
+        if !path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("dnni"))
+        {
             return Err("Select a DNNI waveform file".into());
         }
         let metadata = std::fs::metadata(&path).map_err(|e| e.to_string())?;
         if !metadata.is_file() {
             return Err("Select a DNNI waveform file".into());
         }
-        Ok(Self { path, length: metadata.len(), modified: metadata.modified().map_err(|e| e.to_string())? })
+        Ok(Self {
+            path,
+            length: metadata.len(),
+            modified: metadata.modified().map_err(|e| e.to_string())?,
+        })
     }
 }
-enum Update { Pitch(usize,usize,Vec<u64>,Vec<f32>), Prepared(Vec<super::EffectiveNote>), Source(usize, Arc<[f32]>), Yield(Request), Complete }
+enum Update {
+    Pitch(usize, usize, Vec<u64>, Vec<f32>),
+    Prepared(Vec<super::EffectiveNote>),
+    Source(usize, Arc<[f32]>),
+    Yield(Request),
+    Complete,
+}
 struct Job {
     reference: u64,
     hash: u64,
@@ -78,7 +91,7 @@ pub struct Instruments {
     pub errors: BTreeMap<u64, String>,
     pub outputs: BTreeMap<u64, Output>,
     pub mixer: super::mixing::Mixer,
-    mix_errors: BTreeMap<u64,String>,
+    mix_errors: BTreeMap<u64, String>,
     settings: InstrumentSettings,
     zero_gru_weights: bool,
     hashes: BTreeMap<u64, u64>,
@@ -96,7 +109,8 @@ impl Instruments {
     ) -> Result<Option<std::path::PathBuf>, String> {
         match source {
             Some(WaveformSource::File(path)) => Ok(Some(path.clone())),
-            Some(WaveformSource::Instrument(selection)) => self.entry(selection)
+            Some(WaveformSource::Instrument(selection)) => self
+                .entry(selection)
                 .map(|entry| Some(entry.main.clone()))
                 .ok_or_else(|| "Instrument is not installed or selected".into()),
             None => Ok(None),
@@ -107,7 +121,8 @@ impl Instruments {
         if !self.settings.waveform_override_enabled {
             return Ok(None);
         }
-        let path = self.waveform_override_path(self.settings.waveform_override.as_ref())?
+        let path = self
+            .waveform_override_path(self.settings.waveform_override.as_ref())?
             .ok_or("Select a waveform override source")?;
         WaveFile::read(path).map(Some)
     }
@@ -143,7 +158,13 @@ impl Instruments {
             return self.entry(selected);
         }
         let name = track.main_ref.database.get("name")?.as_str()?;
-        let revision = track.main_ref.database.get("version")?.as_str()?.parse().ok()?;
+        let revision = track
+            .main_ref
+            .database
+            .get("version")?
+            .as_str()?
+            .parse()
+            .ok()?;
         self.catalog
             .entries
             .iter()
@@ -151,22 +172,40 @@ impl Instruments {
             .min_by_key(|entry| entry.auxiliary.is_none())
     }
 
-    pub fn requested_selection(&self, track: &crate::model::Track) -> Option<crate::model::InstrumentSelection> {
+    pub fn requested_selection(
+        &self,
+        track: &crate::model::Track,
+    ) -> Option<crate::model::InstrumentSelection> {
         if let Some(selection) = &track.instrument.as_ref()?.selection {
             return Some(selection.clone());
         }
         let name = track.main_ref.database.get("name")?.as_str()?;
-        let revision = track.main_ref.database.get("version")?.as_str()?.parse().ok()?;
-        let mut ids = self.catalog.entries.iter().filter(|entry| entry.name == name)
+        let revision = track
+            .main_ref
+            .database
+            .get("version")?
+            .as_str()?
+            .parse()
+            .ok()?;
+        let mut ids = self
+            .catalog
+            .entries
+            .iter()
+            .filter(|entry| entry.name == name)
             .map(|entry| &entry.selection.database_id);
         let database_id = ids.next()?;
-        ids.all(|id| id == database_id).then(|| crate::model::InstrumentSelection {
-            database_id: database_id.clone(), revision,
-        })
+        ids.all(|id| id == database_id)
+            .then(|| crate::model::InstrumentSelection {
+                database_id: database_id.clone(),
+                revision,
+            })
     }
 
     fn load_error(&self, selection: &crate::model::InstrumentSelection) -> Option<String> {
-        let mut errors: Vec<_> = self.catalog.unavailable.iter()
+        let mut errors: Vec<_> = self
+            .catalog
+            .unavailable
+            .iter()
             .filter(|failure| &failure.selection == selection)
             .flat_map(|failure| failure.errors.iter().map(String::as_str))
             .collect();
@@ -184,7 +223,9 @@ impl Instruments {
         !self.busy() && self.pending.is_empty() && self.errors.is_empty()
     }
     pub fn reference_busy(&self, id: u64) -> bool {
-        self.requests.contains_key(&id) || self.job.as_ref().is_some_and(|j| j.reference == id) || self.mixer.reference_busy(id)
+        self.requests.contains_key(&id)
+            || self.job.as_ref().is_some_and(|j| j.reference == id)
+            || self.mixer.reference_busy(id)
     }
     pub fn reset(&mut self) {
         self.job = None;
@@ -222,7 +263,8 @@ impl Instruments {
     pub fn configure(&mut self, settings: InstrumentSettings, ctx: &eframe::egui::Context) {
         let scan = settings.sources != self.settings.sources
             || settings.accept_any_v4_signature != self.settings.accept_any_v4_signature;
-        let waveform = settings.waveform_override_enabled != self.settings.waveform_override_enabled
+        let waveform = settings.waveform_override_enabled
+            != self.settings.waveform_override_enabled
             || settings.waveform_override != self.settings.waveform_override;
         if settings != self.settings {
             self.settings = settings;
@@ -255,44 +297,65 @@ impl Instruments {
             _ => None,
         }) {
             let job = self.job.as_ref().unwrap();
-            let reference=job.reference;
+            let reference = job.reference;
             if self.hashes.get(&job.reference) == Some(&job.hash) {
                 match result {
-                    Ok(Update::Pitch(voice,player,notes,pitch)) => {
-                        if let Some(output)=self.outputs.get_mut(&reference) {
-                            output.source.control_frames=output.source.control_frames.max(pitch.len());
-                            output.voices.resize_with(voice+1,Default::default);
-                            let target=&mut output.voices[voice];
-                            target.notes=notes;target.players.resize_with(player+1,Vec::new);
-                            target.players[player]=pitch;
+                    Ok(Update::Pitch(voice, player, notes, pitch)) => {
+                        if let Some(output) = self.outputs.get_mut(&reference) {
+                            output.source.control_frames =
+                                output.source.control_frames.max(pitch.len());
+                            output.voices.resize_with(voice + 1, Default::default);
+                            let target = &mut output.voices[voice];
+                            target.notes = notes;
+                            target.players.resize_with(player + 1, Vec::new);
+                            target.players[player] = pitch;
                         }
                     }
                     Ok(Update::Prepared(controls)) => {
-                        if let Some(output)=self.outputs.get_mut(&reference) {
-                            output.controls=controls.into_iter().map(|c|(c.id,c)).collect();
+                        if let Some(output) = self.outputs.get_mut(&reference) {
+                            output.controls = controls.into_iter().map(|c| (c.id, c)).collect();
                         }
                     }
-                    Ok(Update::Source(at,audio)) => {
-                        if let Some(output)=self.outputs.get_mut(&reference) {
-                            if let Err(error)=output.source.append(at,audio) {self.errors.insert(reference,error);self.job=None;}
+                    Ok(Update::Source(at, audio)) => {
+                        if let Some(output) = self.outputs.get_mut(&reference) {
+                            if let Err(error) = output.source.append(at, audio) {
+                                self.errors.insert(reference, error);
+                                self.job = None;
+                            }
                         }
                     }
-                    Ok(Update::Yield(request)) => {self.requests.insert(reference,request);self.job=None;}
+                    Ok(Update::Yield(request)) => {
+                        self.requests.insert(reference, request);
+                        self.job = None;
+                    }
                     Ok(Update::Complete) => {
-                        if let Some(output)=self.outputs.get_mut(&reference){output.source.complete=true;}
-                        self.pending.remove(&reference);self.errors.remove(&reference);self.job=None;
+                        if let Some(output) = self.outputs.get_mut(&reference) {
+                            output.source.complete = true;
+                        }
+                        self.pending.remove(&reference);
+                        self.errors.remove(&reference);
+                        self.job = None;
                     }
                     Err(e) => {
-                        self.errors.insert(reference, e);self.outputs.remove(&reference);self.pending.remove(&reference);self.job=None;
+                        self.errors.insert(reference, e);
+                        self.outputs.remove(&reference);
+                        self.pending.remove(&reference);
+                        self.job = None;
                     }
                 }
-            } else {self.job=None;}
+            } else {
+                self.job = None;
+            }
             changed = true;
         }
         if self.job.is_none()
-            && let Some(reference) = self.requests.iter().min_by_key(|(_,r)|r.offset+r.prepared.as_ref().map_or(0,|s|s.ready() as i64)).map(|(id,_)|*id)
+            && let Some(reference) = self
+                .requests
+                .iter()
+                .min_by_key(|(_, r)| r.offset + r.prepared.as_ref().map_or(0, |s| s.ready() as i64))
+                .map(|(id, _)| *id)
         {
-            let mut request=self.requests.remove(&reference).unwrap();
+            let mut request = self.requests.remove(&reference).unwrap();
             let settings = self.settings.clone();
             let zero = self.zero_gru_weights;
             let cancel = Arc::new(AtomicBool::new(false));
@@ -301,26 +364,57 @@ impl Instruments {
             let (tx, rx) = mpsc::channel();
             let hash = request.hash;
             thread::spawn(move || {
-                let result=crate::synthesis::execution::scope_gru_weights(zero, || -> Result<Update,String> {
-                    if request.prepared.is_none(){
-                        let waveform = request.waveform.as_ref().map_err(Clone::clone)?
-                            .as_ref().map(|source| source.path.as_path());
-                        let prepared=backend::prepare_with_pitch(&settings,&request.entry,std::mem::take(&mut request.notes),request.ambient,request.players,stop.clone(),waveform,Some(&request.pitch),
-                            &mut |voice,player,notes,pitch| {
-                                tx.send(Ok(Update::Pitch(voice,player,notes.to_vec(),pitch.to_vec()))).map_err(|_|"Instrument render cancelled")?;
-                                wake.request_repaint();Ok(())
-                            })?;
-                        tx.send(Ok(Update::Prepared(prepared.controls.clone()))).map_err(|_|"Instrument render cancelled")?;wake.request_repaint();
-                        request.prepared=Some(Box::new(prepared));
-                    }
-                    let prepared=request.prepared.as_mut().unwrap();
-                    let finished=prepared.advance(stop,&mut |at,pcm|{
-                        tx.send(Ok(Update::Source(at,Arc::from(pcm)))).map_err(|_|"Instrument render cancelled")?;wake.request_repaint();Ok(())
-                    })?;
-                    if finished {Ok(Update::Complete)}
-                    else {Ok(Update::Yield(request))}
-                });
-                let _=tx.send(result);
+                let result = crate::synthesis::execution::scope_gru_weights(
+                    zero,
+                    || -> Result<Update, String> {
+                        if request.prepared.is_none() {
+                            let waveform = request
+                                .waveform
+                                .as_ref()
+                                .map_err(Clone::clone)?
+                                .as_ref()
+                                .map(|source| source.path.as_path());
+                            let prepared = backend::prepare_with_pitch(
+                                &settings,
+                                &request.entry,
+                                std::mem::take(&mut request.notes),
+                                request.ambient,
+                                request.players,
+                                stop.clone(),
+                                waveform,
+                                Some(&request.pitch),
+                                &mut |voice, player, notes, pitch| {
+                                    tx.send(Ok(Update::Pitch(
+                                        voice,
+                                        player,
+                                        notes.to_vec(),
+                                        pitch.to_vec(),
+                                    )))
+                                    .map_err(|_| "Instrument render cancelled")?;
+                                    wake.request_repaint();
+                                    Ok(())
+                                },
+                            )?;
+                            tx.send(Ok(Update::Prepared(prepared.controls.clone())))
+                                .map_err(|_| "Instrument render cancelled")?;
+                            wake.request_repaint();
+                            request.prepared = Some(Box::new(prepared));
+                        }
+                        let prepared = request.prepared.as_mut().unwrap();
+                        let finished = prepared.advance(stop, &mut |at, pcm| {
+                            tx.send(Ok(Update::Source(at, Arc::from(pcm))))
+                                .map_err(|_| "Instrument render cancelled")?;
+                            wake.request_repaint();
+                            Ok(())
+                        })?;
+                        if finished {
+                            Ok(Update::Complete)
+                        } else {
+                            Ok(Update::Yield(request))
+                        }
+                    },
+                );
+                let _ = tx.send(result);
                 wake.request_repaint();
             });
             self.job = Some(Job {
@@ -331,7 +425,10 @@ impl Instruments {
             });
         }
         changed |= self.mixer.poll(&self.outputs, ctx);
-        for (id,error) in self.mixer.errors() {self.errors.insert(id,error.clone());self.mix_errors.insert(id,error.clone());}
+        for (id, error) in self.mixer.errors() {
+            self.errors.insert(id, error.clone());
+            self.mix_errors.insert(id, error.clone());
+        }
         changed
     }
     pub fn sync(
@@ -346,8 +443,10 @@ impl Instruments {
             self.zero_gru_weights = zero_gru_weights;
             self.reset();
         }
-        for (id,error) in std::mem::take(&mut self.mix_errors) {
-            if self.errors.get(&id)==Some(&error){self.errors.remove(&id);}
+        for (id, error) in std::mem::take(&mut self.mix_errors) {
+            if self.errors.get(&id) == Some(&error) {
+                self.errors.remove(&id);
+            }
         }
         if project.tracks.iter().any(|t| t.is_instrument()) {
             self.ensure_scan(ctx);
@@ -359,13 +458,19 @@ impl Instruments {
                 continue;
             };
             let Some(entry) = self.for_track(track).cloned() else {
-                let load_error = self.requested_selection(track).as_ref()
+                let load_error = self
+                    .requested_selection(track)
+                    .as_ref()
                     .and_then(|selection| self.load_error(selection));
                 for reference in track.references() {
                     self.outputs.remove(&reference.id);
                     self.hashes.remove(&reference.id);
                     self.requests.remove(&reference.id);
-                    if self.job.as_ref().is_some_and(|j| j.reference == reference.id) {
+                    if self
+                        .job
+                        .as_ref()
+                        .is_some_and(|j| j.reference == reference.id)
+                    {
                         self.job = None;
                     }
                     if config.selection.is_none() && track.main_ref.database.get("name").is_none() {
@@ -385,10 +490,12 @@ impl Instruments {
                         self.pending.remove(&reference.id);
                         self.errors.insert(
                             reference.id,
-                            load_error.clone()
-                                .or_else(|| self.scan_error.clone()).unwrap_or_else(|| {
-                                "Instrument is not installed or selected".into()
-                            }),
+                            load_error
+                                .clone()
+                                .or_else(|| self.scan_error.clone())
+                                .unwrap_or_else(|| {
+                                    "Instrument is not installed or selected".into()
+                                }),
                         );
                     }
                 }
@@ -403,17 +510,35 @@ impl Instruments {
                 let Some(group) = project.group(&reference.group_id) else {
                     continue;
                 };
-                let (transpose,players)=match super::performance::transpose(reference).and_then(|t|super::players(reference).map(|n|(t,n))) {
-                    Ok(value)=>value,
-                    Err(error)=>{
-                        retain.insert(id);self.outputs.remove(&id);self.pending.remove(&id);
-                        self.hashes.remove(&id);self.requests.remove(&id);
-                        if self.job.as_ref().is_some_and(|j|j.reference==id){self.job=None;}
-                        self.errors.insert(id,error);continue;
+                let (transpose, players) = match super::performance::transpose(reference)
+                    .and_then(|t| super::players(reference).map(|n| (t, n)))
+                {
+                    Ok(value) => value,
+                    Err(error) => {
+                        retain.insert(id);
+                        self.outputs.remove(&id);
+                        self.pending.remove(&id);
+                        self.hashes.remove(&id);
+                        self.requests.remove(&id);
+                        if self.job.as_ref().is_some_and(|j| j.reference == id) {
+                            self.job = None;
+                        }
+                        self.errors.insert(id, error);
+                        continue;
                     }
                 };
-                let onsets:std::collections::BTreeSet<_>=group.notes.iter().filter(|n|!n.muted()).map(|n|n.onset).collect();
-                let ends:std::collections::BTreeSet<_>=group.notes.iter().filter(|n|!n.muted()).map(|n|n.onset+n.duration).collect();
+                let onsets: std::collections::BTreeSet<_> = group
+                    .notes
+                    .iter()
+                    .filter(|n| !n.muted())
+                    .map(|n| n.onset)
+                    .collect();
+                let ends: std::collections::BTreeSet<_> = group
+                    .notes
+                    .iter()
+                    .filter(|n| !n.muted())
+                    .map(|n| n.onset + n.duration)
+                    .collect();
                 let mut curve_error = None;
                 let mut notes:Vec<_>=group.notes.iter().filter(|n|!n.muted()).filter_map(|n|{
                     let onset=n.onset+reference.blick_offset;let end=onset+n.duration;
@@ -450,18 +575,26 @@ impl Instruments {
                     }))
                 }).collect();
                 if let Some(error) = curve_error {
-                    retain.insert(id); self.outputs.remove(&id); self.pending.remove(&id);
-                    self.hashes.remove(&id); self.requests.remove(&id);
-                    if self.job.as_ref().is_some_and(|j|j.reference==id) { self.job=None; }
-                    self.errors.insert(id,error); continue;
+                    retain.insert(id);
+                    self.outputs.remove(&id);
+                    self.pending.remove(&id);
+                    self.hashes.remove(&id);
+                    self.requests.remove(&id);
+                    if self.job.as_ref().is_some_and(|j| j.reference == id) {
+                        self.job = None;
+                    }
+                    self.errors.insert(id, error);
+                    continue;
                 }
                 notes.sort_by_key(|n| n["start"].as_i64().unwrap_or(0));
                 if notes.is_empty() {
                     continue;
                 }
                 retain.insert(id);
-                if entry.auxiliary.is_none(){
-                    self.outputs.remove(&id);self.pending.remove(&id);self.requests.remove(&id);
+                if entry.auxiliary.is_none() {
+                    self.outputs.remove(&id);
+                    self.pending.remove(&id);
+                    self.requests.remove(&id);
                     let error = self.load_error(selected).unwrap_or_else(||
                         "Instrument auxiliary model is not installed in the selected version directory".into());
                     self.errors.insert(id, error);
@@ -472,9 +605,13 @@ impl Instruments {
                 for n in &mut notes {
                     n["start"] = json!(n["start"].as_i64().unwrap() - first + 100);
                 }
-                let pitch=super::PitchEdits {controls:group.pitch_controls.clone(),time:project.time.clone(),
-                    offset:reference.blick_offset,origin:offset as f64/48000.,
-                    transpose:f64::from(reference.pitch_offset)+transpose};
+                let pitch = super::PitchEdits {
+                    controls: group.pitch_controls.clone(),
+                    time: project.time.clone(),
+                    offset: reference.blick_offset,
+                    origin: offset as f64 / 48000.,
+                    transpose: f64::from(reference.pitch_offset) + transpose,
+                };
                 let encoded = serde_json::to_vec(&(
                     selected,
                     offset,
@@ -487,10 +624,7 @@ impl Instruments {
                     zero_gru_weights,
                     self.settings.trill_vibrato,
                     &pitch,
-                    entry
-                        .auxiliary
-                        .as_ref()
-                        ,
+                    entry.auxiliary.as_ref(),
                     entry
                         .auxiliary
                         .as_ref()
@@ -516,11 +650,32 @@ impl Instruments {
                 if self.job.as_ref().is_some_and(|j| j.reference == id) {
                     self.job = None;
                 }
-                let end=notes.iter().map(|note|(note["start"].as_i64().unwrap()+note["length"].as_i64().unwrap()+100)*240+offset)
-                    .max().unwrap().max(0) as usize;
+                let end = notes
+                    .iter()
+                    .map(|note| {
+                        (note["start"].as_i64().unwrap() + note["length"].as_i64().unwrap() + 100)
+                            * 240
+                            + offset
+                    })
+                    .max()
+                    .unwrap()
+                    .max(0) as usize;
                 self.pending.insert(id, offset.max(0) as usize..end);
-                self.outputs.insert(id,Output {track:track.id,origin:offset as f64/48000.,voices:Vec::new(),controls:BTreeMap::new(),
-                    source:super::mixing::Source {origin:offset,expected_end:end as i64,players,..Default::default()}});
+                self.outputs.insert(
+                    id,
+                    Output {
+                        track: track.id,
+                        origin: offset as f64 / 48000.,
+                        voices: Vec::new(),
+                        controls: BTreeMap::new(),
+                        source: super::mixing::Source {
+                            origin: offset,
+                            expected_end: end as i64,
+                            players,
+                            ..Default::default()
+                        },
+                    },
+                );
                 self.requests.insert(
                     id,
                     Request {
@@ -531,7 +686,7 @@ impl Instruments {
                         ambient: config.ambient_seed,
                         players,
                         offset,
-                        prepared:None,
+                        prepared: None,
                         waveform: waveform.clone(),
                     },
                 );
@@ -549,34 +704,115 @@ impl Instruments {
         {
             self.job = None;
         }
-        let mut specifications=Vec::new();
+        let mut specifications = Vec::new();
         for track in &project.tracks {
-            if track.instrument.is_none(){continue;}
-            let Some(entry)=self.for_track(track).cloned() else {continue};
-            let references:Vec<_>=track.references().filter(|r|!r.mute && self.outputs.contains_key(&r.id)).map(|r|r.id).collect();
-            if references.is_empty(){continue;}
-            let effects=match track.mixer.get("fxParams") {
-                Some(value)=>crate::synthesis::effects::Configuration::read(value),None=>Ok(Default::default()),
+            if track.instrument.is_none() {
+                continue;
+            }
+            let Some(entry) = self.for_track(track).cloned() else {
+                continue;
             };
-            let effects=match effects {Ok(v)=>v,Err(e)=>{for id in references {self.errors.insert(id,e.clone());self.mix_errors.insert(id,e.clone());}continue;}};
-            let performance:Result<Vec<_>,String>=references.iter().map(|id| {
-                let reference=track.references().find(|r|r.id==*id).ok_or("Instrument group reference missing")?;
-                let group=project.group(&reference.group_id).ok_or("Instrument group missing")?;
-                super::performance::Performance::read(&project.time,group,reference,entry.gain_db)
-            }).collect();
-            let performance=match performance {Ok(v)=>v,Err(e)=>{for id in references {self.errors.insert(id,e.clone());self.mix_errors.insert(id,e.clone());}continue;}};
-            let microphones=super::microphones::Configuration::read(track.mixer.get("micParams"),&entry.microphones,entry.room.as_deref());
-            let microphones=match microphones {Ok(v)=>v,Err(e)=>{for id in references {self.errors.insert(id,e.clone());self.mix_errors.insert(id,e.clone());}continue;}};
-            let room=microphones.room.name.clone();
-            let microphones=microphones.mix(&entry.microphones);
-            let room_pack=self.settings.room_pack();
-            let room_identity=room_pack.as_ref().and_then(|p|std::fs::metadata(p).ok())
-                .map(|m|(m.len(),m.modified().ok()));
-            let inputs:Vec<_>=references.iter().map(|id|(id,self.hashes.get(id))).collect();
-            let hash=xxhash_rust::xxh3::xxh3_64(&serde_json::to_vec(&(&inputs,&microphones,&room,&room_pack,&room_identity,track.mixer.get("fxParams"),&performance)).unwrap());
-            specifications.push(super::mixing::Specification {id:track.id,hash,references,entry,microphones,room,room_pack,effects,performance,
-                accept_any_v4_signature: self.settings.accept_any_v4_signature});
+            let references: Vec<_> = track
+                .references()
+                .filter(|r| !r.mute && self.outputs.contains_key(&r.id))
+                .map(|r| r.id)
+                .collect();
+            if references.is_empty() {
+                continue;
+            }
+            let effects = match track.mixer.get("fxParams") {
+                Some(value) => crate::synthesis::effects::Configuration::read(value),
+                None => Ok(Default::default()),
+            };
+            let effects = match effects {
+                Ok(v) => v,
+                Err(e) => {
+                    for id in references {
+                        self.errors.insert(id, e.clone());
+                        self.mix_errors.insert(id, e.clone());
+                    }
+                    continue;
+                }
+            };
+            let performance: Result<Vec<_>, String> = references
+                .iter()
+                .map(|id| {
+                    let reference = track
+                        .references()
+                        .find(|r| r.id == *id)
+                        .ok_or("Instrument group reference missing")?;
+                    let group = project
+                        .group(&reference.group_id)
+                        .ok_or("Instrument group missing")?;
+                    super::performance::Performance::read(
+                        &project.time,
+                        group,
+                        reference,
+                        entry.gain_db,
+                    )
+                })
+                .collect();
+            let performance = match performance {
+                Ok(v) => v,
+                Err(e) => {
+                    for id in references {
+                        self.errors.insert(id, e.clone());
+                        self.mix_errors.insert(id, e.clone());
+                    }
+                    continue;
+                }
+            };
+            let microphones = super::microphones::Configuration::read(
+                track.mixer.get("micParams"),
+                &entry.microphones,
+                entry.room.as_deref(),
+            );
+            let microphones = match microphones {
+                Ok(v) => v,
+                Err(e) => {
+                    for id in references {
+                        self.errors.insert(id, e.clone());
+                        self.mix_errors.insert(id, e.clone());
+                    }
+                    continue;
+                }
+            };
+            let room = microphones.room.name.clone();
+            let microphones = microphones.mix(&entry.microphones);
+            let room_pack = self.settings.room_pack();
+            let room_identity = room_pack
+                .as_ref()
+                .and_then(|p| std::fs::metadata(p).ok())
+                .map(|m| (m.len(), m.modified().ok()));
+            let inputs: Vec<_> = references
+                .iter()
+                .map(|id| (id, self.hashes.get(id)))
+                .collect();
+            let hash = xxhash_rust::xxh3::xxh3_64(
+                &serde_json::to_vec(&(
+                    &inputs,
+                    &microphones,
+                    &room,
+                    &room_pack,
+                    &room_identity,
+                    track.mixer.get("fxParams"),
+                    &performance,
+                ))
+                .unwrap(),
+            );
+            specifications.push(super::mixing::Specification {
+                id: track.id,
+                hash,
+                references,
+                entry,
+                microphones,
+                room,
+                room_pack,
+                effects,
+                performance,
+                accept_any_v4_signature: self.settings.accept_any_v4_signature,
+            });
         }
-        self.mixer.sync(specifications,&self.outputs);
+        self.mixer.sync(specifications, &self.outputs);
     }
 }

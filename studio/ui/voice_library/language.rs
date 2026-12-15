@@ -1,4 +1,4 @@
-use super::{error_label};
+use super::error_label;
 use crate::ui::language_picker::{self, Choice};
 use crate::{
     app::App,
@@ -12,7 +12,12 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
         .voice_inventory()
         .and_then(|voice| voice.configuration.as_ref())
     else {
-        crate::ui::panels::controls::disabled_field(ui, crate::i18n::t("未加载歌声"), true, crate::i18n::t("加载声库后可选择其支持的语言"));
+        crate::ui::panels::controls::disabled_field(
+            ui,
+            crate::i18n::t("未加载歌声"),
+            true,
+            crate::i18n::t("加载声库后可选择其支持的语言"),
+        );
         return;
     };
     let Some(native) = Language::parse(&config.default_language) else {
@@ -35,15 +40,27 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
     let pronunciation_supported = family == crate::synthesis::voice::VoiceFamily::Sv2;
     let track = &app.editor.current_track().main_ref;
     let target = app.editor.active_ref().unwrap_or(track);
-    let model = target.extra.get("advancedDictionary").and_then(serde_json::Value::as_str);
+    let model = target
+        .extra
+        .get("advancedDictionary")
+        .and_then(serde_json::Value::as_str);
     let original = if model == Some("") {
         Choice::Native(native.id().to_owned())
     } else {
-        Choice::read(target.database.get("languageOverride").and_then(serde_json::Value::as_str), model)
+        Choice::read(
+            target
+                .database
+                .get("languageOverride")
+                .and_then(serde_json::Value::as_str),
+            model,
+        )
     };
     let mut selected = original.clone();
-    let inherited_model = (target.id != track.id).then(|| track.extra.get("advancedDictionary"))
-        .flatten().and_then(serde_json::Value::as_str).filter(|id| !id.is_empty());
+    let inherited_model = (target.id != track.id)
+        .then(|| track.extra.get("advancedDictionary"))
+        .flatten()
+        .and_then(serde_json::Value::as_str)
+        .filter(|id| !id.is_empty());
     let inherited = if target.id != track.id {
         database_language(&track.database, native)
     } else {
@@ -68,8 +85,19 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
         ui.spacing_mut().button_padding = vec2(8.0, 5.0);
         ui.visuals_mut().widgets.inactive.bg_fill = BORDER();
         ui.visuals_mut().widgets.inactive.corner_radius = CornerRadius::same(4);
-        let default_supported = inherited_model.is_some() || default.as_ref().is_ok_and(|lang| languages.contains(lang));
-        language_picker::show(ui, app, "voice-language", &mut selected, false, &default_label, default_supported, Some(family), &languages);
+        let default_supported = inherited_model.is_some()
+            || default.as_ref().is_ok_and(|lang| languages.contains(lang));
+        language_picker::show(
+            ui,
+            app,
+            "voice-language",
+            &mut selected,
+            false,
+            &default_label,
+            default_supported,
+            Some(family),
+            &languages,
+        );
     });
     if selected != original {
         app.commit_lyric();
@@ -97,17 +125,24 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
         crate::ui::panels::advanced_reading(app, ui, id);
     }
     let pronunciation = match effective {
-        Some(Language::English) => Some(("relaxedPronunciation", crate::i18n::t("使用松弛辅音"), true)),
-        Some(Language::Spanish) => Some(("europeanPronunciation", crate::i18n::t("使用欧式发音"), false)),
+        Some(Language::English) => {
+            Some(("relaxedPronunciation", crate::i18n::t("使用松弛辅音"), true))
+        }
+        Some(Language::Spanish) => Some((
+            "europeanPronunciation",
+            crate::i18n::t("使用欧式发音"),
+            false,
+        )),
         _ => None,
     };
-    if pronunciation_supported && let Some((key,label,default)) = pronunciation {
+    if pronunciation_supported && let Some((key, label, default)) = pronunciation {
         ui.add_space(6.0);
-        match app.editor.pronunciation_option(key,default) {
+        match app.editor.pronunciation_option(key, default) {
             Ok((reference, mut enabled)) => {
                 if ui.checkbox(&mut enabled, label).changed() {
                     app.commit_lyric();
-                    if let Err(error) = app.editor.set_pronunciation_option(reference,key,enabled) {
+                    if let Err(error) = app.editor.set_pronunciation_option(reference, key, enabled)
+                    {
                         app.error = Some(error);
                     }
                 }
@@ -117,8 +152,8 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
     }
     ui.add_space(12.0);
     ui.label(RichText::new(crate::i18n::t("辅音")).color(TEXT()));
-    ui.spacing_mut().item_spacing.y=0.0;
+    ui.spacing_mut().item_spacing.y = 0.0;
     for spec in crate::synthesis::parameters::CONSONANT_CONTROLS {
-        super::parameters::control(app,ui,spec);
+        super::parameters::control(app, ui, spec);
     }
 }

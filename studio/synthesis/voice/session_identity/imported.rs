@@ -37,7 +37,8 @@ pub(super) fn read(voice_name: &str, model_version: u8) -> Result<Option<u64>> {
         return Ok(None);
     };
     if let Some(path) = &entry.session_file {
-        return super::session::resolve_imported_identity(voice_name, model_version, path).map(Some);
+        return super::session::resolve_imported_identity(voice_name, model_version, path)
+            .map(Some);
     }
     if let Some(fingerprint) = &entry.machine_fingerprint {
         #[cfg(not(windows))]
@@ -82,7 +83,12 @@ pub(super) fn save_manual(voice_name: &str, model_version: u8, identity: u64) ->
     save(voice_name, model_version, identity, None, None)
 }
 
-pub(super) fn save_session(voice_name: &str, model_version: u8, identity: u64, source: &Path) -> Result<PathBuf> {
+pub(super) fn save_session(
+    voice_name: &str,
+    model_version: u8,
+    identity: u64,
+    source: &Path,
+) -> Result<PathBuf> {
     let source = source.canonicalize()?;
     save(voice_name, model_version, identity, None, Some(source))
 }
@@ -118,7 +124,10 @@ fn validate(context: &Context) -> Result<()> {
         let invalid_fingerprint = entry.machine_fingerprint.as_ref().is_some_and(|value| {
             value.len() != 64 || !value.bytes().all(|byte| byte.is_ascii_hexdigit())
         });
-        if entry.session_file.as_ref().is_some_and(|path| !path.is_absolute())
+        if entry
+            .session_file
+            .as_ref()
+            .is_some_and(|path| !path.is_absolute())
             || entry.voice_name.trim().is_empty()
             || !matches!(entry.model_version, 1 | 2)
             || invalid_fingerprint

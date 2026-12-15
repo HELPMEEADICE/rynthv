@@ -17,8 +17,13 @@ pub fn create_menu(app: &mut App, ui: &mut Ui) {
         app.editor.add_track();
         ui.close();
     }
-    if ui.button(crate::i18n::t("Add Instrument Track...")).clicked() {
-        app.commit_lyric();app.editor.add_instrument_track();ui.close();
+    if ui
+        .button(crate::i18n::t("Add Instrument Track..."))
+        .clicked()
+    {
+        app.commit_lyric();
+        app.editor.add_instrument_track();
+        ui.close();
     }
     if ui.button(crate::i18n::t("添加音频音轨…")).clicked() {
         app.commit_lyric();

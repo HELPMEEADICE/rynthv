@@ -16,8 +16,8 @@ impl Default for LoopRegion {
 }
 
 impl LoopRegion {
-    pub fn from_saved(start:i64,end:i64)->Option<Self> {
-        (start>=0 && end>start).then_some(Self{start,end})
+    pub fn from_saved(start: i64, end: i64) -> Option<Self> {
+        (start >= 0 && end > start).then_some(Self { start, end })
     }
     pub fn start(self) -> i64 {
         self.start

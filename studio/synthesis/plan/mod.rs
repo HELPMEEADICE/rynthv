@@ -1,9 +1,9 @@
 mod input;
+pub mod note_issues;
 mod publication;
-mod units;
 mod sections;
 mod standard_sections;
-pub mod note_issues;
+mod units;
 
 pub use input::*;
 pub use units::*;
@@ -14,7 +14,6 @@ use std::{collections::BTreeMap, sync::Arc};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub enum DependencyPolicy {
-
     ConservativeWholeOwner,
 }
 
@@ -46,7 +45,6 @@ pub struct OwnerOutputControls {
 
 #[derive(Clone, Default)]
 pub struct RenderPlan {
-
     pub requests: BTreeMap<OwnerId, Arc<OwnerRequest>>,
     pub output_controls: BTreeMap<OwnerId, OwnerOutputControls>,
 
@@ -126,53 +124,71 @@ impl Planner {
                     continue;
                 };
                 let identity = voice_identity(OwnerId::new(reference.id));
-                let mut input = OwnerInput::new(project, track, reference, group, identity.as_deref());
-                input.experiments.settings=self.experiments.settings;
+                let mut input =
+                    OwnerInput::new(project, track, reference, group, identity.as_deref());
+                input.experiments.settings = self.experiments.settings;
                 if self.experiments.settings.enabled {
-                    if let Ok(controls)=crate::synthesis::experiments::ExperimentControls::from_extra(&reference.extra) {
-                        input.experiments.sources=self.experiments.sources.iter().filter(|source|
-                            (self.experiments.settings.voice_blending && controls.voices.iter().any(|v|v.voice==source.voice))
-                            || (self.experiments.settings.dds_controls && controls.dds.vocoder.as_ref()==Some(&source.voice))).cloned().collect();
+                    if let Ok(controls) =
+                        crate::synthesis::experiments::ExperimentControls::from_extra(
+                            &reference.extra,
+                        )
+                    {
+                        input.experiments.sources = self
+                            .experiments
+                            .sources
+                            .iter()
+                            .filter(|source| {
+                                (self.experiments.settings.voice_blending
+                                    && controls.voices.iter().any(|v| v.voice == source.voice))
+                                    || (self.experiments.settings.dds_controls
+                                        && controls.dds.vocoder.as_ref() == Some(&source.voice))
+                            })
+                            .cloned()
+                            .collect();
                     }
                 }
                 for (section, mut input) in input.sections() {
-                if self.auto_pronunciation_adjustments && input.notes.iter()
-                    .any(|note| input.voice.advanced_language(&note.attributes).is_some())
-                {
-                    input.voice.auto_pronunciation_adjustments = true;
-                }
-                let Some(coverage) = input.coverage() else {
-                    continue;
-                };
-                let owner = OwnerId(reference.id, section);
-                self.plan.output_controls.insert(
-                    owner,
-                    OwnerOutputControls {
-                        track_id: track.id,
-                        reference_muted: reference.mute,
-                        mixer: track.mixer.clone(),
-                        rocoflex: self.rocoflex_available && track.rocoflex.as_ref().is_some_and(|rfx| rfx.enabled),
-                    },
-                );
-                let old = previous.remove(&owner);
-                if let Some(ref old) = old
-                    && *old.input == input
-                {
-                    self.plan.requests.insert(owner, Arc::clone(old));
-                    continue;
-                }
-                let input = Arc::new(input);
-                let epoch = self.advance_epoch();
-                let request = Arc::new(OwnerRequest {
-                    owner,
-                    source_revision: self.revision,
-                    epoch,
-                    input,
-                    coverage,
-                    dependency_policy: DependencyPolicy::ConservativeWholeOwner,
-                });
-                self.invalidate(owner, old.as_ref().map(|r| r.coverage), Some(coverage));
-                self.plan.requests.insert(owner, request);
+                    if self.auto_pronunciation_adjustments
+                        && input
+                            .notes
+                            .iter()
+                            .any(|note| input.voice.advanced_language(&note.attributes).is_some())
+                    {
+                        input.voice.auto_pronunciation_adjustments = true;
+                    }
+                    let Some(coverage) = input.coverage() else {
+                        continue;
+                    };
+                    let owner = OwnerId(reference.id, section);
+                    self.plan.output_controls.insert(
+                        owner,
+                        OwnerOutputControls {
+                            track_id: track.id,
+                            reference_muted: reference.mute,
+                            mixer: track.mixer.clone(),
+                            rocoflex: self.rocoflex_available
+                                && track.rocoflex.as_ref().is_some_and(|rfx| rfx.enabled),
+                        },
+                    );
+                    let old = previous.remove(&owner);
+                    if let Some(ref old) = old
+                        && *old.input == input
+                    {
+                        self.plan.requests.insert(owner, Arc::clone(old));
+                        continue;
+                    }
+                    let input = Arc::new(input);
+                    let epoch = self.advance_epoch();
+                    let request = Arc::new(OwnerRequest {
+                        owner,
+                        source_revision: self.revision,
+                        epoch,
+                        input,
+                        coverage,
+                        dependency_policy: DependencyPolicy::ConservativeWholeOwner,
+                    });
+                    self.invalidate(owner, old.as_ref().map(|r| r.coverage), Some(coverage));
+                    self.plan.requests.insert(owner, request);
                 }
             }
         }

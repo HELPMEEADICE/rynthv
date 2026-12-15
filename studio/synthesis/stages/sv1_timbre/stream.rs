@@ -104,9 +104,12 @@ impl<'network, 'tree> Sv1TimbreStream<'network, 'tree> {
         self.convolution.push(&context.convolution)?;
         self.pointwise.push(&context.pointwise)?;
         let (context, features) = align(&mut self.convolution, &mut self.pointwise, flush)?;
-        #[cfg(feature="acoustic-diagnostic")]
-        for (label,value) in [("compatible_acoustic_context",&context),("compatible_acoustic_features",&features)] {
-            super::super::timbre::probe::capture(label,value,value)?;
+        #[cfg(feature = "acoustic-diagnostic")]
+        for (label, value) in [
+            ("compatible_acoustic_context", &context),
+            ("compatible_acoustic_features", &features),
+        ] {
+            super::super::timbre::probe::capture(label, value, value)?;
         }
         let range = self.sampler_rows..self.sampler_rows + context.frames;
         let mut noise = self.noise.next(context.frames)?;
@@ -119,10 +122,10 @@ impl<'network, 'tree> Sv1TimbreStream<'network, 'tree> {
                 *value *= scale;
             }
         }
-        #[cfg(feature="acoustic-diagnostic")]
-        super::super::timbre::probe::capture("compatible_sampler_input",&noise,&context)?;
-        #[cfg(feature="acoustic-diagnostic")]
-        super::super::timbre::probe::capture("compatible_sampler_features",&features,&features)?;
+        #[cfg(feature = "acoustic-diagnostic")]
+        super::super::timbre::probe::capture("compatible_sampler_input", &noise, &context)?;
+        #[cfg(feature = "acoustic-diagnostic")]
+        super::super::timbre::probe::capture("compatible_sampler_features", &features, &features)?;
         let latent = network.sampler.process(
             &mut self.runtime,
             SamplerInput {
@@ -134,15 +137,15 @@ impl<'network, 'tree> Sv1TimbreStream<'network, 'tree> {
             },
             flush,
         )?;
-        #[cfg(feature="acoustic-diagnostic")]
-        super::super::timbre::probe::capture("compatible_sampler_output",&latent,&latent)?;
+        #[cfg(feature = "acoustic-diagnostic")]
+        super::super::timbre::probe::capture("compatible_sampler_output", &latent, &latent)?;
         self.sampler_rows = range.end;
         let decoded =
             self.decoder
                 .process(&mut self.runtime, network.decoder, &context, &latent, flush)?;
         let physical = network.frontend.inverse_output(&decoded)?;
-        #[cfg(feature="acoustic-diagnostic")]
-        super::super::timbre::probe::capture("compatible_decoder_output",&physical,&physical)?;
+        #[cfg(feature = "acoustic-diagnostic")]
+        super::super::timbre::probe::capture("compatible_decoder_output", &physical, &physical)?;
         let output_end = self
             .emitted
             .checked_add(physical.frames)
@@ -151,7 +154,7 @@ impl<'network, 'tree> Sv1TimbreStream<'network, 'tree> {
                 VoiceError::new("Compatible acoustic stream exceeded its source timeline")
             })?;
         let mut acoustics = Sequence::zeros(physical.frames, physical.channels + 1)?;
-        for (frame,((target, source), &log_hz)) in acoustics
+        for (frame, ((target, source), &log_hz)) in acoustics
             .values
             .chunks_exact_mut(acoustics.channels)
             .zip(physical.values.chunks_exact(physical.channels))
@@ -161,7 +164,12 @@ impl<'network, 'tree> Sv1TimbreStream<'network, 'tree> {
             target[0] = source[0];
             target[1] = log_hz.exp();
             target[2..].copy_from_slice(&source[1..]);
-            if self.source.spectral_silence.as_ref().is_some_and(|flags|flags[self.emitted+frame]) {
+            if self
+                .source
+                .spectral_silence
+                .as_ref()
+                .is_some_and(|flags| flags[self.emitted + frame])
+            {
                 target[3..67].fill(-12.0);
             }
         }

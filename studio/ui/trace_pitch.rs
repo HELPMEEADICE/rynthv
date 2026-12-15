@@ -32,10 +32,11 @@ pub fn available(app: &App) -> bool {
                         && reference.note_range(n).is_some()
                 })
         })
-        && (app.editor.current_track().is_instrument() || app
-            .voice_selection()
-            .and_then(|key| app.synthesis.library.entry(&key).and_then(|e| e.family))
-            == Some(VoiceFamily::Sv2))
+        && (app.editor.current_track().is_instrument()
+            || app
+                .voice_selection()
+                .and_then(|key| app.synthesis.library.entry(&key).and_then(|e| e.family))
+                == Some(VoiceFamily::Sv2))
 }
 
 pub fn open(app: &mut App) {
@@ -49,7 +50,11 @@ pub fn open(app: &mut App) {
         revision: app.editor.revision,
         selection: app.editor.selected.clone(),
         voice: app.voice_selection(),
-        instrument: app.synthesis.instruments.for_track(app.editor.current_track()).map(|entry|entry.selection.clone()),
+        instrument: app
+            .synthesis
+            .instruments
+            .for_track(app.editor.current_track())
+            .map(|entry| entry.selection.clone()),
         sensitivity: 0.5,
         poll: None,
     });
@@ -64,7 +69,12 @@ pub fn show(app: &mut App, ctx: &Context) {
         || app.editor.reference != Some(dialog.reference)
         || app.editor.selected != dialog.selection
         || app.voice_selection() != dialog.voice
-        || app.synthesis.instruments.for_track(app.editor.current_track()).map(|entry|entry.selection.clone()) != dialog.instrument
+        || app
+            .synthesis
+            .instruments
+            .for_track(app.editor.current_track())
+            .map(|entry| entry.selection.clone())
+            != dialog.instrument
         || !available(app)
     {
         return;
@@ -128,8 +138,7 @@ pub fn show(app: &mut App, ctx: &Context) {
             let tolerance = 0.04 + 0.8 * (1.0 - dialog.sensitivity).powi(2);
             let rendering = if app.editor.current_track().is_instrument() {
                 piano::trace_selection(app, tolerance)
-            } else if let Some(error) =
-                app.voice_error().or_else(|| app.synthesis.project_error())
+            } else if let Some(error) = app.voice_error().or_else(|| app.synthesis.project_error())
             {
                 Err(error.to_owned())
             } else if app

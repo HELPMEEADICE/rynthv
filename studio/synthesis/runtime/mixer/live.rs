@@ -116,7 +116,11 @@ impl LiveMixer {
         let Some(owner) = self.owners.get_mut(&id) else {
             return Ok(());
         };
-        if owner.completed.as_ref().is_some_and(|previous| Arc::ptr_eq(previous, &audio)) {
+        if owner
+            .completed
+            .as_ref()
+            .is_some_and(|previous| Arc::ptr_eq(previous, &audio))
+        {
             return Ok(());
         }
         let range = owner.coverage.clone();

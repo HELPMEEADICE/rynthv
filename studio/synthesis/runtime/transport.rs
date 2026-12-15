@@ -28,7 +28,6 @@ impl Runtime {
         }
         let snapshot = self.playback.snapshot();
         if snapshot.ready {
-
             return (snapshot.playing || snapshot.buffering)
                 .then_some(snapshot.position_seconds)
                 .flatten();

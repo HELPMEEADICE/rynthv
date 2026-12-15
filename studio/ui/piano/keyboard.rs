@@ -89,7 +89,6 @@ pub(super) fn show(app: &mut App, ui: &mut Ui, all: Rect, canvas: Rect) {
         if !enabled || !held {
             cancel_audition(app);
         } else {
-
             set_note(app, note);
         }
     }
@@ -101,7 +100,6 @@ pub(super) fn show(app: &mut App, ui: &mut Ui, all: Rect, canvas: Rect) {
         TrackColors::new(app.editor.current_track()).accent,
     );
     if enabled && note.is_some() {
-        response
-            .on_hover_cursor(CursorIcon::PointingHand);
+        response.on_hover_cursor(CursorIcon::PointingHand);
     }
 }

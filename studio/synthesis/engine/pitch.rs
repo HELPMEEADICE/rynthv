@@ -1,7 +1,7 @@
 mod assembly;
 mod growl;
-pub(super) use growl::apply as apply_growl;
 pub(super) use assembly::assemble as assemble_note_curves;
+pub(super) use growl::apply as apply_growl;
 
 use crate::synthesis::{
     score::PreparedPhrase,
@@ -28,8 +28,11 @@ pub(super) fn apply_host_dds_pitch(
         frame_seconds: pitch.frame_seconds,
         count: pitch.pitch.len(),
     };
-    if !clock.origin_seconds.is_finite() || !clock.frame_seconds.is_finite()
-        || clock.frame_seconds <= 0.0 || clock.count == 0 || clock.count > 1_000_000
+    if !clock.origin_seconds.is_finite()
+        || !clock.frame_seconds.is_finite()
+        || clock.frame_seconds <= 0.0
+        || clock.count == 0
+        || clock.count > 1_000_000
         || !(clock.origin_seconds + (clock.count - 1) as f64 * clock.frame_seconds).is_finite()
     {
         return Err(VoiceError::new("Invalid or oversized host DDS pitch clock"));
@@ -40,18 +43,27 @@ pub(super) fn apply_host_dds_pitch(
 
 fn apply_host_values(pitch: &mut [f32], values: &[Option<f32>]) -> Result<()> {
     if values.len() != pitch.len() || values.iter().flatten().any(|value| !value.is_finite()) {
-        return Err(VoiceError::new("Host pitch requires one finite value or null per model frame"));
+        return Err(VoiceError::new(
+            "Host pitch requires one finite value or null per model frame",
+        ));
     }
-    let values: Vec<_> = values.iter().map(|value| value.unwrap_or(f32::NAN)).collect();
+    let values: Vec<_> = values
+        .iter()
+        .map(|value| value.unwrap_or(f32::NAN))
+        .collect();
     apply_dds_values(pitch, &values)
 }
 
 fn apply_dds_values(pitch: &mut [f32], controls: &[f32]) -> Result<()> {
     if pitch.len() != controls.len() {
-        return Err(VoiceError::new("DDS pitch control count differs from its model clock"));
+        return Err(VoiceError::new(
+            "DDS pitch control count differs from its model clock",
+        ));
     }
     for (value, &control) in pitch.iter_mut().zip(controls) {
-        if control.is_finite() { *value = control; }
+        if control.is_finite() {
+            *value = control;
+        }
     }
     Ok(())
 }
@@ -86,11 +98,19 @@ pub(super) fn expressiveness(
         .transpose()
 }
 
-pub(super) fn apply_deviation(phrase:&PreparedPhrase,pitch:&mut PitchResult) {
-    let Some(curves)=phrase.automation.as_ref().filter(|c|c.has("pitchDelta")) else{return};
-    for (frame,value) in pitch.pitch.iter_mut().enumerate() {
-        let cents=curves.value("pitchDelta",phrase.start_seconds+frame as f64*pitch.frame_seconds,0.0);
-        if cents!=0.0 {*value+=cents/100.0;}
+pub(super) fn apply_deviation(phrase: &PreparedPhrase, pitch: &mut PitchResult) {
+    let Some(curves) = phrase.automation.as_ref().filter(|c| c.has("pitchDelta")) else {
+        return;
+    };
+    for (frame, value) in pitch.pitch.iter_mut().enumerate() {
+        let cents = curves.value(
+            "pitchDelta",
+            phrase.start_seconds + frame as f64 * pitch.frame_seconds,
+            0.0,
+        );
+        if cents != 0.0 {
+            *value += cents / 100.0;
+        }
     }
 }
 
@@ -98,7 +118,12 @@ pub(super) fn apply_dds_curves(phrase: &PreparedPhrase, pitch: &mut PitchResult)
     let Some(controls) = &phrase.pitch_controls else {
         return Ok(());
     };
-    let controls = controls.sample_with_prediction(phrase.start_seconds, pitch.frame_seconds, pitch.pitch.len(), Some(&pitch.pitch))?;
+    let controls = controls.sample_with_prediction(
+        phrase.start_seconds,
+        pitch.frame_seconds,
+        pitch.pitch.len(),
+        Some(&pitch.pitch),
+    )?;
     apply_dds_values(&mut pitch.pitch, &controls)
 }
 
@@ -112,11 +137,15 @@ mod host_pitch_tests {
         apply_host_values(&mut pitch, &[None, None, None]).unwrap();
         assert_eq!(pitch.map(f32::to_bits), before);
         apply_host_values(&mut pitch, &[Some(62.0), None, Some(-0.0)]).unwrap();
-        assert_eq!(pitch.map(f32::to_bits), [62.0f32.to_bits(), (-0.0f32).to_bits(), (-0.0f32).to_bits()]);
+        assert_eq!(
+            pitch.map(f32::to_bits),
+            [62.0f32.to_bits(), (-0.0f32).to_bits(), (-0.0f32).to_bits()]
+        );
     }
     #[test]
     fn invalid_count_or_value_cannot_partially_mutate_pitch() {
-        let mut pitch = [60.0, 61.0]; let before = pitch;
+        let mut pitch = [60.0, 61.0];
+        let before = pitch;
         assert!(apply_host_values(&mut pitch, &[Some(62.0)]).is_err());
         assert_eq!(pitch, before);
         assert!(apply_host_values(&mut pitch, &[Some(62.0), Some(f32::INFINITY)]).is_err());

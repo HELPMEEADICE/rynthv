@@ -63,9 +63,13 @@ pub(super) fn sample(
     require_shape(&scalar, source.frames, 1, "source projection")?;
     let packed = inputs::pack_scalar(&scalar, config.group_frames)?;
     let base = inputs::group_mean(context, config.group_frames)?;
-    #[cfg(feature="acoustic-diagnostic")]
-    for (label,value) in [("compatible_f0_scalar",&scalar),("compatible_f0_packed",&packed),("compatible_f0_base",&base)] {
-        crate::synthesis::stages::f0::diagnostic::capture(label.into(),value)?;
+    #[cfg(feature = "acoustic-diagnostic")]
+    for (label, value) in [
+        ("compatible_f0_scalar", &scalar),
+        ("compatible_f0_packed", &packed),
+        ("compatible_f0_base", &base),
+    ] {
+        crate::synthesis::stages::f0::diagnostic::capture(label.into(), value)?;
     }
     let mut condition = inputs::condition(
         &base,
@@ -76,19 +80,25 @@ pub(super) fn sample(
         config.positional_scale,
         tree.legacy_numeric(),
     )?;
-    #[cfg(feature="acoustic-diagnostic")]
-    crate::synthesis::stages::f0::diagnostic::capture("compatible_f0_first_condition".into(),&condition)?;
+    #[cfg(feature = "acoustic-diagnostic")]
+    crate::synthesis::stages::f0::diagnostic::capture(
+        "compatible_f0_first_condition".into(),
+        &condition,
+    )?;
     let first = runtime.execute_conditioned(children[5], &packed, &condition, true)?;
-    #[cfg(feature="acoustic-diagnostic")]
-    crate::synthesis::stages::f0::diagnostic::capture("compatible_f0_first_hidden".into(),&first)?;
+    #[cfg(feature = "acoustic-diagnostic")]
+    crate::synthesis::stages::f0::diagnostic::capture("compatible_f0_first_hidden".into(), &first)?;
     let preliminary = runtime.execute(
         children[7],
         &inputs::repeat_frames(&first, source.frames, config.group_frames)?,
         true,
     )?;
     require_shape(&preliminary, source.frames, 1, "preliminary pitch head")?;
-    #[cfg(feature="acoustic-diagnostic")]
-    crate::synthesis::stages::f0::diagnostic::capture("compatible_f0_preliminary".into(),&preliminary)?;
+    #[cfg(feature = "acoustic-diagnostic")]
+    crate::synthesis::stages::f0::diagnostic::capture(
+        "compatible_f0_preliminary".into(),
+        &preliminary,
+    )?;
     let preliminary = preliminary
         .values
         .iter()
@@ -166,9 +176,12 @@ pub(super) fn sample(
     }
 
     let final_hidden = runtime.execute_conditioned(children[6], &first, &condition, true)?;
-    #[cfg(feature="acoustic-diagnostic")]
-    for (label,value) in [("compatible_f0_final_condition",&condition),("compatible_f0_final_hidden",&final_hidden)] {
-        crate::synthesis::stages::f0::diagnostic::capture(label.into(),value)?;
+    #[cfg(feature = "acoustic-diagnostic")]
+    for (label, value) in [
+        ("compatible_f0_final_condition", &condition),
+        ("compatible_f0_final_hidden", &final_hidden),
+    ] {
+        crate::synthesis::stages::f0::diagnostic::capture(label.into(), value)?;
     }
     let pitch = runtime.execute(
         children[8],
@@ -176,7 +189,7 @@ pub(super) fn sample(
         true,
     )?;
     require_shape(&pitch, source.frames, 1, "final pitch head")?;
-    #[cfg(feature="acoustic-diagnostic")]
+    #[cfg(feature = "acoustic-diagnostic")]
     crate::synthesis::stages::f0::diagnostic::capture("compatible_normalized_head".into(), &pitch)?;
     Ok(SampleResult {
         pitch: pitch.values,

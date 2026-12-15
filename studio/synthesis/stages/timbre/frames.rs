@@ -18,7 +18,9 @@ struct FrameBlock {
 impl FrameBlock {
     fn slice_values(&self, rows: Range<usize>, pointwise: bool) -> Result<&[f32]> {
         if rows.start > rows.end || rows.end > self.convolutional.frames {
-            return Err(VoiceError::new("Feature block row interval is out of bounds"));
+            return Err(VoiceError::new(
+                "Feature block row interval is out of bounds",
+            ));
         }
         let values = if pointwise {
             self.pointwise.as_deref().ok_or_else(|| {
@@ -28,7 +30,9 @@ impl FrameBlock {
             &self.convolutional.values
         };
         if values.len() != self.convolutional.values.len() {
-            return Err(VoiceError::new("Feature branches have different row geometry"));
+            return Err(VoiceError::new(
+                "Feature branches have different row geometry",
+            ));
         }
         let width = self.convolutional.channels;
         let selected = &values[rows.start * width..rows.end * width];
@@ -114,7 +118,11 @@ impl PreparedTimbreFrames {
                 }
 
                 let block = FrameBlock {
-                    convolutional: Sequence::new(projected.frames, self.channels, projected.convolutional)?,
+                    convolutional: Sequence::new(
+                        projected.frames,
+                        self.channels,
+                        projected.convolutional,
+                    )?,
                     pointwise: projected.pointwise,
                 };
 
@@ -122,7 +130,9 @@ impl PreparedTimbreFrames {
             }
             let block = slot.get().expect("projected block was published above");
             let end = range.end.min(block_end);
-            values.extend_from_slice(block.slice_values(position - block_start..end - block_start, pointwise)?);
+            values.extend_from_slice(
+                block.slice_values(position - block_start..end - block_start, pointwise)?,
+            );
             position = end;
         }
         Sequence::new(range.len(), self.channels, values)
@@ -135,15 +145,32 @@ mod pointwise_feature_tests {
 
     #[test]
     fn distinct_cached_branches_preserve_cross_block_row_order() {
-        let blocks: Vec<_> = (0..2).map(|block| {
-            let start = block * BLOCK_FRAMES;
-            FrameBlock {
-                convolutional: Sequence::new(BLOCK_FRAMES, 1, (start..start + BLOCK_FRAMES).map(|i| i as f32).collect()).unwrap(),
-                pointwise: Some((start..start + BLOCK_FRAMES).map(|i| 1000.0 + i as f32).collect()),
-            }
-        }).collect();
-        for (pointwise, expected) in [(false, vec![255.0, 256.0, 257.0]), (true, vec![1255.0, 1256.0, 1257.0])] {
-            let mut rows = blocks[0].slice_values(255..256, pointwise).unwrap().to_vec();
+        let blocks: Vec<_> = (0..2)
+            .map(|block| {
+                let start = block * BLOCK_FRAMES;
+                FrameBlock {
+                    convolutional: Sequence::new(
+                        BLOCK_FRAMES,
+                        1,
+                        (start..start + BLOCK_FRAMES).map(|i| i as f32).collect(),
+                    )
+                    .unwrap(),
+                    pointwise: Some(
+                        (start..start + BLOCK_FRAMES)
+                            .map(|i| 1000.0 + i as f32)
+                            .collect(),
+                    ),
+                }
+            })
+            .collect();
+        for (pointwise, expected) in [
+            (false, vec![255.0, 256.0, 257.0]),
+            (true, vec![1255.0, 1256.0, 1257.0]),
+        ] {
+            let mut rows = blocks[0]
+                .slice_values(255..256, pointwise)
+                .unwrap()
+                .to_vec();
             rows.extend_from_slice(blocks[1].slice_values(0..2, pointwise).unwrap());
             assert_eq!(rows, expected);
         }
@@ -152,7 +179,10 @@ mod pointwise_feature_tests {
 
     #[test]
     fn absent_or_invalid_pointwise_is_not_a_convolutional_fallback() {
-        let mut block = FrameBlock { convolutional: Sequence::new(1, 1, vec![9.0]).unwrap(), pointwise: None };
+        let mut block = FrameBlock {
+            convolutional: Sequence::new(1, 1, vec![9.0]).unwrap(),
+            pointwise: None,
+        };
         assert!(block.slice_values(0..1, true).is_err());
         assert_eq!(block.slice_values(0..1, false).unwrap(), &[9.0]);
         block.pointwise = Some(vec![f32::NAN]);
@@ -169,6 +199,9 @@ mod pointwise_feature_tests {
         assert_eq!(block.slice_values(243..244, false).unwrap(), &[499.0]);
         assert_eq!(block.slice_values(243..244, true).unwrap(), &[1499.0]);
         assert!(block.slice_values(243..245, true).is_err());
-        assert_ne!(block.convolutional.values.as_ptr(), block.pointwise.as_ref().unwrap().as_ptr());
+        assert_ne!(
+            block.convolutional.values.as_ptr(),
+            block.pointwise.as_ref().unwrap().as_ptr()
+        );
     }
 }

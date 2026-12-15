@@ -54,14 +54,25 @@ impl VoiceInput {
         self.advanced_language(&EMPTY)
     }
 
-    pub fn native_dictionary(&self, group: crate::model::Language) -> Option<&crate::model::PronunciationDictionary> {
-        self.dictionary.as_ref().filter(|d| self.group_advanced_language().is_none()
-            && d.target_model().is_none() && d.language == group)
+    pub fn native_dictionary(
+        &self,
+        group: crate::model::Language,
+    ) -> Option<&crate::model::PronunciationDictionary> {
+        self.dictionary.as_ref().filter(|d| {
+            self.group_advanced_language().is_none()
+                && d.target_model().is_none()
+                && d.language == group
+        })
     }
 
     pub fn advanced_language<'a>(&'a self, note: &'a Extra) -> Option<&'a str> {
-        crate::model::effective_advanced_language(note, &self.instance_options, &self.database,
-            &self.track_default_options, &self.track_default_database)
+        crate::model::effective_advanced_language(
+            note,
+            &self.instance_options,
+            &self.database,
+            &self.track_default_options,
+            &self.track_default_database,
+        )
     }
 }
 
@@ -83,7 +94,6 @@ impl TempoMapping {
     pub(super) fn new(project: &Project) -> Self {
         let mut points: Vec<TempoPoint> = Vec::new();
         for tempo in &project.time.tempo {
-
             if points.last().is_none_or(|p| p.bpm != tempo.bpm) {
                 points.push(TempoPoint {
                     position: GlobalBlick(tempo.position),
@@ -171,7 +181,6 @@ pub struct OwnerInput {
 }
 
 impl OwnerInput {
-
     pub fn matches_project(
         &self,
         project: &Project,
@@ -179,16 +188,16 @@ impl OwnerInput {
         reference: &GroupRef,
         group: &Group,
     ) -> bool {
-        let mut candidate=Self::new(
-                project,
-                track,
-                reference,
-                group,
-                self.voice.model_source_identity.as_deref(),
-            );
-        candidate.experiments=self.experiments.clone();
+        let mut candidate = Self::new(
+            project,
+            track,
+            reference,
+            group,
+            self.voice.model_source_identity.as_deref(),
+        );
+        candidate.experiments = self.experiments.clone();
         candidate.voice.auto_pronunciation_adjustments = self.voice.auto_pronunciation_adjustments;
-        candidate.sections().iter().any(|(_,input)| input==self)
+        candidate.sections().iter().any(|(_, input)| input == self)
     }
 
     pub(super) fn new(
@@ -218,13 +227,20 @@ impl OwnerInput {
         let mut track_options = synthesis_extensions(&track.extra);
 
         track_options.remove("renderEnabled");
-        let mut notes=group.notes.iter().map(NoteInput::from).collect::<Vec<_>>();
-        if project.extra.get("instantModeEnabled").and_then(Value::as_bool) == Some(false) {
+        let mut notes = group.notes.iter().map(NoteInput::from).collect::<Vec<_>>();
+        if project
+            .extra
+            .get("instantModeEnabled")
+            .and_then(Value::as_bool)
+            == Some(false)
+        {
             for note in &mut notes {
-                note.extensions.entry("instantMode".into()).or_insert(Value::Bool(false));
+                note.extensions
+                    .entry("instantMode".into())
+                    .or_insert(Value::Bool(false));
             }
         }
-        notes.sort_by_key(|note|(note.onset.0,note.id));
+        notes.sort_by_key(|note| (note.onset.0, note.id));
         Self {
             group_id: group.uuid.clone(),
             experiments: Default::default(),
@@ -235,11 +251,23 @@ impl OwnerInput {
             section_bounds: None,
             pitch_offset: reference.pitch_offset,
             notes,
-            automation: group.parameters.iter().map(|(k,v)|(k.clone(),v.clone()))
-                .chain(group.vocal_modes.iter().map(|(k,v)|(format!("vocalMode_{k}"),v.clone())))
+            automation: group
+                .parameters
+                .iter()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .chain(
+                    group
+                        .vocal_modes
+                        .iter()
+                        .map(|(k, v)| (format!("vocalMode_{k}"), v.clone())),
+                )
                 .collect(),
             pitch_controls: group.pitch_controls.clone(),
-            system_pitch_delta: reference.system_pitch_delta.as_ref().filter(|curve| !curve.points.is_empty()).cloned(),
+            system_pitch_delta: reference
+                .system_pitch_delta
+                .as_ref()
+                .filter(|curve| !curve.points.is_empty())
+                .cloned(),
             group_options: group_extensions(&group.extra),
             voice: VoiceInput {
                 auto_pronunciation_adjustments: false,
@@ -261,9 +289,13 @@ impl OwnerInput {
     }
 
     pub fn coverage(&self) -> Option<Coverage> {
-        let issues=super::note_issues::for_input(self);
-        if !self.notes.iter().any(|note|!issues.contains_key(&note.id)
-            && note.attributes.get("muted").and_then(Value::as_bool)!=Some(true)) {return None;}
+        let issues = super::note_issues::for_input(self);
+        if !self.notes.iter().any(|note| {
+            !issues.contains_key(&note.id)
+                && note.attributes.get("muted").and_then(Value::as_bool) != Some(true)
+        }) {
+            return None;
+        }
         if self.sample_rate == 0 {
             return None;
         }
@@ -280,17 +312,34 @@ impl OwnerInput {
             .collect();
         let last_note = *note_ends.iter().max()?;
         let (publication_begin, publication_end) = self.publication_bounds();
-        let first_note = self.notes.iter().filter(|n| n.attributes.get("muted").and_then(Value::as_bool)!=Some(true))
-            .filter_map(|n|n.onset.0.checked_add(self.content_offset.0)).min()?;
+        let first_note = self
+            .notes
+            .iter()
+            .filter(|n| n.attributes.get("muted").and_then(Value::as_bool) != Some(true))
+            .filter_map(|n| n.onset.0.checked_add(self.content_offset.0))
+            .min()?;
 
         let first_seconds = self.tempo.seconds_at(GlobalBlick(first_note));
-        let context_start = ((first_seconds-0.5)/0.005/8.0).floor()*0.005*8.0;
+        let context_start = ((first_seconds - 0.5) / 0.005 / 8.0).floor() * 0.005 * 8.0;
         let start = if publication_begin.0 == 0 {
-            GlobalBlick(self.tempo.position_at(context_start).0.saturating_sub(1).max(0))
-        } else {publication_begin};
+            GlobalBlick(
+                self.tempo
+                    .position_at(context_start)
+                    .0
+                    .saturating_sub(1)
+                    .max(0),
+            )
+        } else {
+            publication_begin
+        };
         let end = publication_end.unwrap_or_else(|| {
             let last_seconds = self.tempo.seconds_at(GlobalBlick(last_note));
-            GlobalBlick(self.tempo.position_at(((last_seconds+0.5)/0.005).ceil()*0.005).0.saturating_add(1))
+            GlobalBlick(
+                self.tempo
+                    .position_at(((last_seconds + 0.5) / 0.005).ceil() * 0.005)
+                    .0
+                    .saturating_add(1),
+            )
         });
         if end.0 <= start.0 {
             return None;
@@ -335,28 +384,41 @@ fn reference_extensions(extra: &Extra) -> Extra {
     options.remove("timestampLRSR");
 
     if options.get("voicePresetName").is_some_and(Value::is_string) {
-        options.insert("voicePresetName".into(),Value::String(String::new()));
+        options.insert("voicePresetName".into(), Value::String(String::new()));
     }
 
     if options.get("isInstrumental").and_then(Value::as_bool) != Some(true)
-        && options.get("audio").and_then(Value::as_object).is_some_and(|audio| {
-            audio.iter().all(|(key,value)|match key.as_str() {
-                "filename" => value.as_str()==Some(""),
-                "duration" | "bpm" => value.as_f64()==Some(0.0),
-                "alternativeBPMs" | "beatLocations" => value.as_array().is_some_and(Vec::is_empty),
-                _ => false,
+        && options
+            .get("audio")
+            .and_then(Value::as_object)
+            .is_some_and(|audio| {
+                audio.iter().all(|(key, value)| match key.as_str() {
+                    "filename" => value.as_str() == Some(""),
+                    "duration" | "bpm" => value.as_f64() == Some(0.0),
+                    "alternativeBPMs" | "beatLocations" => {
+                        value.as_array().is_some_and(Vec::is_empty)
+                    }
+                    _ => false,
+                })
             })
-        }) {options.remove("audio");}
+    {
+        options.remove("audio");
+    }
     options
 }
 
 fn project_extensions(extra: &Extra) -> Extra {
     let mut options = synthesis_extensions(extra);
-    if options.get("instantModeEnabled").is_some_and(Value::is_boolean) {
+    if options
+        .get("instantModeEnabled")
+        .is_some_and(Value::is_boolean)
+    {
         options.remove("instantModeEnabled");
     }
 
-    for key in ["loopBegin", "loopEnd", "loopEnabled"] {options.remove(key);}
+    for key in ["loopBegin", "loopEnd", "loopEnabled"] {
+        options.remove(key);
+    }
 
     if let Some(Value::Object(mixer)) = options.get_mut("projectMixer") {
         if mixer.get("linkRoomSettings").is_some_and(Value::is_boolean) {

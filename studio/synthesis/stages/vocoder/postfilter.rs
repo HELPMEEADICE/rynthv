@@ -1,5 +1,5 @@
-mod condition;
 mod compatible_noise;
+mod condition;
 mod noise;
 
 use std::collections::VecDeque;
@@ -40,8 +40,12 @@ pub struct Postfilter {
 }
 
 impl Postfilter {
-    pub(crate) fn set_streamed_frame_noise(&mut self) {self.noise.set_streamed(self.frame_samples/BANDS);}
-    pub(crate) fn append_frame_noise_seeds(&mut self,seeds:&[u64])->Result<()> {self.noise.append_frame_seeds(seeds)}
+    pub(crate) fn set_streamed_frame_noise(&mut self) {
+        self.noise.set_streamed(self.frame_samples / BANDS);
+    }
+    pub(crate) fn append_frame_noise_seeds(&mut self, seeds: &[u64]) -> Result<()> {
+        self.noise.append_frame_seeds(seeds)
+    }
     pub(crate) fn set_compatible_noise(&mut self) {
         self.noise.set_compatible(self.frame_samples / BANDS);
     }

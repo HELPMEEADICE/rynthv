@@ -31,7 +31,6 @@ pub(super) fn note_frame_counts(notes: &[FrontendNote], step: f32) -> Result<Vec
     notes
         .iter()
         .map(|note| {
-
             let left = frame(f64::from((elapsed * inverse).round()))?;
             let end = f64::from(elapsed) + duration_seconds(note)?;
             let right = frame((end * inverse_double).round())?;

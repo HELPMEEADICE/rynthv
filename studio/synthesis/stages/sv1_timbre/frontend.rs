@@ -1,7 +1,7 @@
 mod context;
-mod quadrature;
-mod language;
 mod input;
+mod language;
+mod quadrature;
 
 use super::Contract;
 
@@ -33,7 +33,7 @@ pub(super) struct PhoneInput {
     pub normalized: Sequence,
     pub language_ids: Vec<usize>,
     pub noise_ids: Vec<i32>,
-    pub silence:Vec<bool>,
+    pub silence: Vec<bool>,
 }
 
 impl<'a> Frontend<'a> {
@@ -142,7 +142,8 @@ impl<'a> Frontend<'a> {
             self.pitch.normalize_native(log_hz, &mut output, true)
         } else {
             self.pitch.normalize(log_hz, &mut output, true)
-        }.map_err(error)?;
+        }
+        .map_err(error)?;
         if let Some(bounds) = self.pitch_bounds {
             for value in &mut output {
                 *value = value.clamp(bounds[0], bounds[1]);

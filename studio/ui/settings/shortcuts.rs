@@ -44,7 +44,10 @@ pub(super) fn show(app: &mut crate::app::App, ui: &mut Ui) {
             crate::i18n::t("工具与视野"),
             &[
                 (crate::i18n::t("选择 / 铅笔工具"), "Alt+1 / Alt+2"),
-                (crate::i18n::t("创建音符 / 编辑歌词"), crate::i18n::t("双击")),
+                (
+                    crate::i18n::t("创建音符 / 编辑歌词"),
+                    crate::i18n::t("双击"),
+                ),
                 (crate::i18n::t("平移视野"), crate::i18n::t("中键拖动")),
                 (crate::i18n::t("水平滚动"), crate::i18n::t("Shift+滚轮")),
                 (crate::i18n::t("缩放"), crate::i18n::t("Ctrl+滚轮")),

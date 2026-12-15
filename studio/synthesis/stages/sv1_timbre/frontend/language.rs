@@ -9,10 +9,20 @@ pub(super) fn prepare(tree: &PreparedTree, index: usize) -> Result<Embedding> {
         return Err(VoiceError::new("Language precision requires an embedding"));
     };
     let [tensor] = node.children.as_slice() else {
-        return Err(VoiceError::new("Language embedding has an invalid tensor count"));
+        return Err(VoiceError::new(
+            "Language embedding has an invalid tensor count",
+        ));
     };
-    let TensorStorage::FloatMatrix { rows, columns, values: raw, .. } = tree.tensor(*tensor)? else {
-        return Err(VoiceError::new("Language precision requires a floating-point matrix"));
+    let TensorStorage::FloatMatrix {
+        rows,
+        columns,
+        values: raw,
+        ..
+    } = tree.tensor(*tensor)?
+    else {
+        return Err(VoiceError::new(
+            "Language precision requires a floating-point matrix",
+        ));
     };
     if *rows != existing.features() || *columns != existing.entries() {
         return Err(VoiceError::new("Language embedding dimensions disagree"));
@@ -21,7 +31,9 @@ pub(super) fn prepare(tree: &PreparedTree, index: usize) -> Result<Embedding> {
     for &value in raw.iter() {
         let stored = encode(value.to_bits());
         if !value.is_finite() || stored & 0x7fff >= 0x7c00 {
-            return Err(VoiceError::new("Language embedding exceeds finite half precision"));
+            return Err(VoiceError::new(
+                "Language embedding exceeds finite half precision",
+            ));
         }
         values.push(f32::from_bits(decode(stored)));
     }
@@ -41,7 +53,9 @@ fn encode(bits: u32) -> u16 {
         return (0x7c00 + sign) as u16;
     }
     if exponent <= 0x3800_0000 {
-        if exponent < 0x3300_0000 { return sign as u16; }
+        if exponent < 0x3300_0000 {
+            return sign as u16;
+        }
         let shift = 0x71 - (exponent >> 23);
         let shifted = (fraction | 0x0080_0000) >> shift;
         return (((shifted + 0x1000) >> 13) + sign) as u16;
@@ -56,12 +70,19 @@ fn decode(half: u16) -> u32 {
     let exponent = half & 0x7c00;
     let fraction = half & 0x03ff;
     if exponent != 0 {
-        if exponent == 0x7c00 { return ((fraction + 0x3fc00) << 13) + sign; }
+        if exponent == 0x7c00 {
+            return ((fraction + 0x3fc00) << 13) + sign;
+        }
         return (((half & 0x7fff) + 0x1c000) << 13) + sign;
     }
-    if fraction == 0 { return sign; }
+    if fraction == 0 {
+        return sign;
+    }
     let mut shifted = fraction << 1;
     let mut count = 0;
-    while shifted & 0x0400 == 0 { shifted <<= 1; count += 1; }
+    while shifted & 0x0400 == 0 {
+        shifted <<= 1;
+        count += 1;
+    }
     ((shifted & 0x03ff) + ((0x70 - count) << 10)) << 13 | sign
 }

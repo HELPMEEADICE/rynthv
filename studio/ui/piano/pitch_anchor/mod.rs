@@ -1,14 +1,16 @@
 mod commands;
+pub(super) mod coordinates;
 mod draw;
 mod extract;
 mod geometry;
 mod gesture;
 mod interaction;
-pub(super) mod coordinates;
 mod transform;
 pub(crate) use extract::trace_selection;
 
-pub use commands::{anchor_copy, anchor_cut, anchor_duplicate, anchor_paste_text, anchor_shift_octave};
+pub use commands::{
+    anchor_copy, anchor_cut, anchor_duplicate, anchor_paste_text, anchor_shift_octave,
+};
 pub(super) use draw::draw;
 pub use gesture::AnchorGesture;
 pub(super) use interaction::interaction;
@@ -29,9 +31,15 @@ pub struct AnchorSelection {
     revision: u64,
 }
 impl AnchorSelection {
-    pub fn script_ids(&self)->&BTreeSet<String>{&self.ids}
-    pub fn set_script_ids(&mut self,ids:BTreeSet<String>){self.ids=ids;}
-    pub fn script_candidate_ids(&self)->impl Iterator<Item=&str>{self.candidates.iter().map(|p|p.id.as_str())}
+    pub fn script_ids(&self) -> &BTreeSet<String> {
+        &self.ids
+    }
+    pub fn set_script_ids(&mut self, ids: BTreeSet<String>) {
+        self.ids = ids;
+    }
+    pub fn script_candidate_ids(&self) -> impl Iterator<Item = &str> {
+        self.candidates.iter().map(|p| p.id.as_str())
+    }
 }
 
 pub fn anchor_has_selection(app: &App) -> bool {
@@ -131,7 +139,9 @@ fn blocked(app: &App, ctx: &Context) -> bool {
 }
 
 fn can_add_points(app: &mut App) -> bool {
-    if app.editor.current_track().is_instrument() { return true; }
+    if app.editor.current_track().is_instrument() {
+        return true;
+    }
     let family = app.voice_selection().and_then(|key| {
         app.synthesis
             .library
@@ -202,7 +212,7 @@ pub fn anchor_keyboard(app: &mut App, ctx: &Context) -> bool {
         anchor_select_all(app);
         return true;
     }
-    if ctx.input_mut(|input|input.consume_key(Modifiers::COMMAND,Key::D)) {
+    if ctx.input_mut(|input| input.consume_key(Modifiers::COMMAND, Key::D)) {
         anchor_duplicate(app);
         return true;
     }

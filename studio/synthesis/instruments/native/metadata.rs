@@ -151,10 +151,10 @@ pub fn extra(a: &Archive) -> Result<BTreeMap<String, Value>> {
     mapping(&b[12..], true, 0)
 }
 pub(super) fn key(field: &str, nonce: u64) -> String {
-    let mut bytes = [0u8;24];
+    let mut bytes = [0u8; 24];
     bytes[..16].copy_from_slice(&id(field));
     bytes[16..].copy_from_slice(&nonce.to_le_bytes());
-    format!("{:032x}",xxhash_rust::xxh3::xxh3_128(&bytes).swap_bytes())
+    format!("{:032x}", xxhash_rust::xxh3::xxh3_128(&bytes).swap_bytes())
 }
 pub fn name(root: &Value, nonce: u64) -> Result<String> {
     let k = key("e091377ac9797061a2f235693211d62f", nonce);
@@ -173,17 +173,38 @@ pub fn name(root: &Value, nonce: u64) -> Result<String> {
     }
     Ok(names.remove(0))
 }
-pub(super) fn placements(extra: &BTreeMap<String, Value>) -> Result<BTreeMap<String, crate::synthesis::instruments::MicrophonePlacement>> {
+pub(super) fn placements(
+    extra: &BTreeMap<String, Value>,
+) -> Result<BTreeMap<String, crate::synthesis::instruments::MicrophonePlacement>> {
     let mut result = BTreeMap::new();
     for (name, value) in extra {
-        let Value::Map(fields) = value else {continue};
-        let (Some(Value::Array(pos)), Some(Value::String(kind))) = (fields.get("pos"), fields.get("type")) else {continue};
-        if pos.len() != 3 {return fail("Invalid microphone position dimensions");}
-        let position = pos.iter().map(|v| match v {
-            Value::Float(v) => Ok(*v as f32), Value::Int(v) => Ok(*v as f32), _ => Err("Invalid microphone position".to_owned()),
-        }).collect::<Result<Vec<_>>>()?;
-        if position.iter().any(|v| !v.is_finite()) {return fail("Invalid microphone position");}
-        result.insert(name.clone(), crate::synthesis::instruments::MicrophonePlacement {position:position.try_into().unwrap(),kind:kind.clone()});
+        let Value::Map(fields) = value else { continue };
+        let (Some(Value::Array(pos)), Some(Value::String(kind))) =
+            (fields.get("pos"), fields.get("type"))
+        else {
+            continue;
+        };
+        if pos.len() != 3 {
+            return fail("Invalid microphone position dimensions");
+        }
+        let position = pos
+            .iter()
+            .map(|v| match v {
+                Value::Float(v) => Ok(*v as f32),
+                Value::Int(v) => Ok(*v as f32),
+                _ => Err("Invalid microphone position".to_owned()),
+            })
+            .collect::<Result<Vec<_>>>()?;
+        if position.iter().any(|v| !v.is_finite()) {
+            return fail("Invalid microphone position");
+        }
+        result.insert(
+            name.clone(),
+            crate::synthesis::instruments::MicrophonePlacement {
+                position: position.try_into().unwrap(),
+                kind: kind.clone(),
+            },
+        );
     }
     Ok(result)
 }
@@ -213,7 +234,9 @@ pub(super) fn microphone_order(root: &Value) -> Result<Vec<(String, [u8; 16])>> 
                         }
                     }
                     if let (Some(n), Some(i), 2) = (name, id, ints) {
-                        if rows.iter().any(|(name, _)| name == &n) { break; }
+                        if rows.iter().any(|(name, _)| name == &n) {
+                            break;
+                        }
                         rows.push((n, i));
                     } else {
                         break;

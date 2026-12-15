@@ -11,7 +11,11 @@ pub const INK: Color32 = Color32::from_rgb(242, 242, 242);
 pub const HEADER_HEIGHT: f32 = 68.;
 pub(crate) fn error_label(ui: &mut Ui, value: impl Into<String>) {
     let value = crate::i18n::message(&value.into());
-    ui.add(Label::new(RichText::new(value).color(Color32::from_rgb(218, 142, 126))).selectable(false).wrap());
+    ui.add(
+        Label::new(RichText::new(value).color(Color32::from_rgb(218, 142, 126)))
+            .selectable(false)
+            .wrap(),
+    );
 }
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum Sort {
@@ -73,7 +77,10 @@ pub fn dialog<T>(
                     content(data, ui);
                 });
         });
-    close || (modal.is_top_modal && !modal.any_popup_open && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)))
+    close
+        || (modal.is_top_modal
+            && !modal.any_popup_open
+            && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)))
 }
 pub fn header(
     ui: &mut Ui,
@@ -197,8 +204,10 @@ pub fn toolbar_style(ui: &mut Ui) {
     ui.visuals_mut().widgets.inactive.corner_radius = CornerRadius::same(12);
 }
 pub fn sorting(ui: &mut Ui, sort: &mut Sort) {
-    let reverse=ui.layout().main_dir()==Direction::RightToLeft;
-    if !reverse {ui.label(RichText::new(crate::i18n::t("排序方式")).color(MUTED()));}
+    let reverse = ui.layout().main_dir() == Direction::RightToLeft;
+    if !reverse {
+        ui.label(RichText::new(crate::i18n::t("排序方式")).color(MUTED()));
+    }
     ComboBox::from_id_salt("resource-manager-sort")
         .width(90.)
         .selected_text(sort.label())
@@ -207,7 +216,9 @@ pub fn sorting(ui: &mut Ui, sort: &mut Sort) {
                 ui.selectable_value(sort, s, s.label());
             }
         });
-    if reverse {ui.label(RichText::new(crate::i18n::t("排序方式")).color(MUTED()));}
+    if reverse {
+        ui.label(RichText::new(crate::i18n::t("排序方式")).color(MUTED()));
+    }
 }
 pub fn more(ui: &mut Ui, label: &str, content: impl FnOnce(&mut Ui)) {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(26.), Sense::click());
@@ -223,12 +234,29 @@ pub fn more(ui: &mut Ui, label: &str, content: impl FnOnce(&mut Ui)) {
 }
 pub fn details_action(ui: &mut Ui, expanded: &mut Option<String>, database_id: &str) {
     let open = expanded.as_deref() == Some(database_id);
-    if ui.button(crate::i18n::t(if open { "收起详情" } else { "详情与诊断" })).clicked() {
-        *expanded = if open { None } else { Some(database_id.to_owned()) };
+    if ui
+        .button(crate::i18n::t(if open {
+            "收起详情"
+        } else {
+            "详情与诊断"
+        }))
+        .clicked()
+    {
+        *expanded = if open {
+            None
+        } else {
+            Some(database_id.to_owned())
+        };
         ui.close();
     }
 }
-pub fn action_button(ui: &mut Ui, label: &str, size: Vec2, enabled: bool, outline: bool) -> Response {
+pub fn action_button(
+    ui: &mut Ui,
+    label: &str,
+    size: Vec2,
+    enabled: bool,
+    outline: bool,
+) -> Response {
     let button = Button::new(RichText::new(label).size(13.).color(if !enabled {
         MUTED()
     } else if outline {

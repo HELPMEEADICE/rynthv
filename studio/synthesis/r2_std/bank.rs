@@ -42,8 +42,16 @@ pub(crate) struct StdBank {
 }
 
 pub(crate) const PITCH_MODELS: &[&str] = &[
-    "f0model", "f0model-g2a", "f0model-g2b", "f0model-g3", "f0model-g4",
-    "f0model-g5", "f0model-g5d", "f0model-dds", "f0model-dds2", "f0model-dds3",
+    "f0model",
+    "f0model-g2a",
+    "f0model-g2b",
+    "f0model-g3",
+    "f0model-g4",
+    "f0model-g5",
+    "f0model-g5d",
+    "f0model-dds",
+    "f0model-dds2",
+    "f0model-dds3",
 ];
 
 pub(crate) fn valid_unit_models(encoder_only: bool, names: &[Vec<u8>]) -> bool {
@@ -56,7 +64,9 @@ impl StdBank {
     pub(super) fn require_shared_f0(&self) -> Result<()> {
         for name in PITCH_MODELS {
             if self.archive.named_optional(name.as_bytes())?.is_some() {
-                return Err(Error::Unsupported("This voice uses an unsupported embedded pitch model. Select an R2 Standard voice that uses the shared pitch model."));
+                return Err(Error::Unsupported(
+                    "This voice uses an unsupported embedded pitch model. Select an R2 Standard voice that uses the shared pitch model.",
+                ));
             }
         }
         Ok(())

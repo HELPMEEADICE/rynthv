@@ -5,7 +5,11 @@ use zeroize::Zeroizing;
 use super::{Result, VoiceError, native::*};
 
 const MAXIMUM_FIELD_BYTES: usize = 256;
-pub(super) fn session_field(process: &Handle, slot: usize, identity_offset: usize) -> Result<Zeroizing<Vec<u8>>> {
+pub(super) fn session_field(
+    process: &Handle,
+    slot: usize,
+    identity_offset: usize,
+) -> Result<Zeroizing<Vec<u8>>> {
     let object = pointer(process, slot)?;
     let field_pointer = object
         .checked_add(identity_offset)
@@ -19,7 +23,6 @@ pub(super) fn session_field(process: &Handle, slot: usize, identity_offset: usiz
             .ok_or_else(|| VoiceError::new("原编辑器的模型上下文地址无效。"))?;
         read(process, address, &mut field[offset..offset + 1])?;
         if field[offset] == 0 {
-
             let mut confirmation = Zeroizing::new(vec![0u8; offset + 1]);
             read(process, text, &mut confirmation)?;
             if pointer(process, slot)? != object || pointer(process, field_pointer)? != text {

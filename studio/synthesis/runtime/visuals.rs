@@ -5,7 +5,10 @@ use crate::synthesis::{
 };
 use std::{collections::BTreeMap, sync::Arc, time::Instant};
 
-fn current_input(first: &Arc<crate::synthesis::plan::OwnerInput>, second: &Arc<crate::synthesis::plan::OwnerInput>) -> bool {
+fn current_input(
+    first: &Arc<crate::synthesis::plan::OwnerInput>,
+    second: &Arc<crate::synthesis::plan::OwnerInput>,
+) -> bool {
     Arc::ptr_eq(first, second) || first == second
 }
 
@@ -14,14 +17,18 @@ impl Runtime {
         let plan = self.planner.plan();
         self.visuals
             .retain(|owner, _| plan.requests.contains_key(owner));
-        self.phonemes.retain(|owner,snapshot|plan.requests.get(owner).is_some_and(|request| {
-            let current=&request.input;let previous=&snapshot.input;
-            current.group_id==previous.group_id && current.voice==previous.voice
-                && current.content_offset==previous.content_offset && current.tempo==previous.tempo
-                && current.pitch_offset==previous.pitch_offset
-        }));
+        self.phonemes.retain(|owner, snapshot| {
+            plan.requests.get(owner).is_some_and(|request| {
+                let current = &request.input;
+                let previous = &snapshot.input;
+                current.group_id == previous.group_id
+                    && current.voice == previous.voice
+                    && current.content_offset == previous.content_offset
+                    && current.tempo == previous.tempo
+                    && current.pitch_offset == previous.pitch_offset
+            })
+        });
         for (&owner, request) in &plan.requests {
-
             self.visuals
                 .entry(owner)
                 .or_default()
@@ -29,9 +36,19 @@ impl Runtime {
         }
     }
 
-    pub(super) fn prepared_phonemes(&mut self,owner:OwnerId,snapshot:crate::synthesis::rendered::PhonemeSnapshot) {
-        if self.planner.plan().requests.get(&owner).is_some_and(|r|current_input(&r.input, &snapshot.input)) {
-            self.phonemes.insert(owner,snapshot);
+    pub(super) fn prepared_phonemes(
+        &mut self,
+        owner: OwnerId,
+        snapshot: crate::synthesis::rendered::PhonemeSnapshot,
+    ) {
+        if self
+            .planner
+            .plan()
+            .requests
+            .get(&owner)
+            .is_some_and(|r| current_input(&r.input, &snapshot.input))
+        {
+            self.phonemes.insert(owner, snapshot);
         }
     }
 
@@ -59,10 +76,13 @@ impl Runtime {
                 .get(&owner)
                 .is_some_and(|request| current_input(&request.input, &snapshot.input))
             {
-
-                self.phonemes.insert(owner,crate::synthesis::rendered::PhonemeSnapshot {
-                    input:Arc::clone(&snapshot.input),phones:snapshot.data.phonemes.clone(),
-                });
+                self.phonemes.insert(
+                    owner,
+                    crate::synthesis::rendered::PhonemeSnapshot {
+                        input: Arc::clone(&snapshot.input),
+                        phones: snapshot.data.phonemes.clone(),
+                    },
+                );
                 self.visuals.entry(owner).or_default().complete(snapshot);
             }
         }

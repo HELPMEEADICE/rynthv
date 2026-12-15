@@ -22,8 +22,13 @@ pub struct ResourceModel {
 impl ResourceModel {
     pub fn matches_dictionary(&self, dictionary: &crate::model::PronunciationDictionary) -> bool {
         dictionary.target_model().is_some_and(|value| {
-            value == self.id || value == self.variety
-                || self.aliases.iter().chain(&self.script_languages).any(|v| v == value)
+            value == self.id
+                || value == self.variety
+                || self
+                    .aliases
+                    .iter()
+                    .chain(&self.script_languages)
+                    .any(|v| v == value)
         })
     }
 
@@ -64,9 +69,10 @@ impl ResourceModel {
         !family.is_standard() && self.compatibility.supports(languages)
     }
 
-    pub fn required_languages(&self) -> impl Iterator<Item=Language> + '_ {
-        self.compatibility.minimum_languages.iter()
-            .map(|language|super::compatibility::donor_language(language).expect("validated language"))
+    pub fn required_languages(&self) -> impl Iterator<Item = Language> + '_ {
+        self.compatibility.minimum_languages.iter().map(|language| {
+            super::compatibility::donor_language(language).expect("validated language")
+        })
     }
 
     fn inspect(path: &Path) -> Result<Self, String> {
@@ -98,8 +104,11 @@ impl ResourceModel {
             compatibility: header.compatibility,
             name: display_name.filter(|s| !s.trim().is_empty()),
             aliases: header.id_aliases,
-            script_languages: header.productive_g2p.into_iter()
-                .flat_map(|g| g.scripts.into_values().map(|provider| provider.language)).collect(),
+            script_languages: header
+                .productive_g2p
+                .into_iter()
+                .flat_map(|g| g.scripts.into_values().map(|provider| provider.language))
+                .collect(),
         })
     }
 }
@@ -113,7 +122,8 @@ pub(crate) struct Catalog {
 
 impl Catalog {
     pub fn get(&self, id: &str) -> Option<&ResourceModel> {
-        self.models.get(self.aliases.get(id).map_or(id, String::as_str))
+        self.models
+            .get(self.aliases.get(id).map_or(id, String::as_str))
     }
 }
 
@@ -231,8 +241,12 @@ pub(crate) fn scan(paths: &[PathBuf]) -> Catalog {
     let mut conflicts = BTreeSet::new();
     for model in catalog.models.values() {
         for alias in &model.aliases {
-            if catalog.models.contains_key(alias) || duplicate.contains(alias)
-                || catalog.aliases.insert(alias.clone(), model.id.clone()).is_some()
+            if catalog.models.contains_key(alias)
+                || duplicate.contains(alias)
+                || catalog
+                    .aliases
+                    .insert(alias.clone(), model.id.clone())
+                    .is_some()
             {
                 conflicts.insert(alias.clone());
             }
@@ -240,7 +254,9 @@ pub(crate) fn scan(paths: &[PathBuf]) -> Catalog {
     }
     for id in conflicts {
         catalog.aliases.remove(&id);
-        catalog.errors.push(format!("Duplicate pronunciation model alias: {id}"));
+        catalog
+            .errors
+            .push(format!("Duplicate pronunciation model alias: {id}"));
     }
     catalog.errors.sort();
     catalog

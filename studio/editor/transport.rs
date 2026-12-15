@@ -45,7 +45,9 @@ impl Transport {
         self.last = None;
     }
     pub fn script_stop(&mut self) {
-        self.playing=false;self.position=self.start_position;self.last=None;
+        self.playing = false;
+        self.position = self.start_position;
+        self.last = None;
     }
 
     pub fn constrain_to_loop(&mut self) {
@@ -75,7 +77,6 @@ impl Transport {
             self.position = time.position_at(seconds);
             if let Some((start_seconds, end_seconds)) = self.loop_seconds(time) {
                 if audio_seconds.is_some() {
-
                     self.position = self
                         .position
                         .clamp(self.loop_region.start(), self.loop_region.end() - 1);

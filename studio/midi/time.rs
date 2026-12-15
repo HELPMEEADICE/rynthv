@@ -84,7 +84,6 @@ impl TimeEvents {
                 continue;
             }
             if let Some((previous_numerator, previous_power)) = previous_value {
-
                 let elapsed = u128::from(tick - previous_tick) << previous_power;
                 let bar_length = u128::from(ppqn) * 4 * u128::from(previous_numerator);
                 if !elapsed.is_multiple_of(bar_length) {

@@ -49,7 +49,7 @@ impl<'a> Sv1DurationStage<'a> {
             postprocess::execute(self.tree, self.children[0], records, &scalars)?;
         Ok(Sv1DurationResult {
             result: DurationResult {
-                natural_frames: durations.iter().map(|phone|phone.frames).collect(),
+                natural_frames: durations.iter().map(|phone| phone.frames).collect(),
                 durations,
                 prediction: DurationPrediction {
                     phones,

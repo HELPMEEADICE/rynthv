@@ -11,23 +11,50 @@ use crate::{
         render_cache::PublishedOwner,
     },
 };
-use std::{collections::{BTreeMap, BTreeSet}, ops::Range, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    ops::Range,
+    sync::Arc,
+};
 
 const NATIVE_SAMPLE_RATE: u32 = 48_000;
 
-pub(super) fn append_instruments(mix:&mut RecordingMix,project:&crate::model::Project,instruments:&crate::synthesis::instruments::Instruments,solo:&BTreeSet<u64>)->Result<(),String>{
-    for (track_id,output) in &instruments.mixer.tracks{
-        let Some(track)=project.tracks.iter().find(|t|t.id==*track_id) else{continue};
-        if let Some(error)=&output.error {return Err(error.clone());}
-        let controls=Controls::read_instrument(&track.mixer)?;
-        if controls.mute||(!solo.is_empty()&&!solo.contains(&track.id)){continue}
-        for audio in &output.parts {
-        let frames=audio.frames();let start=(audio.start_seconds()*48000.0).round() as i64;
-        let (left,right)=controls.instrument_gains(audio.layout());
-        let layer=AudioLayer{track_id:track.id,audio:Arc::clone(audio),start_frame:start,source_start:0,frames,gains:[left as f32,right as f32]};
-        mix.end=mix.end.max(layer.end_frame());mix.layers.push(layer);
+pub(super) fn append_instruments(
+    mix: &mut RecordingMix,
+    project: &crate::model::Project,
+    instruments: &crate::synthesis::instruments::Instruments,
+    solo: &BTreeSet<u64>,
+) -> Result<(), String> {
+    for (track_id, output) in &instruments.mixer.tracks {
+        let Some(track) = project.tracks.iter().find(|t| t.id == *track_id) else {
+            continue;
+        };
+        if let Some(error) = &output.error {
+            return Err(error.clone());
         }
-        if let Some(range)=&output.pending {mix.pending.push(range.clone());mix.end=mix.end.max(range.end);}
+        let controls = Controls::read_instrument(&track.mixer)?;
+        if controls.mute || (!solo.is_empty() && !solo.contains(&track.id)) {
+            continue;
+        }
+        for audio in &output.parts {
+            let frames = audio.frames();
+            let start = (audio.start_seconds() * 48000.0).round() as i64;
+            let (left, right) = controls.instrument_gains(audio.layout());
+            let layer = AudioLayer {
+                track_id: track.id,
+                audio: Arc::clone(audio),
+                start_frame: start,
+                source_start: 0,
+                frames,
+                gains: [left as f32, right as f32],
+            };
+            mix.end = mix.end.max(layer.end_frame());
+            mix.layers.push(layer);
+        }
+        if let Some(range) = &output.pending {
+            mix.pending.push(range.clone());
+            mix.end = mix.end.max(range.end);
+        }
     }
     Ok(())
 }
@@ -39,10 +66,17 @@ struct Controls {
     pan: f64,
 }
 
-pub(super) fn export_gains(track: &crate::model::Track, bypass: crate::synthesis::mixing_options::ExportBypass) -> Result<[[f32; 2]; 2], String> {
+pub(super) fn export_gains(
+    track: &crate::model::Track,
+    bypass: crate::synthesis::mixing_options::ExportBypass,
+) -> Result<[[f32; 2]; 2], String> {
     let mut controls = Controls::values(&track.mixer)?;
-    if bypass.gain { controls.gain = 1.0; }
-    if bypass.pan { controls.pan = 0.0; }
+    if bypass.gain {
+        controls.gain = 1.0;
+    }
+    if bypass.pan {
+        controls.pan = 0.0;
+    }
     Ok([ChannelLayout::Mono, ChannelLayout::Stereo].map(|layout| {
         let (left, right) = if track.is_instrument() {
             controls.instrument_gains(layout)
@@ -117,10 +151,14 @@ pub(super) fn mix_with_recordings(
     for layer in recordings {
         let skipped = if layer.start_frame < 0 {
             layer.start_frame.unsigned_abs().min(layer.frames as u64) as usize
-        } else { 0 };
+        } else {
+            0
+        };
         let source_start = layer.source_start + skipped;
         let frames = layer.frames - skipped;
-        if frames == 0 { continue; }
+        if frames == 0 {
+            continue;
+        }
         output_frames = output_frames.max(layer.end_frame());
         spans.push(Span {
             audio: &layer.audio,
@@ -161,8 +199,11 @@ pub(super) fn mix_with_recordings(
         .map_err(|error| format!("混音输出无效：{error}"))
 }
 
-pub(super) fn has_effects(mixer:&Extra)->bool {
-    mixer.get("fxParams").and_then(|v|crate::synthesis::effects::Configuration::read(v).ok()).is_some_and(|v|v.enabled())
+pub(super) fn has_effects(mixer: &Extra) -> bool {
+    mixer
+        .get("fxParams")
+        .and_then(|v| crate::synthesis::effects::Configuration::read(v).ok())
+        .is_some_and(|v| v.enabled())
 }
 
 fn prepare_span(owner: &PublishedOwner, controls: Controls) -> Result<Option<Span<'_>>, String> {
@@ -218,28 +259,53 @@ pub(super) struct MorphSpan {
 
 impl MorphSpan {
     pub fn clipped(&self, start: usize, end: usize) -> Self {
-        Self { start, end, offset: self.offset + start - self.start, audio: Arc::clone(&self.audio) }
+        Self {
+            start,
+            end,
+            offset: self.offset + start - self.start,
+            audio: Arc::clone(&self.audio),
+        }
     }
 }
 
 pub(super) fn morph_span(audio: &Arc<RenderedAudio>, coverage: Range<usize>) -> Option<MorphSpan> {
-    if audio.sample_rate() != NATIVE_SAMPLE_RATE { return None; }
+    if audio.sample_rate() != NATIVE_SAMPLE_RATE {
+        return None;
+    }
     let origin = (audio.start_seconds() * f64::from(NATIVE_SAMPLE_RATE)).round() as usize;
     let end = origin.checked_add(audio.frames())?.min(coverage.end);
     let start = origin.max(coverage.start);
-    (start < end).then(|| MorphSpan { start, end, offset: start - origin, audio: Arc::clone(audio) })
+    (start < end).then(|| MorphSpan {
+        start,
+        end,
+        offset: start - origin,
+        audio: Arc::clone(audio),
+    })
 }
 
-pub(super) fn mix_morph(spans: &BTreeMap<(OwnerId, usize), MorphSpan>, range: Range<usize>, samples: &mut [f32]) -> Result<(), String> {
+pub(super) fn mix_morph(
+    spans: &BTreeMap<(OwnerId, usize), MorphSpan>,
+    range: Range<usize>,
+    samples: &mut [f32],
+) -> Result<(), String> {
     for span in spans.values() {
         let first = span.start.max(range.start);
         let end = span.end.min(range.end);
-        if end <= first { continue; }
+        if end <= first {
+            continue;
+        }
         let channels = span.audio.layout().channels();
         let source = span.offset + first - span.start;
         let input = &span.audio.samples()[source * channels..(source + end - first) * channels];
-        for (input, output) in input.chunks_exact(channels).zip(&mut samples[first - range.start..end - range.start]) {
-            *output += if channels == 1 { input[0] } else { (input[0] + input[1]) * 0.5 };
+        for (input, output) in input
+            .chunks_exact(channels)
+            .zip(&mut samples[first - range.start..end - range.start])
+        {
+            *output += if channels == 1 {
+                input[0]
+            } else {
+                (input[0] + input[1]) * 0.5
+            };
         }
     }
     Ok(())
@@ -247,15 +313,21 @@ pub(super) fn mix_morph(spans: &BTreeMap<(OwnerId, usize), MorphSpan>, range: Ra
 
 pub(super) fn morph_gains(mixer: &Extra, solo: &BTreeSet<u64>) -> Option<[f32; 2]> {
     let controls = Controls::read(mixer).ok()?;
-    if controls.mute || !solo.is_empty() && !controls.solo { return None; }
+    if controls.mute || !solo.is_empty() && !controls.solo {
+        return None;
+    }
     let (left, right) = controls.gains(ChannelLayout::Mono);
     Some([left as f32, right as f32])
 }
 
 pub(super) fn morph_layer(track_id: u64, gains: [f32; 2], audio: Arc<RenderedAudio>) -> AudioLayer {
     AudioLayer {
-        track_id, start_frame: (audio.start_seconds() * f64::from(NATIVE_SAMPLE_RATE)).round() as i64,
-        source_start: 0, frames: audio.frames(), audio, gains,
+        track_id,
+        start_frame: (audio.start_seconds() * f64::from(NATIVE_SAMPLE_RATE)).round() as i64,
+        source_start: 0,
+        frames: audio.frames(),
+        audio,
+        gains,
     }
 }
 

@@ -100,7 +100,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         pos2(ruler.left(), header.bottom()),
         rect.max - vec2(0.0, 6.0),
     );
-    super::scripts::set_viewport(ui.ctx(),"arrangement",body);
+    super::scripts::set_viewport(ui.ctx(), "arrangement", body);
     let pan = app.view_pan.drag(
         ui,
         super::view_pan::Target::Arrangement,
@@ -118,10 +118,9 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     let vertical = if app.view_pan.is_active() {
         pan.y
     } else if ui.rect_contains_pointer(header_scroll) {
-
         wheel_delta(ui, header_scroll.height()).y
     } else {
-        scroll(ui, &response, body, &mut app.view.arrangement,2.0..=100.0)
+        scroll(ui, &response, body, &mut app.view.arrangement, 2.0..=100.0)
     };
     let scroll_id = Id::new("track-scroll");
     let max_scroll =
@@ -180,7 +179,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         ARRANGEMENT_GRID,
     );
     if app.show_time_tracks {
-        for (index, text) in [crate::i18n::t("拍号"), crate::i18n::t("曲速")].into_iter().enumerate() {
+        for (index, text) in [crate::i18n::t("拍号"), crate::i18n::t("曲速")]
+            .into_iter()
+            .enumerate()
+        {
             let y = header.bottom() + index as f32 * 28.0;
             ui.painter().rect_filled(
                 Rect::from_min_size(pos2(rect.left(), y), vec2(gutter, 28.0)),
@@ -220,7 +222,13 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         beats(app.editor.project.end()) + 32.0,
     );
     if let Some(position) = hover_position {
-        hover_playhead(ui,Rect::from_min_max(ruler.min,body.max),ruler.bottom(),&app.view.arrangement,position);
+        hover_playhead(
+            ui,
+            Rect::from_min_max(ruler.min, body.max),
+            ruler.bottom(),
+            &app.view.arrangement,
+            position,
+        );
     }
     playhead(
         ui,
@@ -229,5 +237,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         &app.view.arrangement,
         app.editor.transport.position,
     );
-    super::rendering_hint::show(ui,body,app.synthesis.is_synthesizing(),app.editor.current_track().is_instrument());
+    super::rendering_hint::show(
+        ui,
+        body,
+        app.synthesis.is_synthesizing(),
+        app.editor.current_track().is_instrument(),
+    );
 }

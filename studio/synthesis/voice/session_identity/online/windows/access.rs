@@ -9,7 +9,6 @@ const TOKEN_USER: u32 = 1;
 const TOKEN_SESSION_ID: u32 = 12;
 
 pub(super) fn same_user_and_session(process: &Handle) -> Result<bool> {
-
     let current = token(unsafe { GetCurrentProcess() })?;
     let target = token(process.0)?;
     if session_id(&current)? != session_id(&target)? {

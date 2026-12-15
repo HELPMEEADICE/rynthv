@@ -1,4 +1,12 @@
 use std::path::PathBuf;
+#[path = "../src/platform/temporary.rs"]
+pub(crate) mod temporary;
+pub(crate) mod fs {
+    pub use std::fs::*;
+    pub fn try_exists(path: impl AsRef<std::path::Path>) -> std::io::Result<bool> {
+        path.as_ref().try_exists()
+    }
+}
 
 #[cfg(windows)]
 mod windows;
@@ -28,7 +36,6 @@ fn config_root() -> Result<PathBuf, String> {
 
 #[cfg(target_os = "linux")]
 fn config_root() -> Result<PathBuf, String> {
-
     if let Some(root) = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())

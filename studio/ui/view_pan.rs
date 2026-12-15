@@ -64,7 +64,6 @@ impl ViewPan {
         let delta = pointer - capture.pointer;
         capture.pointer = pointer;
         if held {
-
             ui.ctx().set_dragged_id(target.id());
         }
         delta

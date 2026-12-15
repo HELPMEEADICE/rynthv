@@ -189,7 +189,7 @@ fn descriptor(
             Some(op.channels()),
             false,
         ),
-        PreparedModule::RmsNorm(op) => ("rms_norm",Some(op.channels()),Some(op.channels()),true),
+        PreparedModule::RmsNorm(op) => ("rms_norm", Some(op.channels()), Some(op.channels()), true),
         PreparedModule::ChannelAffine(op) => (
             "channel_affine",
             Some(op.channels()),

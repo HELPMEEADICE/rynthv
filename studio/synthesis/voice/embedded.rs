@@ -13,7 +13,6 @@ struct Entry {
 }
 
 pub(crate) struct Record {
-
     pub bytes: Vec<u8>,
     pub children: Vec<usize>,
 }

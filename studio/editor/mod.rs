@@ -1,37 +1,37 @@
+mod audio_tempo;
+mod automation;
 mod clipboard;
 mod commands;
-mod note_extraction;
-pub mod quantize;
-mod ornament;
-mod audio_tempo;
 mod dictionary;
-mod groups;
+mod experiments;
 mod group_tools;
-mod unlink;
-mod tracks;
-pub mod note_movement;
-pub mod note_overlap;
+mod groups;
 mod history;
 mod instrumental;
 mod loop_region;
 mod lyrics;
-mod recording;
 mod midi;
-mod project_import;
+mod note_extraction;
+pub mod note_movement;
+pub mod note_overlap;
 mod note_properties;
-mod performance;
+mod ornament;
 mod parameters;
+mod performance;
+mod phonemes;
+mod project_import;
+pub mod quantize;
+mod recording;
+mod retakes;
 mod simplify;
-mod experiments;
+mod time_events;
+mod tracks;
+mod transport;
 mod unison;
 mod unison_split;
-mod phonemes;
-mod automation;
-mod retakes;
-mod time_events;
-mod transport;
-mod voice;
+mod unlink;
 mod vocal_modes;
+mod voice;
 mod voice_presets;
 pub use groups::GroupEdit;
 pub use loop_region::LoopRegion;
@@ -53,9 +53,9 @@ pub struct SelectionState {
     pub notes: BTreeSet<EntityId>,
     pub tracks: BTreeSet<EntityId>,
     pub track_focus: bool,
-    pub track_anchor:EntityId,
-    pub group_focus:bool,
-    pub groups:BTreeSet<(EntityId,EntityId)>,
+    pub track_anchor: EntityId,
+    pub group_focus: bool,
+    pub groups: BTreeSet<(EntityId, EntityId)>,
 }
 pub struct Editor {
     pub instance: EntityId,
@@ -65,9 +65,9 @@ pub struct Editor {
     pub selected: BTreeSet<EntityId>,
     pub selected_tracks: BTreeSet<EntityId>,
     pub track_focus: bool,
-    pub track_anchor:EntityId,
-    pub group_focus:bool,
-    pub selected_groups:BTreeSet<(EntityId,EntityId)>,
+    pub track_anchor: EntityId,
+    pub group_focus: bool,
+    pub selected_groups: BTreeSet<(EntityId, EntityId)>,
     pub revision: u64,
     pub transport: Transport,
     history: History,
@@ -81,18 +81,18 @@ impl Editor {
             .find(|t| !t.is_instrumental())
             .unwrap_or(&project.tracks[0]);
         let reference = track.visible_references().next().map(|r| r.id);
-        let track_id=track.id;
+        let track_id = track.id;
         Self {
             instance: new_id(),
             track: track.id,
             reference,
             project,
             selected: BTreeSet::new(),
-            selected_tracks:BTreeSet::from([track_id]),
-            track_focus:false,
-            track_anchor:track_id,
-            group_focus:false,
-            selected_groups:BTreeSet::new(),
+            selected_tracks: BTreeSet::from([track_id]),
+            track_focus: false,
+            track_anchor: track_id,
+            group_focus: false,
+            selected_groups: BTreeSet::new(),
             revision: 0,
             transport: Transport::default(),
             history: History::default(),
@@ -139,22 +139,22 @@ impl Editor {
             track: self.track,
             reference: self.reference,
             notes: self.selected.clone(),
-            tracks:self.selected_tracks.clone(),
-            track_focus:self.track_focus,
-            track_anchor:self.track_anchor,
-            group_focus:self.group_focus,
-            groups:self.selected_groups.clone(),
+            tracks: self.selected_tracks.clone(),
+            track_focus: self.track_focus,
+            track_anchor: self.track_anchor,
+            group_focus: self.group_focus,
+            groups: self.selected_groups.clone(),
         }
     }
     fn restore_selection(&mut self, selection: SelectionState) {
         self.track = selection.track;
         self.reference = selection.reference;
         self.selected = selection.notes;
-        self.selected_tracks=selection.tracks;
-        self.track_focus=selection.track_focus;
-        self.track_anchor=selection.track_anchor;
-        self.group_focus=selection.group_focus;
-        self.selected_groups=selection.groups;
+        self.selected_tracks = selection.tracks;
+        self.track_focus = selection.track_focus;
+        self.track_anchor = selection.track_anchor;
+        self.group_focus = selection.group_focus;
+        self.selected_groups = selection.groups;
         self.reconcile();
     }
     pub fn begin(&mut self, label: &str) {
@@ -170,9 +170,12 @@ impl Editor {
             self.reconcile();
         }
     }
-    pub fn finish_script(&mut self,coalesce:bool) {
-        let revision=self.revision;self.finish();
-        if coalesce&&self.revision!=revision{self.history.coalesce_previous();}
+    pub fn finish_script(&mut self, coalesce: bool) {
+        let revision = self.revision;
+        self.finish();
+        if coalesce && self.revision != revision {
+            self.history.coalesce_previous();
+        }
     }
     pub fn cancel(&mut self) {
         self.performance_edit = None;
@@ -212,13 +215,7 @@ impl Editor {
         }
     }
     fn reconcile(&mut self) {
-        if !self
-            .project
-            .tracks
-            .iter()
-            .any(|t| t.id == self.track)
-        {
-
+        if !self.project.tracks.iter().any(|t| t.id == self.track) {
             self.track = self
                 .project
                 .tracks
@@ -242,34 +239,43 @@ impl Editor {
             })
             .unwrap_or_default();
         self.selected.retain(|id| ids.contains(id));
-        self.selected_tracks.retain(|id|self.project.tracks.iter().any(|t|t.id==*id));
-        self.selected_groups.retain(|(t,r)|self.project.tracks.iter().any(|track|track.id==*t && track.references().any(|reference|reference.id==*r)));
-        if !self.project.tracks.iter().any(|t|t.id==self.track_anchor){self.track_anchor=self.track;}
-        if !self.track_focus {self.selected_tracks=BTreeSet::from([self.track]);}
-    }
-    pub fn select_track(&mut self, track: EntityId) {
-        self.group_focus=false;
+        self.selected_tracks
+            .retain(|id| self.project.tracks.iter().any(|t| t.id == *id));
+        self.selected_groups.retain(|(t, r)| {
+            self.project.tracks.iter().any(|track| {
+                track.id == *t && track.references().any(|reference| reference.id == *r)
+            })
+        });
         if !self
             .project
             .tracks
             .iter()
-            .any(|t| t.id == track)
+            .any(|t| t.id == self.track_anchor)
         {
+            self.track_anchor = self.track;
+        }
+        if !self.track_focus {
+            self.selected_tracks = BTreeSet::from([self.track]);
+        }
+    }
+    pub fn select_track(&mut self, track: EntityId) {
+        self.group_focus = false;
+        if !self.project.tracks.iter().any(|t| t.id == track) {
             return;
         }
         self.finish();
         self.track = track;
         self.reference = None;
         self.selected.clear();
-        self.track_focus=false;
-        self.track_anchor=track;
-        self.selected_tracks=BTreeSet::from([track]);
+        self.track_focus = false;
+        self.track_anchor = track;
+        self.selected_tracks = BTreeSet::from([track]);
     }
     pub fn select_reference(&mut self, track: EntityId, reference: EntityId) {
-        self.group_focus=false;
-        self.track_focus=false;
-        self.track_anchor=track;
-        self.selected_tracks=BTreeSet::from([track]);
+        self.group_focus = false;
+        self.track_focus = false;
+        self.track_anchor = track;
+        self.selected_tracks = BTreeSet::from([track]);
         if !self.project.tracks.iter().any(|t| {
             t.id == track
                 && !t.is_instrumental()

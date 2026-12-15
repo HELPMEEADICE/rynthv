@@ -16,7 +16,7 @@ pub(super) fn start_gesture(
     };
     let modifiers = ui.input(|i| i.modifiers);
     app.commit_lyric();
-    app.editor.track_focus=false;
+    app.editor.track_focus = false;
     if let Some((reference, note)) = super::scene::hit_note(app, groups, rect, origin) {
         app.editor.select_reference(app.editor.track, reference.id);
         let r = note_rect(
@@ -50,11 +50,26 @@ pub(super) fn start_gesture(
             _ => app.preferences.prevent_note_overlap_resize && selected.len() == 1,
         };
         let neighbors = if prevent {
-            app.editor.notes().iter().filter(|n| duplicating || !app.editor.selected.contains(&n.id)).map(Into::into).collect()
-        } else { Vec::new() };
-        let movement=if app.preferences.sync_note_parameters && matches!(kind,NoteDrag::Move) {
-            app.editor.group().map(|group|Box::new(crate::editor::note_movement::NoteMovement::capture(group,&selected,modifiers.alt&&!modifiers.ctrl)))
-        }else{None};
+            app.editor
+                .notes()
+                .iter()
+                .filter(|n| duplicating || !app.editor.selected.contains(&n.id))
+                .map(Into::into)
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let movement = if app.preferences.sync_note_parameters && matches!(kind, NoteDrag::Move) {
+            app.editor.group().map(|group| {
+                Box::new(crate::editor::note_movement::NoteMovement::capture(
+                    group,
+                    &selected,
+                    modifiers.alt && !modifiers.ctrl,
+                ))
+            })
+        } else {
+            None
+        };
         if modifiers.alt && !modifiers.ctrl && matches!(kind, NoteDrag::Move) {
             for n in &mut selected {
                 n.renew_identity();
@@ -88,7 +103,9 @@ pub(super) fn start_gesture(
         .max(0);
         let neighbors: Vec<_> = if app.preferences.prevent_note_overlap_drag {
             app.editor.notes().iter().map(Into::into).collect()
-        } else { Vec::new() };
+        } else {
+            Vec::new()
+        };
         if let Some(id) =
             app.editor
                 .add_note(at, ticks(app.view.step()), pitch_at(app, rect, origin.y))
@@ -96,10 +113,25 @@ pub(super) fn start_gesture(
             let onset = at - app.editor.active_ref().unwrap().blick_offset;
             if !neighbors.is_empty() {
                 let polyphonic = app.editor.current_track().is_instrument();
-                let minimum = ticks(if app.view.snap && !(modifiers.ctrl && modifiers.alt) { app.view.step() } else { 0.01 });
-                crate::editor::note_overlap::resolve_create(&mut app.editor.group_mut().unwrap().notes, &neighbors, id, minimum, polyphonic);
+                let minimum = ticks(if app.view.snap && !(modifiers.ctrl && modifiers.alt) {
+                    app.view.step()
+                } else {
+                    0.01
+                });
+                crate::editor::note_overlap::resolve_create(
+                    &mut app.editor.group_mut().unwrap().notes,
+                    &neighbors,
+                    id,
+                    minimum,
+                    polyphonic,
+                );
             }
-            app.gesture = Some(Gesture::Create { origin, id, onset, neighbors });
+            app.gesture = Some(Gesture::Create {
+                origin,
+                id,
+                onset,
+                neighbors,
+            });
         } else {
             app.editor.finish();
         }
@@ -185,17 +217,39 @@ pub(super) fn update_gesture(app: &mut App, ui: &Ui, rect: Rect) {
                     }
                 }
             }
-            if let Some(movement)=movement {movement.apply(app.editor.group_mut().unwrap(),delta,pitch);}
+            if let Some(movement) = movement {
+                movement.apply(app.editor.group_mut().unwrap(), delta, pitch);
+            }
             if !neighbors.is_empty() {
                 let polyphonic = app.editor.current_track().is_instrument();
                 let group_notes = &mut app.editor.group_mut().unwrap().notes;
                 match kind {
-                    NoteDrag::Move => crate::editor::note_overlap::resolve_move(group_notes, neighbors, notes, delta, polyphonic),
-                    NoteDrag::Left | NoteDrag::Right => crate::editor::note_overlap::resolve_resize(group_notes, neighbors, notes, matches!(kind, NoteDrag::Left), minimum, polyphonic),
+                    NoteDrag::Move => crate::editor::note_overlap::resolve_move(
+                        group_notes,
+                        neighbors,
+                        notes,
+                        delta,
+                        polyphonic,
+                    ),
+                    NoteDrag::Left | NoteDrag::Right => {
+                        crate::editor::note_overlap::resolve_resize(
+                            group_notes,
+                            neighbors,
+                            notes,
+                            matches!(kind, NoteDrag::Left),
+                            minimum,
+                            polyphonic,
+                        )
+                    }
                 }
             }
         }
-        Gesture::Create { origin, id, onset, neighbors } => {
+        Gesture::Create {
+            origin,
+            id,
+            onset,
+            neighbors,
+        } => {
             let beat = beat_at(rect, &app.view.piano, p.x);
             let end = ticks(if snapping {
                 app.view.snap_beat(beat)
@@ -220,7 +274,13 @@ pub(super) fn update_gesture(app: &mut App, ui: &Ui, rect: Rect) {
             }
             if !neighbors.is_empty() {
                 let polyphonic = app.editor.current_track().is_instrument();
-                crate::editor::note_overlap::resolve_create(&mut app.editor.group_mut().unwrap().notes, neighbors, *id, minimum, polyphonic);
+                crate::editor::note_overlap::resolve_create(
+                    &mut app.editor.group_mut().unwrap().notes,
+                    neighbors,
+                    *id,
+                    minimum,
+                    polyphonic,
+                );
             }
         }
         Gesture::Select { origin, initial } => {
@@ -242,7 +302,12 @@ pub(super) fn update_gesture(app: &mut App, ui: &Ui, rect: Rect) {
             }
             app.editor.selected = selected;
         }
-        Gesture::Parameter { .. } | Gesture::Phoneme(_) | Gesture::Curve(_) | Gesture::Pitch(_) | Gesture::Anchor(_) | Gesture::Rap(_) => {}
+        Gesture::Parameter { .. }
+        | Gesture::Phoneme(_)
+        | Gesture::Curve(_)
+        | Gesture::Pitch(_)
+        | Gesture::Anchor(_)
+        | Gesture::Rap(_) => {}
     }
     app.gesture = Some(gesture);
 }

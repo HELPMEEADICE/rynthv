@@ -15,7 +15,6 @@ pub(super) struct ExpansionSpec {
 }
 
 pub struct ExpansionInput<'a> {
-
     pub first_primary: FeatureRows<'a>,
 
     pub first_context: FeatureRows<'a>,

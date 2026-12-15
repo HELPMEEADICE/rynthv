@@ -3976,10 +3976,12 @@ dependencies = [
  "rustfft",
  "serde",
  "serde_json",
+ "sevenz-rust2",
  "sha2",
  "smallvec",
  "sprintf",
  "symphonia",
+ "tempfile",
  "unicode-normalization",
  "unicode-script",
  "unicode-segmentation",
@@ -3988,6 +3990,7 @@ dependencies = [
  "wgpu",
  "xxhash-rust",
  "zeroize",
+ "zip",
 ]
 
 [[package]]

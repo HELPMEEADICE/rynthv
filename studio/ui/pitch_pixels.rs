@@ -8,7 +8,13 @@ pub(super) struct PixelBucket {
     last: (usize, Pos2),
 }
 impl PixelBucket {
-    pub(super) fn sample(bucket: &mut Option<Self>, points: &mut Vec<Pos2>, pixel: i64, index: usize, point: Pos2) {
+    pub(super) fn sample(
+        bucket: &mut Option<Self>,
+        points: &mut Vec<Pos2>,
+        pixel: i64,
+        index: usize,
+        point: Pos2,
+    ) {
         if bucket.as_ref().is_some_and(|b| b.pixel != pixel) {
             flush(bucket, points);
         }

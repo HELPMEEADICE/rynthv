@@ -1,26 +1,26 @@
-mod experiments;
 pub(crate) mod artwork;
+mod experiments;
 mod language;
 mod management;
 mod panel;
 mod parameters;
 pub(crate) use parameters::control as parameter_control;
-mod unison;
-mod tuning;
-mod paths;
 mod duration_key;
+mod paths;
 mod selector;
+mod tuning;
+mod unison;
 pub(crate) use selector::{donor_picker, vocoder_picker};
 mod family_filter;
-mod vocal_modes;
 mod style_presets;
+mod vocal_modes;
 pub use style_presets::PresetLibrary;
 mod mode_controls;
 mod mode_knob;
 mod mode_value;
 
-use super::theme::*;
 use super::resource_manager::error_label;
+use super::theme::*;
 use crate::{
     app::App,
     synthesis::voice::{VoiceCatalogEntry, VoiceFamily},
@@ -29,8 +29,8 @@ use eframe::egui::*;
 
 pub use management::dialogs;
 pub use panel::show;
-pub use paths::settings;
 pub(crate) use paths::path_label;
+pub use paths::settings;
 pub use selector::popup;
 
 fn selected_entry(app: &App) -> Option<&VoiceCatalogEntry> {
@@ -41,7 +41,13 @@ fn family_name(entry: &VoiceCatalogEntry) -> &'static str {
     match entry.family {
         Some(VoiceFamily::R1Std) => "R1 STD",
         Some(VoiceFamily::R2Std) => "R2 STD",
-        Some(VoiceFamily::Sv1) => if entry.database_id.starts_with("flat:"){ "R2 AI Flat" }else{ "R2 AI" },
+        Some(VoiceFamily::Sv1) => {
+            if entry.database_id.starts_with("flat:") {
+                "R2 AI Flat"
+            } else {
+                "R2 AI"
+            }
+        }
         Some(VoiceFamily::Sv2Compatible) => "R3 AI",
         Some(VoiceFamily::Sv2) => "R3 AI 2",
         None => crate::i18n::t("未知格式"),

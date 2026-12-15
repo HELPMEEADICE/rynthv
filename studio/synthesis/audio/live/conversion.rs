@@ -2,7 +2,6 @@ use super::{LIVE_BLOCK_FRAMES, LIVE_CHANNELS, LIVE_SAMPLE_RATE, LiveAudio};
 use crate::synthesis::audio::{AudioError, RenderedAudio};
 
 impl LiveAudio {
-
     pub fn from_rendered(audio: &RenderedAudio) -> Result<Self, AudioError> {
         let rate = f64::from(LIVE_SAMPLE_RATE);
         let end = (audio.start_seconds() * rate

@@ -43,18 +43,25 @@ pub fn activate_projected(
     output: &mut [f32],
     channels: usize,
 ) -> Result<(), MatrixError> {
-    activate_projected_execution(projected,condition,output,channels,false)
+    activate_projected_execution(projected, condition, output, channels, false)
 }
 
 pub(crate) fn activate_projected_legacy(
-    projected:&[f32],condition:Option<&[f32]>,output:&mut[f32],channels:usize,
-)->Result<(),MatrixError> {
-    activate_projected_execution(projected,condition,output,channels,true)
+    projected: &[f32],
+    condition: Option<&[f32]>,
+    output: &mut [f32],
+    channels: usize,
+) -> Result<(), MatrixError> {
+    activate_projected_execution(projected, condition, output, channels, true)
 }
 
 fn activate_projected_execution(
-    projected:&[f32],condition:Option<&[f32]>,output:&mut[f32],channels:usize,legacy:bool,
-)->Result<(),MatrixError> {
+    projected: &[f32],
+    condition: Option<&[f32]>,
+    output: &mut [f32],
+    channels: usize,
+    legacy: bool,
+) -> Result<(), MatrixError> {
     let projected_channels = channels
         .checked_mul(2)
         .filter(|&width| width != 0)
@@ -71,7 +78,18 @@ fn activate_projected_execution(
         )?;
     }
 
-    if !legacy && super::super::gpu::elementwise(super::super::gpu::Element::Gate{channels,condition},projected,output)?{return Ok(());}
+    if !legacy
+        && super::super::gpu::elementwise(
+            super::super::gpu::Element::Gate {
+                channels,
+                condition,
+            },
+            projected,
+            output,
+        )?
+    {
+        return Ok(());
+    }
     let cancellation = execution::current();
     parallel::for_frames(output, channels, |first, target| {
         let start = first * projected_channels;
@@ -93,7 +111,7 @@ fn activate_frames(
     output: &mut [f32],
     channels: usize,
     cancellation: Option<&Cancellation>,
-    legacy:bool,
+    legacy: bool,
 ) -> Result<(), MatrixError> {
     let projected_channels = channels * 2;
 
@@ -102,7 +120,11 @@ fn activate_frames(
     } else {
         Vec::new()
     };
-    let mut legacy_signal=if legacy {vec![0.0;channels]}else{Vec::new()};
+    let mut legacy_signal = if legacy {
+        vec![0.0; channels]
+    } else {
+        Vec::new()
+    };
     for (frame, (projected, output)) in projected
         .chunks_exact(projected_channels)
         .zip(output.chunks_exact_mut(channels))
@@ -126,9 +148,11 @@ fn activate_frames(
         };
         let (signal, gate_input) = projected.split_at(channels);
         if legacy {
-            super::super::legacy_activation::sigmoid(gate_input,output);
-            super::super::legacy_activation::tanh(signal,&mut legacy_signal);
-            for (target,&signal) in output.iter_mut().zip(&legacy_signal) {*target*=signal;}
+            super::super::legacy_activation::sigmoid(gate_input, output);
+            super::super::legacy_activation::tanh(signal, &mut legacy_signal);
+            for (target, &signal) in output.iter_mut().zip(&legacy_signal) {
+                *target *= signal;
+            }
             continue;
         }
         #[cfg(target_arch = "x86_64")]

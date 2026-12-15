@@ -1,5 +1,5 @@
-mod toggle;
 mod keyboard;
+mod toggle;
 pub use keyboard::shortcuts;
 
 use super::{
@@ -51,16 +51,24 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         } else {
             "Record MIDI (R)"
         });
-        let record = button(Icon::Record, record_label)
-            .selected(app.recording.active());
-        if ui.add_enabled(app.can_toggle_midi_recording(), record).clicked() {
+        let record = button(Icon::Record, record_label).selected(app.recording.active());
+        if ui
+            .add_enabled(app.can_toggle_midi_recording(), record)
+            .clicked()
+        {
             app.toggle_midi_recording();
         }
         let transport = &mut app.editor.transport;
-        if ui.add(button(Icon::Rewind, crate::i18n::t("跳到开头"))).clicked() {
+        if ui
+            .add(button(Icon::Rewind, crate::i18n::t("跳到开头")))
+            .clicked()
+        {
             transport.position = 0;
         }
-        if ui.add(button(Icon::Forward, crate::i18n::t("跳到结尾"))).clicked() {
+        if ui
+            .add(button(Icon::Forward, crate::i18n::t("跳到结尾")))
+            .clicked()
+        {
             transport.position = app.editor.project.end();
         }
         if ui
@@ -72,7 +80,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             .clicked()
         {
             transport.looping = !transport.looping;
-            app.preferences.looping=transport.looping;
+            app.preferences.looping = transport.looping;
         }
         ui.add_space(22.0);
         let position = transport.position;

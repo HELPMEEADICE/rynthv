@@ -22,7 +22,6 @@ impl Metronome {
     }
 
     fn beat_at(&self, position: f64) -> Beat {
-
         let tick = self
             .time
             .position_at((position + 0.5) / f64::from(LIVE_SAMPLE_RATE));

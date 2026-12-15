@@ -19,7 +19,11 @@ fn takes(value: &mut Value) {
 
 pub(super) fn decode(bytes: &[u8]) -> Result<Project, String> {
     let mut value: Value = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
-    if !value.get("version").and_then(Value::as_i64).is_some_and(|version| (201..=i64::from(VERSION)).contains(&version)) {
+    if !value
+        .get("version")
+        .and_then(Value::as_i64)
+        .is_some_and(|version| (201..=i64::from(VERSION)).contains(&version))
+    {
         return Err("Unsupported Instrument X project version".into());
     }
     fn group(value: &mut Value) {
@@ -65,7 +69,10 @@ pub(super) fn decode(bytes: &[u8]) -> Result<Project, String> {
                 .and_then(Value::as_str)
                 == Some("W")
             {
-                track.as_object_mut().unwrap().insert("rynthvInstrument".into(),json!({"selection":null,"ambientSeed":0}));
+                track.as_object_mut().unwrap().insert(
+                    "rynthvInstrument".into(),
+                    json!({"selection":null,"ambientSeed":0}),
+                );
             }
         }
     }

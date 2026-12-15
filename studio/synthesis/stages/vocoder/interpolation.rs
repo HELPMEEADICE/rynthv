@@ -11,7 +11,6 @@ pub const SPECTRAL_FILTER_TYPE_ID: [u8; 16] = [
 
 #[derive(Clone, Copy, Debug)]
 pub struct SpectralFilterConfig {
-
     pub window_frames: usize,
 
     pub serialized_dimensions: [usize; 2],
@@ -73,15 +72,30 @@ pub struct SpectralFilterStream {
 }
 
 impl SpectralFilterStream {
-    pub(super) fn with_geometry(frame_samples: usize, window_samples: usize, fft_size: usize) -> Result<Self> {
-        Ok(Self { filter: DynamicFilter::new(frame_samples, window_samples, fft_size)? })
+    pub(super) fn with_geometry(
+        frame_samples: usize,
+        window_samples: usize,
+        fft_size: usize,
+    ) -> Result<Self> {
+        Ok(Self {
+            filter: DynamicFilter::new(frame_samples, window_samples, fft_size)?,
+        })
     }
 
-    pub(crate) fn process_independent(&mut self,parameters:&Sequence,excitation:&Sequence,end:bool)->Result<Sequence> {
-        self.filter.process_independent(parameters,excitation,end)
+    pub(crate) fn process_independent(
+        &mut self,
+        parameters: &Sequence,
+        excitation: &Sequence,
+        end: bool,
+    ) -> Result<Sequence> {
+        self.filter.process_independent(parameters, excitation, end)
     }
-    pub(crate) fn set_noise(&mut self) {self.filter.set_noise();}
-    pub(crate) fn push_effects(&mut self,frames:&[Option<super::effects::FrameEffect>]) {self.filter.push_effects(frames);}
+    pub(crate) fn set_noise(&mut self) {
+        self.filter.set_noise();
+    }
+    pub(crate) fn push_effects(&mut self, frames: &[Option<super::effects::FrameEffect>]) {
+        self.filter.push_effects(frames);
+    }
     pub fn new(config: SpectralFilterConfig, frame_samples: usize) -> Result<Self> {
         Ok(Self {
             filter: DynamicFilter::new(

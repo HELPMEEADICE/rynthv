@@ -10,7 +10,6 @@ pub(super) fn prepare(syllables: &mut [Vec<String>], classes: &HashMap<String, S
         if syllables[index - 1].last().is_some_and(|p| vowel(p))
             && syllables[index].first().is_some_and(|p| vowel(p))
         {
-
             syllables[index].insert(0, "cl".into());
         }
     }

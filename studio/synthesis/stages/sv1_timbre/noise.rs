@@ -64,7 +64,10 @@ impl Generator {
             VecDeque::new()
         };
         if contract == Contract::Native {
-            queue.push_back(SeedEntry { remaining: 0, seed: 5489 });
+            queue.push_back(SeedEntry {
+                remaining: 0,
+                seed: 5489,
+            });
         }
         Ok(Self {
             normal: Normal::new(5489),
@@ -84,7 +87,6 @@ impl Generator {
         }
         let mut output = Sequence::zeros(frames, self.channels)?;
         for frame in output.values.chunks_exact_mut(self.channels) {
-
             while self.native_phone_remaining == 0 {
                 let Some(mut entry) = self.native_pending.pop_front() else {
                     break;
@@ -96,7 +98,6 @@ impl Generator {
                 self.queue.push_back(entry);
             }
             if self.queue.front().is_some_and(|entry| entry.remaining == 0) {
-
                 self.queue.pop_front();
                 if let Some(entry) = self.queue.front() {
                     self.normal.reseed(entry.seed);

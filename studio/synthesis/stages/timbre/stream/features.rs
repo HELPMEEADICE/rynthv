@@ -21,15 +21,18 @@ impl Features {
         range: Range<usize>,
     ) -> Result<Sequence> {
         if range.start > range.end || range.end > self.frames() {
-            return Err(VoiceError::new("Pointwise timbre interval is out of bounds"));
+            return Err(VoiceError::new(
+                "Pointwise timbre interval is out of bounds",
+            ));
         }
         match self {
-
             Self::Dense(_) => Err(VoiceError::new(
                 "16-child present-mean rendering requires separately prepared pointwise features",
             )),
-            Self::Prepared { source, first_frame } =>
-                source.pointwise_rows(network, first_frame + range.start..first_frame + range.end),
+            Self::Prepared {
+                source,
+                first_frame,
+            } => source.pointwise_rows(network, first_frame + range.start..first_frame + range.end),
         }
     }
 

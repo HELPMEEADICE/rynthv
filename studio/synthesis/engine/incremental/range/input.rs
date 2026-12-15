@@ -9,10 +9,14 @@ pub(super) fn changed_notes(old: &OwnerInput, new: &OwnerInput) -> Option<Range<
     let mut first = None;
     let mut end = 0;
     for (index, (previous, current)) in equivalent.notes.iter_mut().zip(&new.notes).enumerate() {
-        let mut attributes=previous.attributes.clone();
-        if let Some(phones)=current.attributes.get("phonemes") {attributes.insert("phonemes".into(),phones.clone());}
-        else {attributes.remove("phonemes");}
-        let phone_edit=attributes==current.attributes && previous.attributes!=current.attributes;
+        let mut attributes = previous.attributes.clone();
+        if let Some(phones) = current.attributes.get("phonemes") {
+            attributes.insert("phonemes".into(), phones.clone());
+        } else {
+            attributes.remove("phonemes");
+        }
+        let phone_edit =
+            attributes == current.attributes && previous.attributes != current.attributes;
         if previous.pitch != current.pitch
             || previous.lyrics != current.lyrics
             || previous.phonemes != current.phonemes
@@ -24,7 +28,9 @@ pub(super) fn changed_notes(old: &OwnerInput, new: &OwnerInput) -> Option<Range<
         previous.pitch = current.pitch;
         previous.lyrics.clone_from(&current.lyrics);
         previous.phonemes.clone_from(&current.phonemes);
-        if phone_edit {previous.attributes=attributes;}
+        if phone_edit {
+            previous.attributes = attributes;
+        }
     }
     if equivalent != *new
         || new.content_offset.0 < 0

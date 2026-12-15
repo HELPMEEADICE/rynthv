@@ -9,7 +9,6 @@ use plan::ImportPlan;
 
 #[derive(Clone, Copy, Debug)]
 pub struct ImportSummary {
-
     pub tracks: usize,
     pub notes: usize,
 
@@ -17,7 +16,6 @@ pub struct ImportSummary {
 }
 
 impl Editor {
-
     pub fn import_midi_tracks(
         &mut self,
         midi: &MidiFile,

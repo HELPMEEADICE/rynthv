@@ -14,7 +14,6 @@ pub(super) struct Output {
 impl Output {
     #[inline(always)]
     pub(super) fn zero() -> Self {
-
         unsafe {
             Self {
                 low: _mm_setzero_ps(),
@@ -63,7 +62,6 @@ impl Output {
 
     #[inline(always)]
     pub(super) fn add(&mut self, value: Self) {
-
         unsafe {
             self.low = _mm_add_ps(self.low, value.low);
             self.high = _mm_add_ps(self.high, value.high);
@@ -75,7 +73,6 @@ impl Output {
 pub(super) fn accumulate_one(weights: &[f32], source: &[f32], sum: &mut Output) {
     debug_assert_eq!(weights.len() / 8, source.len());
     for (weights, &sample) in weights.as_chunks::<8>().0.iter().zip(source) {
-
         unsafe {
             let low = _mm_loadu_ps(weights.as_ptr());
             let high = _mm_loadu_ps(weights.as_ptr().add(4));
@@ -98,7 +95,6 @@ pub(super) fn accumulate_four(weights: &[f32], source: [&[f32]; 4], sums: &mut [
         .zip(source[2])
         .zip(source[3]);
     for ((((weights, &a), &b), &c), &d) in rows {
-
         unsafe {
             let low = _mm_loadu_ps(weights.as_ptr());
             let high = _mm_loadu_ps(weights.as_ptr().add(4));

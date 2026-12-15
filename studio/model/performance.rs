@@ -116,7 +116,10 @@ impl NotePerformance {
         if !Self::valid_rap_intonation(self.r_intonation) {
             return Err("说唱语调必须为 -0.75 到 0.75 之间的有限数值".into());
         }
-        if ![self.choir_onset, self.choir_tail, self.choir_pitch].into_iter().all(|v| (0.0..=2.0).contains(&v)) {
+        if ![self.choir_onset, self.choir_tail, self.choir_pitch]
+            .into_iter()
+            .all(|v| (0.0..=2.0).contains(&v))
+        {
             return Err("合唱扩散必须为 0 到 2 之间的有限数值".into());
         }
         Ok(())
@@ -152,7 +155,10 @@ impl NotePerformance {
     }
 
     pub fn write_choir_spread(note: &mut Note, key: &str, value: f32) {
-        debug_assert!(matches!(key, "cTimeDispersion" | "cPhraseTailDispersion" | "cPitchDispersion"));
+        debug_assert!(matches!(
+            key,
+            "cTimeDispersion" | "cPhraseTailDispersion" | "cPitchDispersion"
+        ));
         write_number(&mut note.attributes, key, f64::from(value), 1.0);
     }
 

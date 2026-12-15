@@ -24,7 +24,6 @@ pub(super) fn encode(
         .ok_or_else(|| VoiceError::new("Compatibility duration feature buffer size overflows"))?;
     let mut result = Vec::with_capacity(capacity);
     for phone in phones {
-
         embedding(
             tree,
             children[3],

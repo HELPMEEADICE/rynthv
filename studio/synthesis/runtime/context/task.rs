@@ -19,12 +19,18 @@ impl Runtime {
             return;
         }
         let source = dialog.source;
-        let session_key = if source == ContextImportSource::SessionFile && dialog.session_key_required {
-            match session_identity::parse_session_key(&dialog.session_key) {
-                Ok(key) => Some(Zeroizing::new(key)),
-                Err(error) => { dialog.error = Some(error.to_string()); return; }
-            }
-        } else { None };
+        let session_key =
+            if source == ContextImportSource::SessionFile && dialog.session_key_required {
+                match session_identity::parse_session_key(&dialog.session_key) {
+                    Ok(key) => Some(Zeroizing::new(key)),
+                    Err(error) => {
+                        dialog.error = Some(error.to_string());
+                        return;
+                    }
+                }
+            } else {
+                None
+            };
         use zeroize::Zeroize;
         dialog.session_key.zeroize();
         let session_path = dialog.session_path.clone();
@@ -41,10 +47,19 @@ impl Runtime {
                 ContextImportSource::SessionFile => {
                     let path = session_path.expect("validated session path");
                     match session_key {
-                        Some(key) => session_identity::import_session_context_with_key(&voice_name, model_version, &path, *key),
-                        None => session_identity::import_session_context(&voice_name, model_version, &path),
+                        Some(key) => session_identity::import_session_context_with_key(
+                            &voice_name,
+                            model_version,
+                            &path,
+                            *key,
+                        ),
+                        None => session_identity::import_session_context(
+                            &voice_name,
+                            model_version,
+                            &path,
+                        ),
                     }
-                },
+                }
                 ContextImportSource::File => session_identity::import_context_file(
                     &voice_name,
                     model_version,
@@ -123,7 +138,8 @@ impl Runtime {
                 let retry = error.is_session_decryption_exhausted();
                 self.context_import_failed(error.to_string());
                 if let Some(dialog) = &mut self.context_import.dialog {
-                    dialog.session_key_required = retry && dialog.source == ContextImportSource::SessionFile;
+                    dialog.session_key_required =
+                        retry && dialog.source == ContextImportSource::SessionFile;
                 }
             }
             ContextEvent::Imported(Ok(_)) => {

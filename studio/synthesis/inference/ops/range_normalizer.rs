@@ -34,7 +34,6 @@ impl fmt::Display for RangeError {
 impl std::error::Error for RangeError {}
 
 impl RangeNormalizer {
-
     pub fn new(
         minimum: Arc<[f32]>,
         maximum: Arc<[f32]>,
@@ -100,7 +99,12 @@ impl RangeNormalizer {
         Ok(())
     }
 
-    pub fn normalize_native(&self, input: &[f32], output: &mut [f32], clip: bool) -> Result<(), RangeError> {
+    pub fn normalize_native(
+        &self,
+        input: &[f32],
+        output: &mut [f32],
+        clip: bool,
+    ) -> Result<(), RangeError> {
         self.check_buffers(input, output)?;
         for (position, (&value, target)) in input.iter().zip(output.iter_mut()).enumerate() {
             let channel = position % self.channels();
@@ -112,8 +116,12 @@ impl RangeNormalizer {
             let span = self.output_maximum - self.output_minimum;
             let mut result = ratio * span + self.output_minimum;
             if clip {
-                if !(self.output_maximum > result) { result = self.output_maximum; }
-                if !(result > self.output_minimum) { result = self.output_minimum; }
+                if !(self.output_maximum > result) {
+                    result = self.output_maximum;
+                }
+                if !(result > self.output_minimum) {
+                    result = self.output_minimum;
+                }
             }
             *target = result;
         }
@@ -124,7 +132,6 @@ impl RangeNormalizer {
         let minimum = self.minimum[channel];
         let mut ratio = (value - minimum) / ((self.maximum[channel] - minimum) + 1.0e-5);
         if clip {
-
             ratio = if ratio < -1.0 {
                 -1.0
             } else if ratio <= 1.0 {

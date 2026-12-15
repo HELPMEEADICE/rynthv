@@ -7,7 +7,6 @@ use std::ops::Range;
 use super::{ExpandedFeatures, FeatureNetwork, FrameConditioning};
 
 impl FeatureNetwork<'_> {
-
     pub fn project(&self, expanded: &ExpandedFeatures) -> Result<FrameConditioning> {
         self.project_range(expanded, 0..expanded.frames)
     }
@@ -19,15 +18,25 @@ impl FeatureNetwork<'_> {
     ) -> Result<FrameConditioning> {
         #[cfg(feature = "synth-profile")]
         let _profile = crate::synthesis::profiling::span("features.project");
-        let projection=if self.phonetic(){None}else{
-            let PreparedModule::Affine(projection)=&self.tree.node(self.children[7])?.module else{
+        let projection = if self.phonetic() {
+            None
+        } else {
+            let PreparedModule::Affine(projection) = &self.tree.node(self.children[7])?.module
+            else {
                 return Err(VoiceError::new("Feature frame projection is not prepared"));
-            };Some(projection)
+            };
+            Some(projection)
         };
-        let input_channels=if let Some(projection)=projection{projection.input_features}else{
-            let PreparedModule::Conditional(config)=&self.tree.node(self.children[9])?.module else{
-                return Err(VoiceError::new("Phonetic expanded frame program is not prepared"));
-            };config.input_channels
+        let input_channels = if let Some(projection) = projection {
+            projection.input_features
+        } else {
+            let PreparedModule::Conditional(config) = &self.tree.node(self.children[9])?.module
+            else {
+                return Err(VoiceError::new(
+                    "Phonetic expanded frame program is not prepared",
+                ));
+            };
+            config.input_channels
         };
         if expanded.full_width != input_channels
             || expanded.frames.checked_mul(expanded.full_width) != Some(expanded.full.len())
@@ -57,7 +66,11 @@ impl FeatureNetwork<'_> {
         };
         let values =
             &expanded.full[read.start * expanded.full_width..read.end * expanded.full_width];
-        let projected = if projection.is_some(){self.tree.execute_node(self.children[7], values)?}else{values.to_vec()};
+        let projected = if projection.is_some() {
+            self.tree.execute_node(self.children[7], values)?
+        } else {
+            values.to_vec()
+        };
         let pointwise = if empty_pointwise {
             None
         } else {

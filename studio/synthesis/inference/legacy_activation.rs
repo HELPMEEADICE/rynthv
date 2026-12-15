@@ -4,7 +4,6 @@ use super::{InferenceError, UnaryOperator};
 fn reciprocal(value: f32) -> f32 {
     #[cfg(target_arch = "x86_64")]
     {
-
         unsafe {
             std::arch::x86_64::_mm_cvtss_f32(std::arch::x86_64::_mm_rcp_ss(
                 std::arch::x86_64::_mm_set_ss(value),

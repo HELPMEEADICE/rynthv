@@ -9,9 +9,12 @@ use crate::{
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Runtime {
-    pub fn voice_not_installed(&self,track:&Track,reference:&GroupRef)->bool {
-        !track.is_instrumental() && !track.is_instrument() && self.library.catalog().and_then(|catalog|
-            catalog.is_bank_installed(&track.main_ref.database,&reference.database))==Some(false)
+    pub fn voice_not_installed(&self, track: &Track, reference: &GroupRef) -> bool {
+        !track.is_instrumental()
+            && !track.is_instrument()
+            && self.library.catalog().and_then(|catalog| {
+                catalog.is_bank_installed(&track.main_ref.database, &reference.database)
+            }) == Some(false)
     }
     pub fn resolve_voice(
         &self,
@@ -55,12 +58,33 @@ impl Runtime {
                 continue;
             }
             for reference in track.references() {
-                let features=self.library.settings.experiments;
+                let features = self.library.settings.experiments;
                 if features.enabled {
-                    if let Ok(controls)=crate::synthesis::experiments::ExperimentControls::effective(&reference.extra,features) {
-                        if let Some(group)=project.group(&reference.group_id) {
-                            if features.voice_blending {required.extend(controls.voices.into_iter().filter(|v|v.active(&group.parameters,group.notes.iter().map(|n|&n.extra)).unwrap_or(false)).map(|v|v.voice));}
-                            if features.dds_controls {required.extend(controls.dds.vocoder);}
+                    if let Ok(controls) =
+                        crate::synthesis::experiments::ExperimentControls::effective(
+                            &reference.extra,
+                            features,
+                        )
+                    {
+                        if let Some(group) = project.group(&reference.group_id) {
+                            if features.voice_blending {
+                                required.extend(
+                                    controls
+                                        .voices
+                                        .into_iter()
+                                        .filter(|v| {
+                                            v.active(
+                                                &group.parameters,
+                                                group.notes.iter().map(|n| &n.extra),
+                                            )
+                                            .unwrap_or(false)
+                                        })
+                                        .map(|v| v.voice),
+                                );
+                            }
+                            if features.dds_controls {
+                                required.extend(controls.dds.vocoder);
+                            }
                         }
                     }
                 }
@@ -84,39 +108,58 @@ impl Runtime {
                         }
                     }
                     Err(error) => {
-                        self.binding_errors
-                            .insert(OwnerId::new(reference.id), format!("{}：{error}", track.name));
+                        self.binding_errors.insert(
+                            OwnerId::new(reference.id),
+                            format!("{}：{error}", track.name),
+                        );
                     }
                 }
             }
         }
 
         self.voices.retain(|key, _| required.contains(key));
-        let Some(compute)=self.compute.session() else {return;};
+        let Some(compute) = self.compute.session() else {
+            return;
+        };
         for key in required {
             if self.voices.contains_key(&key) {
                 continue;
             }
             let worker = (|| {
                 let entry = self.library.entry(&key).ok_or("声库不在当前目录中")?;
-                let r2_vocoder_source = if self.library.settings.experiments.r2_vocoder
-                    && entry.family.is_some_and(|family| family.requires_identity()) {
-                    Some(self.library.r2_vocoder_source()?.ok_or_else(|| crate::i18n::t("VOCODER_OVERRIDE_REQUIRED").to_owned())?)
-                } else { None };
-                let dictionaries = self.library.settings.phoneme_directory(entry)
+                let r2_vocoder_source =
+                    if self.library.settings.experiments.r2_vocoder
+                        && entry
+                            .family
+                            .is_some_and(|family| family.requires_identity())
+                    {
+                        Some(self.library.r2_vocoder_source()?.ok_or_else(|| {
+                            crate::i18n::t("VOCODER_OVERRIDE_REQUIRED").to_owned()
+                        })?)
+                    } else {
+                        None
+                    };
+                let dictionaries = self
+                    .library
+                    .settings
+                    .phoneme_directory(entry)
                     .filter(|p| p.is_dir())
                     .ok_or(crate::i18n::t("PHONEME_DATA_REQUIRED"))?;
                 worker::Worker::spawn(
                     entry.directory.clone(),
                     dictionaries.to_owned(),
-                    self.library.settings.converter_for(entry)?.map(ToOwned::to_owned),
+                    self.library
+                        .settings
+                        .converter_for(entry)?
+                        .map(ToOwned::to_owned),
                     self.library.settings.duration_key_override_for(&key),
                     self.library.settings.experiments.r2_vocoder,
                     r2_vocoder_source,
                     self.repaint.clone(),
                     self.render_wake.clone(),
-                    (entry.family==Some(crate::synthesis::voice::VoiceFamily::Sv2)
-                    && !self.library.settings.experiments.r2_vocoder).then(||compute.clone()),
+                    (entry.family == Some(crate::synthesis::voice::VoiceFamily::Sv2)
+                        && !self.library.settings.experiments.r2_vocoder)
+                        .then(|| compute.clone()),
                 )
             })();
             let slot = VoiceSlot::new(worker);
@@ -144,15 +187,25 @@ impl Runtime {
             && self.last_audio_generation == self.instrumentals.generation
         {
             if self.instruments_changed {
-                self.instruments_changed=false;
-                self.instruments.sync(project,self.library.settings.instruments.clone(),self.library.settings.experiments.zero_gru_weights,&self.repaint);
+                self.instruments_changed = false;
+                self.instruments.sync(
+                    project,
+                    self.library.settings.instruments.clone(),
+                    self.library.settings.experiments.zero_gru_weights,
+                    &self.repaint,
+                );
                 self.prepare_recordings(project);
                 self.refresh_playback();
             }
             return;
         }
-        self.instruments_changed=false;
-        self.instruments.sync(project,self.library.settings.instruments.clone(),self.library.settings.experiments.zero_gru_weights,&self.repaint);
+        self.instruments_changed = false;
+        self.instruments.sync(
+            project,
+            self.library.settings.instruments.clone(),
+            self.library.settings.experiments.zero_gru_weights,
+            &self.repaint,
+        );
         self.reconcile_voices(project);
         let identities: BTreeMap<_, _> = self
             .routes
@@ -163,16 +216,24 @@ impl Runtime {
             })
             .collect();
         self.metronome.update(project);
-        self.planner.experiments.settings=self.library.settings.experiments;
-        self.planner.experiments.sources=self.voices.iter().filter_map(|(key,_)| {
-            let inventory=self.inventory(key)?;
-            let config=inventory.configuration.as_ref()?;
-            Some(crate::synthesis::experiments::BlendSource {
-                voice:key.clone(),source_identity:inventory.source_identity.clone(),name:config.name.clone(),
-                default_language:config.default_language.clone(),supported_languages:config.supported_languages.clone(),
-                prepared:inventory.preparation()?.clone(),identity_override:self.library.settings.duration_key_override_for(key),
+        self.planner.experiments.settings = self.library.settings.experiments;
+        self.planner.experiments.sources = self
+            .voices
+            .iter()
+            .filter_map(|(key, _)| {
+                let inventory = self.inventory(key)?;
+                let config = inventory.configuration.as_ref()?;
+                Some(crate::synthesis::experiments::BlendSource {
+                    voice: key.clone(),
+                    source_identity: inventory.source_identity.clone(),
+                    name: config.name.clone(),
+                    default_language: config.default_language.clone(),
+                    supported_languages: config.supported_languages.clone(),
+                    prepared: inventory.preparation()?.clone(),
+                    identity_override: self.library.settings.duration_key_override_for(key),
+                })
             })
-        }).collect();
+            .collect();
         self.planner.rocoflex_available = self.morphs.provider_available();
         self.planner
             .update(project, revision, |owner| identities.get(&owner).cloned());
@@ -187,8 +248,13 @@ impl Runtime {
                 .try_fold(BTreeSet::new(), |mut solo, track| {
                     crate::synthesis::mixing_options::validate_track_mixer(track)
                         .map_err(|error| format!("音轨 {}：{error}", track.name))?;
-                    if track.rocoflex.as_ref().is_some_and(|r|r.enabled) && super::mixer::has_effects(&track.mixer) {
-                        return Err(format!("{}: Rocoflex with track effects is not supported",track.name));
+                    if track.rocoflex.as_ref().is_some_and(|r| r.enabled)
+                        && super::mixer::has_effects(&track.mixer)
+                    {
+                        return Err(format!(
+                            "{}: Rocoflex with track effects is not supported",
+                            track.name
+                        ));
                     }
                     match track.mixer.get("solo").and_then(serde_json::Value::as_bool) {
                         Some(true) => {
@@ -211,7 +277,7 @@ impl Runtime {
             Err(error) => {
                 self.project_error = Some(error);
                 self.morphs.reset();
-                self.effects=Default::default();
+                self.effects = Default::default();
                 self.recordings = super::mixer::RecordingMix::default();
                 for voice in self.voices.values_mut() {
                     if let Some(worker) = &voice.worker {

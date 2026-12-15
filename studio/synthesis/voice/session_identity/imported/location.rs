@@ -30,7 +30,11 @@ fn options() -> OpenOptions {
 
         // O_NOFOLLOW rejects a symlink in the final path component; newly
         // created context and lock files are private to their user.
-        const O_NOFOLLOW: i32 = if cfg!(target_os = "macos") { 0x100 } else { 0x20000 };
+        const O_NOFOLLOW: i32 = if cfg!(target_os = "macos") {
+            0x100
+        } else {
+            0x20000
+        };
         let mut options = OpenOptions::new();
         options.custom_flags(O_NOFOLLOW).mode(0o600);
         options
@@ -154,7 +158,10 @@ pub(super) fn verify(file: &File, expected: &Path) -> Result<()> {
     if length < 0 {
         return Err(VoiceError::new("无法读取模型上下文的实际路径。"));
     }
-    let end = buffer.iter().position(|&byte| byte == 0).unwrap_or(buffer.len());
+    let end = buffer
+        .iter()
+        .position(|&byte| byte == 0)
+        .unwrap_or(buffer.len());
     let actual = std::str::from_utf8(&buffer[..end])
         .map_err(|_| VoiceError::new("模型上下文的实际路径不是有效 UTF-8。"))?;
     if Path::new(actual) != expected {

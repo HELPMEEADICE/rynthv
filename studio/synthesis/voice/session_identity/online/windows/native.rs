@@ -24,7 +24,6 @@ pub(super) struct ProcessEntry {
 
 impl ProcessEntry {
     pub fn new() -> Self {
-
         let mut entry: Self = unsafe { std::mem::zeroed() };
         entry.size = size_of::<Self>() as u32;
         entry
@@ -47,7 +46,6 @@ pub(super) struct ModuleEntry {
 
 impl ModuleEntry {
     pub fn new() -> Self {
-
         let mut entry: Self = unsafe { std::mem::zeroed() };
         entry.size = size_of::<Self>() as u32;
         entry
@@ -108,7 +106,6 @@ impl Handle {
 
     pub fn snapshot(flags: u32, process_id: u32) -> Result<Self> {
         for attempt in 0..3 {
-
             let raw = unsafe { CreateToolhelp32Snapshot(flags, process_id) };
             if raw != ptr::without_provenance_mut(usize::MAX) {
                 return Ok(Self(raw));
@@ -124,13 +121,11 @@ impl Handle {
 
 impl Drop for Handle {
     fn drop(&mut self) {
-
         unsafe { CloseHandle(self.0) };
     }
 }
 
 pub(super) fn api_error(operation: &str) -> VoiceError {
-
     let code = unsafe { GetLastError() };
     VoiceError::new(format!("在线模型上下文导入：{operation} 失败（{code}）。"))
 }

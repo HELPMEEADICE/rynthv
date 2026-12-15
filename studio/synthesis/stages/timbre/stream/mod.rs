@@ -89,7 +89,10 @@ impl<'network, 'tree> TimbreStream<'network, 'tree> {
             first_frame: records.first_frame,
         };
         Ok(Self {
-            program: Program::new(network, Input::from_records(network, features, records, styles)?),
+            program: Program::new(
+                network,
+                Input::from_records(network, features, records, styles)?,
+            ),
         })
     }
 

@@ -43,7 +43,10 @@ fn cosine(value: f32) -> Result<f32> {
 fn cosine_polynomial(x: f64) -> f64 {
     let square = x * x;
     let leading = 1.0 - square * 0.5;
-    let p = square.mul_add(f64::from_bits(0xbe927e4fb7789f5c), f64::from_bits(0x3efa01a01a01a019));
+    let p = square.mul_add(
+        f64::from_bits(0xbe927e4fb7789f5c),
+        f64::from_bits(0x3efa01a01a01a019),
+    );
     let p = p.mul_add(square, f64::from_bits(0xbf56c16c16c16c16));
     let p = p.mul_add(square, f64::from_bits(0x3fa5555555555555));
     p.mul_add(square * square, leading)
@@ -51,7 +54,10 @@ fn cosine_polynomial(x: f64) -> f64 {
 
 fn sine_polynomial(x: f64) -> f64 {
     let square = x * x;
-    let p = square.mul_add(f64::from_bits(0x3ec71de3a556c734), f64::from_bits(0xbf2a01a01a01a01a));
+    let p = square.mul_add(
+        f64::from_bits(0x3ec71de3a556c734),
+        f64::from_bits(0xbf2a01a01a01a01a),
+    );
     let p = p.mul_add(square, f64::from_bits(0x3f81111111111111));
     let p = p.mul_add(square, f64::from_bits(0xbfc5555555555555));
     p.mul_add(x * square, x)

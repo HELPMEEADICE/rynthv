@@ -53,7 +53,6 @@ pub(super) fn generate(phones: &[PhoneFeatures], seeds: &[u32]) -> Result<Vec<f3
     let mut normal = NormalNoise::default();
     let mut output = Vec::with_capacity(phones.len());
     for _ in phones {
-
         if queue.front().is_some_and(|entry| entry.remaining == 0) {
             queue.pop_front();
             if let Some(entry) = queue.front() {

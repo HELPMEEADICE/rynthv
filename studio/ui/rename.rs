@@ -32,7 +32,11 @@ impl Rename {
     }
 }
 pub fn show(app: &mut App, ctx: &Context) {
-    if app.rename.as_ref().is_some_and(|r| matches!(r.target, Target::Track(_))) {
+    if app
+        .rename
+        .as_ref()
+        .is_some_and(|r| matches!(r.target, Target::Track(_)))
+    {
         track::end_frame(app, ctx);
         return;
     }
@@ -49,7 +53,10 @@ pub fn show(app: &mut App, ctx: &Context) {
         }
         ui.horizontal(|ui| {
             let submit = ui
-                .add_enabled(!rename.text.trim().is_empty(), Button::new(crate::i18n::t("确定")))
+                .add_enabled(
+                    !rename.text.trim().is_empty(),
+                    Button::new(crate::i18n::t("确定")),
+                )
                 .clicked()
                 || (response.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)));
             if submit && !rename.text.trim().is_empty() {
@@ -59,7 +66,9 @@ pub fn show(app: &mut App, ctx: &Context) {
                 }
                 close = true;
             }
-            if ui.button(crate::i18n::t("取消")).clicked() || ui.input(|i| i.key_pressed(Key::Escape)) {
+            if ui.button(crate::i18n::t("取消")).clicked()
+                || ui.input(|i| i.key_pressed(Key::Escape))
+            {
                 close = true;
             }
         });

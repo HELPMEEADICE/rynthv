@@ -17,15 +17,15 @@ use crate::model::*;
 pub use canvas::show;
 use eframe::egui::Pos2;
 pub use keyboard::{KeyboardAudition, begin_keyboard_frame, cancel_audition, end_keyboard_frame};
+pub(crate) use pitch_anchor::trace_selection;
 pub use pitch_anchor::{
     AnchorSelection, anchor_delete, anchor_keyboard, anchor_select_all, end_anchor_frame,
 };
 pub use pitch_anchor::{
-    anchor_clear, anchor_copy, anchor_cut, anchor_has_selection,
-    anchor_paste_text, anchor_shift_octave,
+    anchor_clear, anchor_copy, anchor_cut, anchor_has_selection, anchor_paste_text,
+    anchor_shift_octave,
 };
 pub use pitch_edit::end_pitch_frame;
-pub(crate) use pitch_anchor::trace_selection;
 use std::collections::BTreeSet;
 pub use toolbar::toolbar;
 pub const TOOLBAR_HEIGHT: f32 = 32.0;

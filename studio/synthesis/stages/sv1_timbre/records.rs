@@ -56,10 +56,7 @@ pub(super) fn prepare(
             ));
         }
         let (seed, controls) = match contract {
-            Contract::Compatible => {
-
-                (note.timbre_seed.unwrap_or(0) as i32, [1.0, 1.0, 0.0])
-            }
+            Contract::Compatible => (note.timbre_seed.unwrap_or(0) as i32, [1.0, 1.0, 0.0]),
             Contract::Native => {
                 let seed = note.timbre_seed.unwrap_or(0);
                 let controls = if seed == 0 {

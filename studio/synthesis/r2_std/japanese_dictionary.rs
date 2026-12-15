@@ -36,19 +36,22 @@ impl KnownWords {
         Ok(Self { readings })
     }
 
-    pub fn resolve(&self, word: &str, kana: &Table, romaji: &Table, small: &Table) -> Result<Vec<Vec<String>>> {
+    pub fn resolve(
+        &self,
+        word: &str,
+        kana: &Table,
+        romaji: &Table,
+        small: &Table,
+    ) -> Result<Vec<Vec<String>>> {
         let reading = if !word.is_empty() && word.chars().all(kana_scalar) {
             word
         } else {
-            let entries = self.readings.get(word).ok_or_else(|| {
-                Error::Text(format!(
-                    "No pronunciation for: {word}"
-                ))
-            })?;
+            let entries = self
+                .readings
+                .get(word)
+                .ok_or_else(|| Error::Text(format!("No pronunciation for: {word}")))?;
             if entries.len() != 1 {
-                return Err(Error::Text(format!(
-                    "Ambiguous pronunciation: {word}"
-                )));
+                return Err(Error::Text(format!("Ambiguous pronunciation: {word}")));
             }
             &entries[0]
         };
@@ -77,7 +80,10 @@ impl KnownWords {
             let roman = if let Some(row) = kana.get(&key) {
                 first(row, &key)?.to_owned()
             } else if glyph == 'ー' {
-                syllables.last().and_then(|s| s.chars().last()).map(|c| c.to_string())
+                syllables
+                    .last()
+                    .and_then(|s| s.chars().last())
+                    .map(|c| c.to_string())
                     .ok_or_else(|| Error::Text(format!("No pronunciation for: {word}")))?
             } else {
                 return Err(Error::Text(format!("No pronunciation for: {word}")));
@@ -93,15 +99,11 @@ impl KnownWords {
             let phones = romaji
                 .get(&syllable)
                 .filter(|v| !v.is_empty())
-                .ok_or_else(|| {
-                    Error::Text(format!("No pronunciation for: {word}"))
-                })?;
+                .ok_or_else(|| Error::Text(format!("No pronunciation for: {word}")))?;
             output.push(phones.clone());
         }
         if output.is_empty() {
-            return Err(Error::Text(
-                format!("No pronunciation for: {word}"),
-            ));
+            return Err(Error::Text(format!("No pronunciation for: {word}")));
         }
         Ok(output)
     }
@@ -110,22 +112,28 @@ fn kana_scalar(c: char) -> bool {
     ('\u{3041}'..='\u{3096}').contains(&c) || ('\u{30a1}'..='\u{30fa}').contains(&c) || c == 'ー'
 }
 fn first<'a>(row: &'a [String], _key: &str) -> Result<&'a str> {
-    let value = row.first().filter(|_| row.len() == 1)
+    let value = row
+        .first()
+        .filter(|_| row.len() == 1)
         .filter(|s| !s.is_empty() && s.len() <= 256 && s.bytes().all(|b| (33..=126).contains(&b)))
         .ok_or_else(|| Error::Format("Japanese kana dictionary unit"))?;
     Ok(value)
 }
 fn combine(previous: &str, vowel: &str) -> String {
     if previous.len() == 2 {
-        if previous == "ku" { return format!("kw{vowel}"); }
-        if previous == "gu" { return format!("gw{vowel}"); }
+        if previous == "ku" {
+            return format!("kw{vowel}");
+        }
+        if previous == "gu" {
+            return format!("gw{vowel}");
+        }
         if ["hi", "ki", "gi", "mi", "ni", "bi", "pi", "ri"].contains(&previous) {
-            return format!("{}y{}", &previous[..1], &vowel[vowel.len()-1..]);
+            return format!("{}y{}", &previous[..1], &vowel[vowel.len() - 1..]);
         }
         return format!("{}{vowel}", &previous[..1]);
     }
     if previous.len() == 3 && vowel.len() == 1 {
         return format!("{}{vowel}", &previous[..2]);
     }
-    format!("{}{}", &previous[..previous.len()-1], &vowel[1..])
+    format!("{}{}", &previous[..previous.len() - 1], &vowel[1..])
 }

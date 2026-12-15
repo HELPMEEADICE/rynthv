@@ -13,25 +13,39 @@ const LO: [u32; 32] = [
 ];
 
 pub(super) fn tanh(x: f32) -> f32 {
-    if x.abs().to_bits() < 0x39000000 { return x; }
+    if x.abs().to_bits() < 0x39000000 {
+        return x;
+    }
     let sign = if x.is_sign_negative() { -1.0 } else { 1.0 };
     let a = sign * x;
-    if a > 10.0 { return sign; }
+    if a > 10.0 {
+        return sign;
+    }
     if a <= 1.0 {
         let square = a * a;
         let cube = square * a;
         let (p, q) = if a < f32::from_bits(0x3f666666) {
             let p = square * f32::from_bits(0x384d2b7d) - f32::from_bits(0x3abfbc9e);
-            (p * square - f32::from_bits(0x3e9058e0), square * f32::from_bits(0x3eaf769c) + f32::from_bits(0x3f588550))
+            (
+                p * square - f32::from_bits(0x3e9058e0),
+                square * f32::from_bits(0x3eaf769c) + f32::from_bits(0x3f588550),
+            )
         } else {
             let p = square * f32::from_bits(0x382089d8) - f32::from_bits(0x3aa18e00);
-            (p * square - f32::from_bits(0x3e7679b1), square * f32::from_bits(0x3e95c65f) + f32::from_bits(0x3f38db60))
+            (
+                p * square - f32::from_bits(0x3e7679b1),
+                square * f32::from_bits(0x3e95c65f) + f32::from_bits(0x3f38db60),
+            )
         };
         return ((p * cube) / q + a) * sign;
     }
     let twice = a + a;
     let scaled = twice * f32::from_bits(0x4238aa3b);
-    let n = (if scaled > 0.0 { scaled + 0.5 } else { scaled - 0.5 }) as i32;
+    let n = (if scaled > 0.0 {
+        scaled + 0.5
+    } else {
+        scaled - 0.5
+    }) as i32;
     let index = (n & 31) as usize;
     let exponent = (n & !31) / 32;
     let low = (exponent - if exponent < 0 { -1 } else { 0 }) >> 1;
@@ -72,9 +86,17 @@ pub(super) fn add_curve(spectrum: &mut [f32], adjustment: f32) {
         let bulk = length / 8 * 8;
         let start = values[segment];
         let delta = values[segment + 1] - start;
-        let reciprocal = if bulk == 0 { 0.0 } else { inverse(length as f32) };
+        let reciprocal = if bulk == 0 {
+            0.0
+        } else {
+            inverse(length as f32)
+        };
         for i in 0..length {
-            let ratio = if i < bulk { i as f32 * reciprocal } else { i as f32 / length as f32 };
+            let ratio = if i < bulk {
+                i as f32 * reciprocal
+            } else {
+                i as f32 / length as f32
+            };
             spectrum[left + i] = (ratio * delta + start) + spectrum[left + i];
         }
     }

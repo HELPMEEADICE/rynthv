@@ -24,7 +24,6 @@ pub(super) fn expected_index(values: &[f32], bins: usize, frames: usize) -> Resu
     validate(values, bins, frames)?;
     let mut output = Vec::with_capacity(frames);
     for frame in values.chunks_exact(bins) {
-
         let mut weights = frame.to_vec();
         softmax::execute(&mut weights).map_err(|error| VoiceError::new(error.to_string()))?;
         for (index, weight) in weights.iter_mut().enumerate() {

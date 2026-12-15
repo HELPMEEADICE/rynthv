@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 use super::{
-    Error, NativeRenderer, Phrase, Result, NoteFailure,
+    Error, NativeRenderer, NoteFailure, Phrase, Result,
     selection::{Selection, Target},
     timing::{Packet, PhoneTiming},
 };
@@ -56,7 +56,8 @@ impl NativeRenderer {
                     held: false,
                 });
             }
-            let mut phones: Vec<_> = resolved.rows[i].phones
+            let mut phones: Vec<_> = resolved.rows[i]
+                .phones
                 .iter()
                 .enumerate()
                 .map(|(token, symbol)| Phone {
@@ -144,9 +145,13 @@ impl NativeRenderer {
         }
         let targets =
             Target::from_labels(&phones.iter().map(|p| p.symbol.clone()).collect::<Vec<_>>());
-        let selection = self
-            .selector
-            .select(&self.bank, &self.unit_cost, &targets, &row_durations, cancel)?;
+        let selection = self.selector.select(
+            &self.bank,
+            &self.unit_cost,
+            &targets,
+            &row_durations,
+            cancel,
+        )?;
         let timing =
             super::timing::allocate(&self.bank, &self.unit_cost, &targets, &selection, &packets)?;
         Ok(Prepared {

@@ -22,9 +22,9 @@ pub struct ContextInput<'a> {
     pub linguistic: &'a PhoneInput,
     pub normalized_pitch: &'a [f32],
     pub bank: &'a [f32],
-    pub bank_rows:Option<&'a Sequence>,
+    pub bank_rows: Option<&'a Sequence>,
     pub style: &'a [f32],
-    pub style_rows:Option<&'a Sequence>,
+    pub style_rows: Option<&'a Sequence>,
     pub phone_factors: Option<&'a [f32]>,
 }
 
@@ -34,7 +34,12 @@ pub struct ContextOutput {
 }
 
 impl<'a> Context<'a> {
-    pub fn prepare(tree: &'a PreparedTree, index: usize, native: bool, half_language: bool) -> Result<Self> {
+    pub fn prepare(
+        tree: &'a PreparedTree,
+        index: usize,
+        native: bool,
+        half_language: bool,
+    ) -> Result<Self> {
         let node = tree.node(index)?;
         if node.type_id != TIMBRE_CONTEXT_TYPE_ID
             || !matches!(node.children.len(), 3 | 4)
@@ -53,11 +58,17 @@ impl<'a> Context<'a> {
             ));
         }
         if half_language && !native {
-            return Err(VoiceError::new("Language precision applies only to native DDS voices"));
+            return Err(VoiceError::new(
+                "Language precision applies only to native DDS voices",
+            ));
         }
         let language_override = if half_language {
-            language.map(|index| super::language::prepare(tree, index)).transpose()?
-        } else { None };
+            language
+                .map(|index| super::language::prepare(tree, index))
+                .transpose()?
+        } else {
+            None
+        };
         Ok(Self {
             tree,
             native,
@@ -115,7 +126,8 @@ impl<'a> Context<'a> {
                 )?;
                 if let Some(embedding) = &self.language_override {
                     let mut output = Sequence::zeros(ids.frames, embedding.features())?;
-                    embedding.execute(&ids.values, &mut output.values)
+                    embedding
+                        .execute(&ids.values, &mut output.values)
                         .map_err(|error| VoiceError::new(error.to_string()))?;
                     Ok(output)
                 } else {
@@ -132,15 +144,21 @@ impl<'a> Context<'a> {
             .and_then(|width| width.checked_add(input.style.len()))
             .ok_or_else(|| VoiceError::new("SV1 acoustic conditioning width overflows"))?;
         let mut expanded = Sequence::zeros(frames, channels)?;
-        if let Some(rows)=input.bank_rows {
+        if let Some(rows) = input.bank_rows {
             rows.validate()?;
-            if rows.frames!=frames || rows.channels!=input.bank.len() || rows.values.iter().any(|v|!v.is_finite()) {
+            if rows.frames != frames
+                || rows.channels != input.bank.len()
+                || rows.values.iter().any(|v| !v.is_finite())
+            {
                 return Err(VoiceError::new("Speaker vector frames are not aligned"));
             }
         }
-        if let Some(styles)=input.style_rows {
+        if let Some(styles) = input.style_rows {
             styles.validate()?;
-            if styles.frames!=frames || styles.channels!=input.style.len() || styles.values.iter().any(|v|!v.is_finite()) {
+            if styles.frames != frames
+                || styles.channels != input.style.len()
+                || styles.values.iter().any(|v| !v.is_finite())
+            {
                 return Err(VoiceError::new("Compatible style frames are not aligned"));
             }
         }
@@ -164,7 +182,7 @@ impl<'a> Context<'a> {
                 let fraction = if phone.frames == 1 {
                     0.5
                 } else if self.native || self.tree.legacy_numeric() {
-                    position as f32 / (phone.frames-1) as f32
+                    position as f32 / (phone.frames - 1) as f32
                 } else {
                     position as f32 * (1.0 / (phone.frames - 1) as f32)
                 };
@@ -180,8 +198,16 @@ impl<'a> Context<'a> {
                     row[cursor..cursor + 4].copy_from_slice(&bank);
                     cursor += 4;
                 }
-                let style=input.style_rows.map(|rows|rows.frame(frame_index)).transpose()?.unwrap_or(input.style);
-                let bank=input.bank_rows.map(|rows|rows.frame(frame_index)).transpose()?.unwrap_or(input.bank);
+                let style = input
+                    .style_rows
+                    .map(|rows| rows.frame(frame_index))
+                    .transpose()?
+                    .unwrap_or(input.style);
+                let bank = input
+                    .bank_rows
+                    .map(|rows| rows.frame(frame_index))
+                    .transpose()?
+                    .unwrap_or(input.bank);
                 for values in [bank, language, style] {
                     row[cursor..cursor + values.len()].copy_from_slice(values);
                     cursor += values.len();
@@ -198,7 +224,6 @@ impl<'a> Context<'a> {
         expanded: &Sequence,
         flush: bool,
     ) -> Result<ContextOutput> {
-
         let convolution = runtime.execute(self.convolution, expanded, flush)?;
         let pointwise = runtime.execute(self.pointwise, expanded, flush)?;
         Ok(ContextOutput {
@@ -219,9 +244,9 @@ fn cosine_bank(value: f32) -> [f32; 4] {
     .map(|phase| (f64::from((angle + phase).cos()) * 0.5 + 0.5) as f32)
 }
 
-fn compatible_cosine_bank(value:f32)->[f32;4] {
-    [0.25,0.0,-0.25,-0.5].map(|phase|{
-        let angle=(value+phase)*std::f32::consts::TAU;
-        (f64::from(angle.cos())*0.5+0.5) as f32
+fn compatible_cosine_bank(value: f32) -> [f32; 4] {
+    [0.25, 0.0, -0.25, -0.5].map(|phase| {
+        let angle = (value + phase) * std::f32::consts::TAU;
+        (f64::from(angle.cos()) * 0.5 + 0.5) as f32
     })
 }

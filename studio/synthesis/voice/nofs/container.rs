@@ -60,11 +60,13 @@ impl NofsArchive {
         // The index is authoritative. Original banks may retain superseded
         // physical records after an in-place metadata update; those records
         // are not members of the current archive and must not be exposed.
-        let mut offsets:Vec<_>=indexed_offsets.iter().copied().collect();
+        let mut offsets: Vec<_> = indexed_offsets.iter().copied().collect();
         offsets.sort_unstable();
-        let mut previous_end=RECORDS_START as u64;
+        let mut previous_end = RECORDS_START as u64;
         for offset in offsets {
-            if offset<previous_end {return Err(VoiceError::new("NOFS indexed records overlap"));}
+            if offset < previous_end {
+                return Err(VoiceError::new("NOFS indexed records overlap"));
+            }
             if length - offset < 16 {
                 return Err(VoiceError::new("Truncated NOFS record header"));
             }

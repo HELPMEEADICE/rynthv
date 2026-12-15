@@ -121,7 +121,9 @@ fn actions(app: &mut App, ui: &mut Ui, state: &mut State) {
     }
 }
 
-fn sorting(ui: &mut Ui, state: &mut State, _reverse: bool) { crate::ui::resource_manager::sorting(ui,&mut state.sort); }
+fn sorting(ui: &mut Ui, state: &mut State, _reverse: bool) {
+    crate::ui::resource_manager::sorting(ui, &mut state.sort);
+}
 
 fn refresh(app: &mut App, ui: &mut Ui) {
     if ui

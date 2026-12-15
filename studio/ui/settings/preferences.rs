@@ -14,8 +14,8 @@ pub struct Preferences {
     pub control_hints: bool,
     pub snap_graph_points: bool,
     pub auto_pronunciation_adjustments: bool,
-    pub instrument_shortcuts:crate::ui::instruments::bindings::Bindings,
-    pub lane_note_automation_paste:bool,
+    pub instrument_shortcuts: crate::ui::instruments::bindings::Bindings,
+    pub lane_note_automation_paste: bool,
     pub graph_coordinate_entry: bool,
     pub palette: crate::ui::theme::palette::Palette,
     pub palette_name: String,
@@ -33,12 +33,12 @@ pub struct Preferences {
     pub sync_note_parameters: bool,
     pub prevent_note_overlap_drag: bool,
     pub prevent_note_overlap_resize: bool,
-    pub quantize_simplicity:f32,
+    pub quantize_simplicity: f32,
     pub alignment: rynthv::audio_analysis::alignment::Settings,
     pub audio_score_model: Option<std::path::PathBuf>,
-    pub ornament_model:Option<std::path::PathBuf>,
-    pub ornament_front:f64,
-    pub ornament_back:f64,
+    pub ornament_model: Option<std::path::PathBuf>,
+    pub ornament_front: f64,
+    pub ornament_back: f64,
     pub rocoflex: crate::synthesis::rocoflex::Settings,
 }
 
@@ -54,8 +54,8 @@ impl Default for Preferences {
             control_hints: false,
             snap_graph_points: false,
             auto_pronunciation_adjustments: false,
-            instrument_shortcuts:Default::default(),
-            lane_note_automation_paste:false,
+            instrument_shortcuts: Default::default(),
+            lane_note_automation_paste: false,
             graph_coordinate_entry: false,
             palette: Default::default(),
             palette_name: crate::ui::theme::library::DEFAULT_PRESET.into(),
@@ -73,9 +73,12 @@ impl Default for Preferences {
             sync_note_parameters: false,
             prevent_note_overlap_drag: true,
             prevent_note_overlap_resize: true,
-            quantize_simplicity:0.,
-            alignment:Default::default(), audio_score_model:None,
-            ornament_model:None,ornament_front:0.8,ornament_back:0.8,
+            quantize_simplicity: 0.,
+            alignment: Default::default(),
+            audio_score_model: None,
+            ornament_model: None,
+            ornament_front: 0.8,
+            ornament_back: 0.8,
             rocoflex: Default::default(),
         }
     }
@@ -102,11 +105,17 @@ impl Preferences {
         if !value.zoom.is_finite() || !(0.25..=2.0).contains(&value.zoom) {
             return Err(crate::i18n::t("界面缩放必须为 25% 至 200%").into());
         }
-        if !value.background_transparency.is_finite() || !(0.0..=1.0).contains(&value.background_transparency) {
+        if !value.background_transparency.is_finite()
+            || !(0.0..=1.0).contains(&value.background_transparency)
+        {
             return Err(crate::i18n::t("图像透明度必须为 0% 至 100%").into());
         }
-        if !value.quantize_simplicity.is_finite()||!(-5.0..=5.0).contains(&value.quantize_simplicity)
-            ||[value.ornament_front,value.ornament_back].iter().any(|v|!v.is_finite()||!(0.5..=1.5).contains(v)) {
+        if !value.quantize_simplicity.is_finite()
+            || !(-5.0..=5.0).contains(&value.quantize_simplicity)
+            || [value.ornament_front, value.ornament_back]
+                .iter()
+                .any(|v| !v.is_finite() || !(0.5..=1.5).contains(v))
+        {
             return Err("Invalid note processing preferences".into());
         }
         Ok(value)
@@ -114,7 +123,7 @@ impl Preferences {
 
     pub fn apply(&self, ctx: &Context) {
         crate::i18n::set_language(self.language);
-        crate::ui::theme::set_palette(ctx,self.palette);
+        crate::ui::theme::set_palette(ctx, self.palette);
         ctx.set_zoom_factor(self.zoom);
         ctx.style_mut_of(eframe::egui::Theme::Dark, |style| {
             style.explanation_tooltips = self.control_hints

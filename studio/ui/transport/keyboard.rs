@@ -20,8 +20,19 @@ fn action(key: Key, modifiers: Modifiers) -> Option<Action> {
 }
 
 pub fn shortcuts(app: &mut App, ctx: &Context) {
-    if app.settings || app.project_conversion_open() || app.recording.has_dialog() || app.about || app.voice_manager || app.instrument_manager || app.pending.is_some() || app.error.is_some() || eframe::egui::Popup::is_any_open(ctx) || !ctx.input(|input| input.focused)
-        || ctx.text_edit_focused() || app.lyric.is_some() || app.rocoflex.text_edit_focused(ctx)
+    if app.settings
+        || app.project_conversion_open()
+        || app.recording.has_dialog()
+        || app.about
+        || app.voice_manager
+        || app.instrument_manager
+        || app.pending.is_some()
+        || app.error.is_some()
+        || eframe::egui::Popup::is_any_open(ctx)
+        || !ctx.input(|input| input.focused)
+        || ctx.text_edit_focused()
+        || app.lyric.is_some()
+        || app.rocoflex.text_edit_focused(ctx)
     {
         return;
     }
@@ -32,7 +43,13 @@ pub fn shortcuts(app: &mut App, ctx: &Context) {
         let mut actions = Vec::new();
         let mut space = false;
         input.events.retain(|event| {
-            if let Event::Key { key, modifiers, pressed, repeat, .. } = event
+            if let Event::Key {
+                key,
+                modifiers,
+                pressed,
+                repeat,
+                ..
+            } = event
                 && let Some(action) = action(*key, *modifiers)
             {
                 space |= *key == Key::Space;
@@ -44,14 +61,22 @@ pub fn shortcuts(app: &mut App, ctx: &Context) {
             true
         });
         if space {
-            input.events.retain(|event| !matches!(event, Event::Text(text) if text == " "));
+            input
+                .events
+                .retain(|event| !matches!(event, Event::Text(text) if text == " "));
         }
         actions
     });
     for action in actions {
         match action {
-            Action::Toggle => { app.stop_midi_recording(true); app.editor.transport.toggle(); }
-            Action::Stop => { app.stop_midi_recording(true); app.editor.transport.stop(); }
+            Action::Toggle => {
+                app.stop_midi_recording(true);
+                app.editor.transport.toggle();
+            }
+            Action::Stop => {
+                app.stop_midi_recording(true);
+                app.editor.transport.stop();
+            }
             Action::Record => app.toggle_midi_recording(),
             Action::End => app.editor.transport.position = app.editor.project.end(),
         }

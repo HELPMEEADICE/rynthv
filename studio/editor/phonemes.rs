@@ -29,7 +29,6 @@ impl Editor {
             return Err("音素序号无效".into());
         }
         rows.resize_with(rows.len().max(source.phone_index + 1), || {
-
             let mut row = Map::new();
             row.insert("strength".into(), Value::from(0.0));
             Value::Object(row)

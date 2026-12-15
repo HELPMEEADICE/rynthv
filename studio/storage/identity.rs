@@ -18,7 +18,6 @@ pub(super) fn validate(project: &Project) -> Result<(), String> {
         .chain(project.tracks.iter().map(|track| &track.main_group))
     {
         check(&group.uuid, "音符组")?;
-
     }
     for track in &project.tracks {
         for reference in track.references() {

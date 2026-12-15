@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 use super::{Error, Phrase, Result, UnitCostModel};
-use crate::{model::Language, synthesis::{score::StandardLexicon, voice::standard::language::LanguagePack}};
+use crate::{
+    model::Language,
+    synthesis::{score::StandardLexicon, voice::standard::language::LanguagePack},
+};
 use std::{collections::HashMap, fs, path::Path};
 
 type Table = HashMap<String, Vec<String>>;
@@ -24,9 +27,18 @@ impl Phonetics {
             format!(".{}", pack.default_vowel())
         };
         if !pack.has_kana() && !pack.has_pinyin() {
-            let frontend = StandardLexicon::load(pack, false).map_err(|e| Error::Text(e.to_string()))?;
-            return Ok(Self { language, default_lyric, lexicon: Some(Box::new(frontend)), direct: Table::new(),
-                kana: Table::new(), small: Table::new(), words: Table::new(), known_japanese: None });
+            let frontend =
+                StandardLexicon::load(pack, false).map_err(|e| Error::Text(e.to_string()))?;
+            return Ok(Self {
+                language,
+                default_lyric,
+                lexicon: Some(Box::new(frontend)),
+                direct: Table::new(),
+                kana: Table::new(),
+                small: Table::new(),
+                words: Table::new(),
+                known_japanese: None,
+            });
         }
         if pack.has_kana() {
             let direct = table(&read(directory, "japanese-romaji-dict.txt")?, false)?;
@@ -35,7 +47,9 @@ impl Phonetics {
                 kana.entry(key).or_insert(value);
             }
             Ok(Self {
-                language, default_lyric, lexicon: None,
+                language,
+                default_lyric,
+                lexicon: None,
                 direct,
                 kana,
                 small: table(&read(directory, "japanese-sute2romaji-dict.txt")?, false)?,
@@ -47,7 +61,9 @@ impl Phonetics {
             })
         } else {
             Ok(Self {
-                language, default_lyric, lexicon: None,
+                language,
+                default_lyric,
+                lexicon: None,
                 direct: table(&read(directory, "mandarin-xsampa-dict.txt")?, false)?,
                 kana: HashMap::new(),
                 small: HashMap::new(),
@@ -56,27 +72,50 @@ impl Phonetics {
             })
         }
     }
-    pub fn prepare(&self, phrase: &Phrase, model: &UnitCostModel)
-        -> Result<super::lyric_assignment::Assignment> {
+    pub fn prepare(
+        &self,
+        phrase: &Phrase,
+        model: &UnitCostModel,
+    ) -> Result<super::lyric_assignment::Assignment> {
         use super::lyric_assignment::{Decoded, assign};
         let mut decoded = Vec::with_capacity(phrase.notes.len());
         for note in &phrase.notes {
-            let value = if let Some(explicit) = note.pronunciation.as_deref().filter(|s| !s.is_empty()) {
-                if hold(&note.lyric) {
-                    Err(Error::Text("Held notes cannot specify phonemes".into()))
-                } else { self.explicit_units(explicit, model).map(Decoded::Word) }
-            } else if hold(&note.lyric) { Ok(Decoded::Hold) }
-            else if note.lyric == "+" { Ok(Decoded::Plus) }
-            else if note.lyric == "!sil" { Ok(Decoded::Rest) }
-            else if let Some(explicit) = note.lyric.trim().strip_prefix('.') {
-                self.explicit_units(explicit, model).map(Decoded::Word)
-            } else {
-                self.word_units(&note.lyric).map(Decoded::Word)
-            };
+            let value =
+                if let Some(explicit) = note.pronunciation.as_deref().filter(|s| !s.is_empty()) {
+                    if hold(&note.lyric) {
+                        Err(Error::Text("Held notes cannot specify phonemes".into()))
+                    } else {
+                        self.explicit_units(explicit, model).map(Decoded::Word)
+                    }
+                } else if hold(&note.lyric) {
+                    Ok(Decoded::Hold)
+                } else if note.lyric == "+" {
+                    Ok(Decoded::Plus)
+                } else if note.lyric == "!sil" {
+                    Ok(Decoded::Rest)
+                } else if let Some(explicit) = note.lyric.trim().strip_prefix('.') {
+                    self.explicit_units(explicit, model).map(Decoded::Word)
+                } else {
+                    self.word_units(&note.lyric).map(Decoded::Word)
+                };
             let value = match value {
-                Ok(Decoded::Word(units)) if units.is_empty() || units.iter().any(|u| u.is_empty() ||
-                    u.iter().any(|p| p.is_empty() || model.category(p) == 10)) =>
-                    Decoded::Failure(format!("Unknown phoneme: {}", units.iter().flatten().find(|p| p.is_empty() || model.category(p) == 10).map(String::as_str).unwrap_or(""))),
+                Ok(Decoded::Word(units))
+                    if units.is_empty()
+                        || units.iter().any(|u| {
+                            u.is_empty()
+                                || u.iter().any(|p| p.is_empty() || model.category(p) == 10)
+                        }) =>
+                {
+                    Decoded::Failure(format!(
+                        "Unknown phoneme: {}",
+                        units
+                            .iter()
+                            .flatten()
+                            .find(|p| p.is_empty() || model.category(p) == 10)
+                            .map(String::as_str)
+                            .unwrap_or("")
+                    ))
+                }
                 Ok(value) => value,
                 Err(Error::Text(message)) => Decoded::Failure(message),
                 Err(Error::Unsupported(message)) => Decoded::Failure(message.to_owned()),
@@ -93,57 +132,110 @@ impl Phonetics {
     }
     fn word_units(&self, value: &str) -> Result<Vec<Vec<String>>> {
         if let Some(lexicon) = &self.lexicon {
-            return lexicon.resolve(value).map_err(|e| Error::Text(e.to_string()));
+            return lexicon
+                .resolve(value)
+                .map_err(|e| Error::Text(e.to_string()));
         }
         let mut output = Vec::new();
         for word in value.split_whitespace() {
-            if self.language == Some(Language::Japanese) { output.extend(self.japanese_word(word)?); }
-            else if hanzi(word) {
-                for reading in self.read_word(word)? { output.push(self.pinyin(&reading)?); }
-            } else { output.push(self.pinyin(word)?); }
+            if self.language == Some(Language::Japanese) {
+                output.extend(self.japanese_word(word)?);
+            } else if hanzi(word) {
+                for reading in self.read_word(word)? {
+                    output.push(self.pinyin(&reading)?);
+                }
+            } else {
+                output.push(self.pinyin(word)?);
+            }
         }
-        if output.is_empty() { return Err(Error::Text(format!("No pronunciation for: {value}"))); }
+        if output.is_empty() {
+            return Err(Error::Text(format!("No pronunciation for: {value}")));
+        }
         Ok(output)
     }
     fn explicit_units(&self, text: &str, model: &UnitCostModel) -> Result<Vec<Vec<String>>> {
         let phones = text.split(' ').map(str::to_owned).collect::<Vec<_>>();
-        if let Some(phone) = phones.iter().find(|p| p.is_empty() || model.category(p) == 10) {
-            return Err(Error::Text(if phone.is_empty() { "Phoneme list contains an empty entry".into() }
-                else { format!("Unknown phoneme: {phone}") }));
+        if let Some(phone) = phones
+            .iter()
+            .find(|p| p.is_empty() || model.category(p) == 10)
+        {
+            return Err(Error::Text(if phone.is_empty() {
+                "Phoneme list contains an empty entry".into()
+            } else {
+                format!("Unknown phoneme: {phone}")
+            }));
         }
         if self.language == Some(Language::English) {
-            let classes = phones.iter().map(|p| model.category_name(p)).collect::<Vec<_>>();
-            return Ok(crate::synthesis::score::split_english_phones(phones, &classes));
+            let classes = phones
+                .iter()
+                .map(|p| model.category_name(p))
+                .collect::<Vec<_>>();
+            return Ok(crate::synthesis::score::split_english_phones(
+                phones, &classes,
+            ));
         }
         let mut units = vec![Vec::new()];
         let mut nucleus = false;
         for phone in phones {
             if model.category(&phone) <= 1 {
-                if nucleus { units.push(Vec::new()); }
+                if nucleus {
+                    units.push(Vec::new());
+                }
                 nucleus = true;
             }
             units.last_mut().unwrap().push(phone);
         }
         Ok(units)
     }
-    fn contextual_english(&self, phrase: &Phrase, decoded: &mut [super::lyric_assignment::Decoded], model: &UnitCostModel) {
+    fn contextual_english(
+        &self,
+        phrase: &Phrase,
+        decoded: &mut [super::lyric_assignment::Decoded],
+        model: &UnitCostModel,
+    ) {
         use super::lyric_assignment::Decoded;
         for (i, note) in phrase.notes.iter().enumerate() {
-            if !note.lyric.eq_ignore_ascii_case("the") || note.pronunciation.as_deref().is_some_and(|p| !p.is_empty()) {
+            if !note.lyric.eq_ignore_ascii_case("the")
+                || note.pronunciation.as_deref().is_some_and(|p| !p.is_empty())
+            {
                 continue;
             }
-            let Some(next) = (i + 1..decoded.len()).find(|&j| !matches!(decoded[j], Decoded::Hold)) else { continue };
+            let Some(next) = (i + 1..decoded.len()).find(|&j| !matches!(decoded[j], Decoded::Hold))
+            else {
+                continue;
+            };
             let next_note = &phrase.notes[next];
-            let Decoded::Word(units) = &decoded[next] else { continue };
+            let Decoded::Word(units) = &decoded[next] else {
+                continue;
+            };
             let lexical;
-            let following = if next_note.lyric.starts_with('.') || next_note.pronunciation.as_deref().is_some_and(|p| !p.is_empty()) {
-                let word = if next_note.lyric.starts_with('.') { "a" } else { &next_note.lyric };
-                let Ok(resolved) = self.word_units(word) else { continue };
+            let following = if next_note.lyric.starts_with('.')
+                || next_note
+                    .pronunciation
+                    .as_deref()
+                    .is_some_and(|p| !p.is_empty())
+            {
+                let word = if next_note.lyric.starts_with('.') {
+                    "a"
+                } else {
+                    &next_note.lyric
+                };
+                let Ok(resolved) = self.word_units(word) else {
+                    continue;
+                };
                 lexical = resolved;
                 &lexical
-            } else { units };
-            let Some(first) = following.first().and_then(|u| u.first()) else { continue };
-            let vowel = if model.category(first) <= 1 { "iy" } else { "ax" };
+            } else {
+                units
+            };
+            let Some(first) = following.first().and_then(|u| u.first()) else {
+                continue;
+            };
+            let vowel = if model.category(first) <= 1 {
+                "iy"
+            } else {
+                "ax"
+            };
             if let Decoded::Word(units) = &mut decoded[i] {
                 if let Some(last) = units.first_mut().and_then(|u| u.last_mut()) {
                     *last = vowel.to_owned();
@@ -151,30 +243,58 @@ impl Phonetics {
             }
         }
     }
-    fn contextual_mandarin(&self, phrase: &Phrase, decoded: &mut [super::lyric_assignment::Decoded])
-        -> Result<()> {
+    fn contextual_mandarin(
+        &self,
+        phrase: &Phrase,
+        decoded: &mut [super::lyric_assignment::Decoded],
+    ) -> Result<()> {
         use super::lyric_assignment::Decoded;
         let mut begin = 0;
         while begin < phrase.notes.len() {
-            let eligible = |i: usize| phrase.notes[i].pronunciation.as_deref().is_none_or(str::is_empty) &&
-                (hanzi(&phrase.notes[i].lyric) && matches!(decoded[i], Decoded::Word(_)) ||
-                 hold(&phrase.notes[i].lyric) && matches!(decoded[i], Decoded::Hold));
-            if !hanzi(&phrase.notes[begin].lyric) || !eligible(begin) { begin += 1; continue; }
+            let eligible = |i: usize| {
+                phrase.notes[i]
+                    .pronunciation
+                    .as_deref()
+                    .is_none_or(str::is_empty)
+                    && (hanzi(&phrase.notes[i].lyric) && matches!(decoded[i], Decoded::Word(_))
+                        || hold(&phrase.notes[i].lyric) && matches!(decoded[i], Decoded::Hold))
+            };
+            if !hanzi(&phrase.notes[begin].lyric) || !eligible(begin) {
+                begin += 1;
+                continue;
+            }
             let mut end = begin + 1;
-            while end < phrase.notes.len() && eligible(end) && phrase.notes[end].local_tick ==
-                phrase.notes[end-1].local_tick + phrase.notes[end-1].duration_ticks { end += 1; }
-            let joined = phrase.notes[begin..end].iter().filter(|n| !hold(&n.lyric))
-                .map(|n| n.lyric.as_str()).collect::<String>();
-            let demands = (begin..end).map(|i| match &decoded[i] {
-                Decoded::Word(units) => units.len(), Decoded::Hold => 0, _ => unreachable!(),
-            }).collect::<Vec<_>>();
+            while end < phrase.notes.len()
+                && eligible(end)
+                && phrase.notes[end].local_tick
+                    == phrase.notes[end - 1].local_tick + phrase.notes[end - 1].duration_ticks
+            {
+                end += 1;
+            }
+            let joined = phrase.notes[begin..end]
+                .iter()
+                .filter(|n| !hold(&n.lyric))
+                .map(|n| n.lyric.as_str())
+                .collect::<String>();
+            let demands = (begin..end)
+                .map(|i| match &decoded[i] {
+                    Decoded::Word(units) => units.len(),
+                    Decoded::Hold => 0,
+                    _ => unreachable!(),
+                })
+                .collect::<Vec<_>>();
             let context = (|| -> Result<Vec<Vec<String>>> {
                 let mut units = Vec::new();
                 for word in self.segment(&joined) {
-                    for reading in self.read_word(&word)? { units.push(self.pinyin(&reading)?); }
+                    for reading in self.read_word(&word)? {
+                        units.push(self.pinyin(&reading)?);
+                    }
                 }
                 if units.len() != demands.iter().sum::<usize>() {
-                    return Err(Error::Text("Contextual Mandarin pronunciation does not match the note syllables".into()));
+                    return Err(Error::Text(
+                        "Contextual Mandarin pronunciation does not match the note syllables"
+                            .into(),
+                    ));
                 }
                 Ok(units)
             })();
@@ -182,13 +302,20 @@ impl Phonetics {
                 Ok(units) => {
                     let mut at = 0;
                     for (i, count) in demands.into_iter().enumerate() {
-                        if count != 0 { decoded[begin+i] = Decoded::Word(units[at..at+count].to_vec()); }
+                        if count != 0 {
+                            decoded[begin + i] = Decoded::Word(units[at..at + count].to_vec());
+                        }
                         at += count;
                     }
                 }
-                Err(Error::Text(_)) => for (offset, row) in decoded[begin..end].iter_mut().enumerate() {
-                    *row = Decoded::Failure(format!("No pronunciation for: {}", phrase.notes[begin+offset].lyric));
-                },
+                Err(Error::Text(_)) => {
+                    for (offset, row) in decoded[begin..end].iter_mut().enumerate() {
+                        *row = Decoded::Failure(format!(
+                            "No pronunciation for: {}",
+                            phrase.notes[begin + offset].lyric
+                        ));
+                    }
+                }
                 Err(error) => return Err(error),
             }
             begin = end;
@@ -200,11 +327,10 @@ impl Phonetics {
             .strip_suffix(|c: char| c.is_ascii_digit())
             .unwrap_or(value)
             .to_ascii_lowercase();
-        self.direct.get(&token).cloned().ok_or_else(|| {
-            Error::Text(format!(
-                "No pronunciation for: {value}"
-            ))
-        })
+        self.direct
+            .get(&token)
+            .cloned()
+            .ok_or_else(|| Error::Text(format!("No pronunciation for: {value}")))
     }
     fn japanese_word(&self, value: &str) -> Result<Vec<Vec<String>>> {
         if let Some(phones) = self.direct.get(value) {
@@ -227,22 +353,35 @@ impl Phonetics {
     }
     fn japanese_romaji(&self, word: &str) -> Result<Vec<Vec<String>>> {
         let missing = || Error::Text(format!("No pronunciation for: {word}"));
-        if word.is_empty() || word.len() > 256 { return Err(missing()); }
+        if word.is_empty() || word.len() > 256 {
+            return Err(missing());
+        }
         let maximum = self.direct.keys().map(String::len).max().unwrap_or(0);
-        let mut next = vec![None; word.len()+1];
+        let mut next = vec![None; word.len() + 1];
         next[word.len()] = Some(word.len());
         for start in (0..word.len()).rev() {
-            if word[start..].starts_with("nn") && next[start+1].is_some()
-                && self.direct.get("n").is_some_and(|row| !row.is_empty()) {
-                next[start] = Some(start+1); continue;
+            if word[start..].starts_with("nn")
+                && next[start + 1].is_some()
+                && self.direct.get("n").is_some_and(|row| !row.is_empty())
+            {
+                next[start] = Some(start + 1);
+                continue;
             }
-            next[start] = (1..=maximum.min(word.len()-start)).rev().find_map(|length| {
-                let end = start+length;
-                (next[end].is_some() && self.direct.get(&word[start..end])
-                    .is_some_and(|row| !row.is_empty())).then_some(end)
-            });
+            next[start] = (1..=maximum.min(word.len() - start))
+                .rev()
+                .find_map(|length| {
+                    let end = start + length;
+                    (next[end].is_some()
+                        && self
+                            .direct
+                            .get(&word[start..end])
+                            .is_some_and(|row| !row.is_empty()))
+                    .then_some(end)
+                });
         }
-        if next[0].is_none() { return Err(missing()); }
+        if next[0].is_none() {
+            return Err(missing());
+        }
         let mut output = Vec::new();
         let mut at = 0;
         let mut count = 0;
@@ -250,8 +389,11 @@ impl Phonetics {
             let end = next[at].ok_or_else(missing)?;
             let phones = &self.direct[&word[at..end]];
             count += phones.len();
-            if count > 4096 { return Err(missing()); }
-            output.push(phones.clone()); at = end;
+            if count > 4096 {
+                return Err(missing());
+            }
+            output.push(phones.clone());
+            at = end;
         }
         Ok(output)
     }
@@ -264,9 +406,7 @@ impl Phonetics {
             result.extend(
                 self.words
                     .get(&glyph.to_string())
-                    .ok_or_else(|| {
-                        Error::Text(format!("No pronunciation for: {word}"))
-                    })?
+                    .ok_or_else(|| Error::Text(format!("No pronunciation for: {word}")))?
                     .iter()
                     .cloned(),
             );

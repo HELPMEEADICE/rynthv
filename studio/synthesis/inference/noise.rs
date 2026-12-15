@@ -23,7 +23,6 @@ impl Default for NormalNoise {
 }
 
 impl NormalNoise {
-
     pub fn reseed(&mut self, seed: u32) {
         self.state = u64::from(seed)
             .wrapping_mul(MULTIPLIER)
@@ -47,7 +46,6 @@ impl NormalNoise {
             return value;
         }
         let (mut x, mut y, mut radius_squared) = loop {
-
             let first = self.next_u32();
             let second = self.next_u32();
             let y = uniform_signed(second);
@@ -61,7 +59,6 @@ impl NormalNoise {
             }
         };
         let log_radius = if radius_squared <= 0.0001 {
-
             let largest = x.abs().max(y.abs());
             let exponent = ((largest.to_bits() >> 23) & 0xff) as i32 - 127;
             let scale = 2.0_f32.powi(-exponent);

@@ -6,7 +6,9 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         let current = super::current(app).cloned();
         ui.label(crate::i18n::t("Version"));
         let previous = current.as_ref().map(|e| e.selection.clone()).or_else(|| {
-            app.synthesis.instruments.requested_selection(app.editor.current_track())
+            app.synthesis
+                .instruments
+                .requested_selection(app.editor.current_track())
         });
         let mut selected = previous.clone();
         ComboBox::from_id_salt("instrument-version")
@@ -28,7 +30,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                             );
                         }
                     }
-                    super::unavailable_versions(ui, &app.synthesis.instruments, &previous.database_id);
+                    super::unavailable_versions(
+                        ui,
+                        &app.synthesis.instruments,
+                        &previous.database_id,
+                    );
                 }
             });
         if selected != previous
@@ -38,7 +44,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             app.editor.select_instrument(&entry);
         }
         ui.label(crate::i18n::t("Preset"));
-        crate::ui::presets::show(app,ui,crate::ui::presets::Kind::Instrument);
+        crate::ui::presets::show(app, ui, crate::ui::presets::Kind::Instrument);
         for reference in app.editor.current_track().references() {
             if let Some(error) = app.synthesis.instruments.errors.get(&reference.id) {
                 ui.colored_label(Color32::LIGHT_RED, crate::i18n::message(error));
@@ -53,27 +59,64 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         }
     });
     super::section(ui, crate::i18n::t("Ensemble"), |ui| {
-        super::ensemble::players(app,ui);
+        super::ensemble::players(app, ui);
     });
     super::section(ui, crate::i18n::t("Performance Direction"), |ui| {
-        super::controls::direction(app,ui);
+        super::controls::direction(app, ui);
     });
     super::section(ui, crate::i18n::t("Parameters"), |ui| {
         use crate::synthesis::parameters::ParameterSpec;
         for spec in [
-            ParameterSpec {key:"paramLoudness",label:"Gain",limit:12.,step:0.05,unit:"dB"},
-            ParameterSpec {key:"paramBreathiness",label:"Roughness",limit:1.,step:0.005,unit:""},
-        ] {crate::ui::voice_library::parameter_control(app,ui,spec);}
+            ParameterSpec {
+                key: "paramLoudness",
+                label: "Gain",
+                limit: 12.,
+                step: 0.05,
+                unit: "dB",
+            },
+            ParameterSpec {
+                key: "paramBreathiness",
+                label: "Roughness",
+                limit: 1.,
+                step: 0.005,
+                unit: "",
+            },
+        ] {
+            crate::ui::voice_library::parameter_control(app, ui, spec);
+        }
     });
     super::section(ui, crate::i18n::t("Tuning"), |ui| {
-        let reference=app.editor.active_ref().unwrap_or(&app.editor.current_track().main_ref);
-        let transpose=crate::synthesis::instruments::tuning_transposition(reference).unwrap_or(0.);
-        let semitones=reference.extra.get("voice").and_then(|v|v.get("transposeSemitones")).and_then(serde_json::Value::as_f64).unwrap_or(0.).round() as i64;
-        let tonic=crate::ui::scale::Tonic::ALL[semitones.rem_euclid(12) as usize].short_label();
-        let frequency=440.*2f64.powf(transpose/12.);
-        let text=format!("{}: {tonic}, A4 = {:.3} Hz",crate::i18n::t("Key"),frequency);
-        Frame::new().fill(BORDER()).corner_radius(4).inner_margin(8).show(ui,|ui|{ui.set_width(ui.available_width());ui.label(text);});
-        super::controls::tuning(app,ui);
+        let reference = app
+            .editor
+            .active_ref()
+            .unwrap_or(&app.editor.current_track().main_ref);
+        let transpose =
+            crate::synthesis::instruments::tuning_transposition(reference).unwrap_or(0.);
+        let semitones = reference
+            .extra
+            .get("voice")
+            .and_then(|v| v.get("transposeSemitones"))
+            .and_then(serde_json::Value::as_f64)
+            .unwrap_or(0.)
+            .round() as i64;
+        let tonic = crate::ui::scale::Tonic::ALL[semitones.rem_euclid(12) as usize].short_label();
+        let frequency = 440. * 2f64.powf(transpose / 12.);
+        let text = format!(
+            "{}: {tonic}, A4 = {:.3} Hz",
+            crate::i18n::t("Key"),
+            frequency
+        );
+        Frame::new()
+            .fill(BORDER())
+            .corner_radius(4)
+            .inner_margin(8)
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(text);
+            });
+        super::controls::tuning(app, ui);
     });
-    super::section(ui,crate::i18n::t("Scale"),|ui|crate::ui::scale::controls::instrument(app,ui));
+    super::section(ui, crate::i18n::t("Scale"), |ui| {
+        crate::ui::scale::controls::instrument(app, ui)
+    });
 }

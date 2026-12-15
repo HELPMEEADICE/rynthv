@@ -37,9 +37,13 @@ fn unavailable_at(
     if app.editor.is_editing() {
         return Some(crate::i18n::t("请先结束当前编辑"));
     }
-    if app.editor.current_track().is_instrument(){return (component==RetakeComponent::Duration).then(||crate::i18n::t("Unavailable"));}
+    if app.editor.current_track().is_instrument() {
+        return (component == RetakeComponent::Duration).then(|| crate::i18n::t("Unavailable"));
+    }
     let reason = match voice_family(app, target) {
-        Some(VoiceFamily::R1Std | VoiceFamily::R2Std) => Some(crate::i18n::t("当前歌声不支持 AI 重录")),
+        Some(VoiceFamily::R1Std | VoiceFamily::R2Std) => {
+            Some(crate::i18n::t("当前歌声不支持 AI 重录"))
+        }
         Some(VoiceFamily::Sv2) => None,
         Some(VoiceFamily::Sv2Compatible | VoiceFamily::Sv1)
             if component == RetakeComponent::Duration =>
@@ -90,7 +94,12 @@ fn create_at(app: &mut App, component: RetakeComponent, target: Target<'_>) {
         app.status = reason.into();
         return;
     }
-    let component=if app.editor.current_track().is_instrument()&&component==RetakeComponent::All{RetakeComponent::PitchAndTimbre}else{component};
+    let component =
+        if app.editor.current_track().is_instrument() && component == RetakeComponent::All {
+            RetakeComponent::PitchAndTimbre
+        } else {
+            component
+        };
     let component = if component == RetakeComponent::All
         && matches!(
             voice_family(app, target),
@@ -181,7 +190,10 @@ pub fn choices(app: &mut App, ui: &mut Ui, selection: &RetakeSelection) {
 pub fn choices_at(app: &mut App, ui: &mut Ui, selection: &RetakeSelection, target: Target<'_>) {
     if matches!(target, Target::Note { .. }) {
         let reason = unavailable_at(app, RetakeComponent::All, target);
-        let response = ui.add_enabled(reason.is_none(), Button::new(crate::i18n::t("重录新的采样")));
+        let response = ui.add_enabled(
+            reason.is_none(),
+            Button::new(crate::i18n::t("重录新的采样")),
+        );
         if response.clicked() {
             create_at(app, RetakeComponent::All, target);
             ui.close();
@@ -223,9 +235,14 @@ pub fn selector(app: &mut App, ui: &mut Ui, selection: &RetakeSelection) {
             )
             .show_ui(ui, |ui| choices(app, ui, selection))
             .response
-            .on_hover_text(crate::lformat!("切换所选 {} 个音符的采样", selection.note_count));
-        for (direction, text, tip) in [(-1, "‹", crate::i18n::t("上一个采样")), (1, "›", crate::i18n::t("下一个采样"))]
-        {
+            .on_hover_text(crate::lformat!(
+                "切换所选 {} 个音符的采样",
+                selection.note_count
+            ));
+        for (direction, text, tip) in [
+            (-1, "‹", crate::i18n::t("上一个采样")),
+            (1, "›", crate::i18n::t("下一个采样")),
+        ] {
             let adjacent = selection.adjacent_id(direction);
             if ui
                 .add_enabled(

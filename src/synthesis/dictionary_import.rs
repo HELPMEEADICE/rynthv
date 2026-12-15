@@ -1,3 +1,4 @@
+#[path = "dictionary_import/members.rs"]
 mod members;
 
 use crate::{tr, trf};

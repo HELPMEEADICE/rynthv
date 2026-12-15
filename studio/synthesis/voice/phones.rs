@@ -1,7 +1,10 @@
 use serde::Serialize;
 use std::collections::HashMap;
 pub(super) mod resource;
-pub use resource::{symbol as resource_phone_symbol, token as resource_phone_token, converted_token as converted_phone_token,is_converted as is_converted_phone};
+pub use resource::{
+    converted_token as converted_phone_token, is_converted as is_converted_phone,
+    symbol as resource_phone_symbol, token as resource_phone_token,
+};
 
 use super::{Result, VoiceError, array, range, sum, u32_at};
 
@@ -56,12 +59,19 @@ pub fn resolve_explicit<'a>(
                 .position(|table| table.name.contains(language_query))
         })
         .flatten();
-    resolve_selected(selected.map(|index|(index,languages[index])),unified,token)
+    resolve_selected(
+        selected.map(|index| (index, languages[index])),
+        unified,
+        token,
+    )
 }
 
-pub(super) fn resolve_selected<'a>(selected:Option<(usize,&'a PhoneSet)>,
-    unified:&'a PhoneSet,token:&str)->Result<ResolvedPhone<'a>> {
-    let source = selected.map_or(unified, |(_,table)|table);
+pub(super) fn resolve_selected<'a>(
+    selected: Option<(usize, &'a PhoneSet)>,
+    unified: &'a PhoneSet,
+    token: &str,
+) -> Result<ResolvedPhone<'a>> {
+    let source = selected.map_or(unified, |(_, table)| table);
     let local = source.lookup(token);
 
     let mapped = local.and_then(|phone| phone.mapped_symbol).unwrap_or(token);
@@ -70,7 +80,7 @@ pub(super) fn resolve_selected<'a>(selected:Option<(usize,&'a PhoneSet)>,
         VoiceError::new("Unified phone table has neither the mapped symbol nor sil")
     })?;
     Ok(ResolvedPhone {
-        language_index: selected.map_or(0,|(index,_)|index),
+        language_index: selected.map_or(0, |(index, _)| index),
         selected_phone_set: &source.name,
         local_stored_index: local.map(|phone| phone.stored_index),
         source_class: local.or(found).map(|phone| phone.class),
@@ -80,29 +90,54 @@ pub(super) fn resolve_selected<'a>(selected:Option<(usize,&'a PhoneSet)>,
     })
 }
 
-pub fn resolve_alphabet<'a>(languages:&[&'a PhoneSet],unified:&'a PhoneSet,
-    language:&str,token:&str,xsampa:bool)->Result<ResolvedPhone<'a>> {
+pub fn resolve_alphabet<'a>(
+    languages: &[&'a PhoneSet],
+    unified: &'a PhoneSet,
+    language: &str,
+    token: &str,
+    xsampa: bool,
+) -> Result<ResolvedPhone<'a>> {
     if resource_phone_symbol(token).is_some() {
-        let (index,table)=languages.iter().enumerate().find(|(_,table)|table.name.contains(language))
-            .ok_or_else(||VoiceError::new(format!("Model has no {language} phone table")))?;
-        return resource::resolve(index,table,unified,token);
+        let (index, table) = languages
+            .iter()
+            .enumerate()
+            .find(|(_, table)| table.name.contains(language))
+            .ok_or_else(|| VoiceError::new(format!("Model has no {language} phone table")))?;
+        return resource::resolve(index, table, unified, token);
     }
-    if !xsampa{return resolve_explicit(languages,unified,language,token);}
-    let language_index=languages.iter().position(|table|!language.is_empty() && table.name.contains(language))
-        .ok_or_else(||VoiceError::new(format!("Model has no language conditioning for {language}")))?;
-    resolve_unified(language_index,languages[language_index],unified,token)
+    if !xsampa {
+        return resolve_explicit(languages, unified, language, token);
+    }
+    let language_index = languages
+        .iter()
+        .position(|table| !language.is_empty() && table.name.contains(language))
+        .ok_or_else(|| {
+            VoiceError::new(format!("Model has no language conditioning for {language}"))
+        })?;
+    resolve_unified(language_index, languages[language_index], unified, token)
 }
 
-pub(super) fn resolve_unified<'a>(language_index:usize,_language:&'a PhoneSet,
-    unified:&'a PhoneSet,token:&str)->Result<ResolvedPhone<'a>> {
-    let phone=unified.lookup(token).ok_or_else(||VoiceError::new(format!("Unsupported X-SAMPA phoneme: {token}")))?;
-    Ok(ResolvedPhone{language_index,selected_phone_set:&unified.name,local_stored_index:None,
-        source_class:Some(phone.class),unified_phone_index:phone.stored_index,unified_symbol:phone.symbol,
-        used_silence_fallback:false})
+pub(super) fn resolve_unified<'a>(
+    language_index: usize,
+    _language: &'a PhoneSet,
+    unified: &'a PhoneSet,
+    token: &str,
+) -> Result<ResolvedPhone<'a>> {
+    let phone = unified
+        .lookup(token)
+        .ok_or_else(|| VoiceError::new(format!("Unsupported X-SAMPA phoneme: {token}")))?;
+    Ok(ResolvedPhone {
+        language_index,
+        selected_phone_set: &unified.name,
+        local_stored_index: None,
+        source_class: Some(phone.class),
+        unified_phone_index: phone.stored_index,
+        unified_symbol: phone.symbol,
+        used_silence_fallback: false,
+    })
 }
 
 impl PhoneSet {
-
     pub(crate) fn parse(bytes: &[u8]) -> Result<Self> {
         if array::<16>(bytes, 0)? != PHONE_SET_TYPE_ID {
             return Err(VoiceError::new("Resource is not a phone set"));
@@ -138,8 +173,18 @@ impl PhoneSet {
             return Err(VoiceError::new("Phone set is missing mapped symbols"));
         }
 
-        let indices=symbols.iter().cloned().enumerate().map(|(i,key)|(key,i)).collect();
-        let class_indices=classes.iter().cloned().enumerate().map(|(i,key)|(key,i)).collect();
+        let indices = symbols
+            .iter()
+            .cloned()
+            .enumerate()
+            .map(|(i, key)| (key, i))
+            .collect();
+        let class_indices = classes
+            .iter()
+            .cloned()
+            .enumerate()
+            .map(|(i, key)| (key, i))
+            .collect();
         Ok(Self {
             name,
             symbols,

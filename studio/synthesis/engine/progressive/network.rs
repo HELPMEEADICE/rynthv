@@ -28,25 +28,43 @@ pub(super) enum Stream<'network, 'tree> {
 }
 
 impl<'tree> Network<'tree> {
-    pub(super) fn member(&self, speaker:Option<usize>)->Result<&Self> {
-        match (self,speaker) {
-            (Self::Choir(members),Some(id))=>members.iter().find(|(s,_)|*s==id)
-                .map(|(_,network)|network.as_ref()).ok_or_else(||VoiceError::new("Missing choir acoustic network")),
-            (Self::Choir(_),None)=>Err(VoiceError::new("Choir acoustic network requires a selected member")),
-            (_,None)=>Ok(self),
-            _=>Err(VoiceError::new("Ordinary acoustic network cannot select a choir member")),
+    pub(super) fn member(&self, speaker: Option<usize>) -> Result<&Self> {
+        match (self, speaker) {
+            (Self::Choir(members), Some(id)) => members
+                .iter()
+                .find(|(s, _)| *s == id)
+                .map(|(_, network)| network.as_ref())
+                .ok_or_else(|| VoiceError::new("Missing choir acoustic network")),
+            (Self::Choir(_), None) => Err(VoiceError::new(
+                "Choir acoustic network requires a selected member",
+            )),
+            (_, None) => Ok(self),
+            _ => Err(VoiceError::new(
+                "Ordinary acoustic network cannot select a choir member",
+            )),
         }
     }
     pub fn prepare(voice: &'tree PreparedVoice) -> Result<Self> {
         if !voice.speakers.is_empty() {
-            return voice.speakers.iter().map(|speaker| {
-                TimbreNetwork::prepare(voice.model("timbre")?, Some(speaker.id), voice.retained_acoustic_noise_only)
-                    .map(|network|(speaker.id,Box::new(Self::Sv2(Box::new(network)))))
-            }).collect::<Result<Vec<_>>>().map(Self::Choir);
+            return voice
+                .speakers
+                .iter()
+                .map(|speaker| {
+                    TimbreNetwork::prepare(
+                        voice.model("timbre")?,
+                        Some(speaker.id),
+                        voice.retained_acoustic_noise_only,
+                    )
+                    .map(|network| (speaker.id, Box::new(Self::Sv2(Box::new(network)))))
+                })
+                .collect::<Result<Vec<_>>>()
+                .map(Self::Choir);
         }
         let tree = voice.model("timbre")?;
         match voice.family {
-            VoiceFamily::R1Std | VoiceFamily::R2Std => Err(VoiceError::new("STD banks use their dedicated renderer")),
+            VoiceFamily::R1Std | VoiceFamily::R2Std => {
+                Err(VoiceError::new("STD banks use their dedicated renderer"))
+            }
             VoiceFamily::Sv1 | VoiceFamily::Sv2Compatible => {
                 Ok(Self::Dds(Box::new(models::dds_timbre(voice)?)))
             }
@@ -71,7 +89,8 @@ impl<'tree> Network<'tree> {
                 let modulation = acoustic.modulation();
                 let acoustic_pitch = acoustic.acoustic_pitch()?;
                 let frames = network.prepare_frame_features(
-                    &TimbreRequest { dds:None,
+                    &TimbreRequest {
+                        dds: None,
                         mode_coefficients: prepared.phrase.mode_coefficients.as_ref(),
                         notes: &prepared.phrase.notes,
                         phones: &prepared.phones,
@@ -105,9 +124,10 @@ impl<'tree> Network<'tree> {
         let prepared = &acoustic.prepared;
         let modulation = acoustic.modulation();
         let impulses = acoustic.impulses();
-        let frame_controls=acoustic.frame_controls();
-        let acoustic_pitch=acoustic.acoustic_pitch()?;
-        let request = TimbreRequest { dds:None,
+        let frame_controls = acoustic.frame_controls();
+        let acoustic_pitch = acoustic.acoustic_pitch()?;
+        let request = TimbreRequest {
+            dds: None,
             mode_coefficients: prepared.phrase.mode_coefficients.as_ref(),
             notes: &prepared.phrase.notes,
             phones: &prepared.phones,
@@ -123,7 +143,8 @@ impl<'tree> Network<'tree> {
                 .map(|stream| Stream::Dds(Box::new(stream))),
             (Self::Sv2(network), PreparedFrames::Sv2(frames)) => network
                 .start_prepared(
-                    &TimbreRequest { dds:None,
+                    &TimbreRequest {
+                        dds: None,
                         phone_impulses: Some(&impulses),
                         ..request
                     },

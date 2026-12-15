@@ -1,5 +1,9 @@
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Parameters { pub attack: f32, pub ratio: f32, pub threshold: f32 }
+pub struct Parameters {
+    pub attack: f32,
+    pub ratio: f32,
+    pub threshold: f32,
+}
 
 pub struct Compressor {
     parameters: Parameters,
@@ -11,13 +15,24 @@ pub struct Compressor {
 
 impl Compressor {
     pub fn new(parameters: Parameters, sample_rate: u32) -> Self {
-        Self { parameters, sample_rate, envelope: 0.0,
-            detector_decay: (-1.0 / (f64::from(sample_rate) * 0.05)).exp().min(0.999999), gain: None }
+        Self {
+            parameters,
+            sample_rate,
+            envelope: 0.0,
+            detector_decay: (-1.0 / (f64::from(sample_rate) * 0.05)).exp().min(0.999999),
+            gain: None,
+        }
     }
 
-    pub fn set_parameters(&mut self, parameters: Parameters) { self.parameters = parameters; }
-    pub fn set_threshold(&mut self, threshold: f32) { self.parameters.threshold = threshold; }
-    pub fn input_level(&self) -> f32 { (self.envelope.max(1e-5).log10() * 10.0) as f32 }
+    pub fn set_parameters(&mut self, parameters: Parameters) {
+        self.parameters = parameters;
+    }
+    pub fn set_threshold(&mut self, threshold: f32) {
+        self.parameters.threshold = threshold;
+    }
+    pub fn input_level(&self) -> f32 {
+        (self.envelope.max(1e-5).log10() * 10.0) as f32
+    }
 
     pub fn process(&mut self, frames: &mut [[f32; 4]]) {
         let attack = (-1.0 / (self.sample_rate as f32 * self.parameters.attack.max(0.005))).exp();
@@ -25,7 +40,8 @@ impl Compressor {
         let slope = 1.0 - 1.0 / self.parameters.ratio.max(1.0);
         for frame in frames {
             let energy = frame.iter().fold(0.0_f32, |peak, &x| peak.max(x * x));
-            self.envelope = (self.envelope - f64::from(energy)) * self.detector_decay + f64::from(energy);
+            self.envelope =
+                (self.envelope - f64::from(energy)) * self.detector_decay + f64::from(energy);
             let over = (self.envelope.max(1e-8).log10() * 10.0) as f32 - self.parameters.threshold;
             let reduction = if over > 0.0 { over * slope } else { 0.0 };
             let target = (reduction * -0.16609640419483185_f32).exp2();
@@ -34,7 +50,9 @@ impl Compressor {
                 (previous - target) * decay + target
             });
             self.gain = Some(gain);
-            for x in frame { *x = gain * *x; }
+            for x in frame {
+                *x = gain * *x;
+            }
         }
     }
 }

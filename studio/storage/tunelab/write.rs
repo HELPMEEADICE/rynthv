@@ -91,8 +91,12 @@ pub(super) fn project(p: &Project) -> Result<Value> {
                 let g = p
                     .group(&r.group_id)
                     .ok_or("TuneLab export: missing group")?;
-                let assigned = ["id", "name"].into_iter().any(|key| !text(&r.database, key, "").is_empty());
-                if r.id == t.main_ref.id && g.notes.is_empty() && !g.extra.contains_key(SOURCE)
+                let assigned = ["id", "name"]
+                    .into_iter()
+                    .any(|key| !text(&r.database, key, "").is_empty());
+                if r.id == t.main_ref.id
+                    && g.notes.is_empty()
+                    && !g.extra.contains_key(SOURCE)
                     && !(t.groups.is_empty() && (t.is_instrument() || assigned))
                 {
                     continue;

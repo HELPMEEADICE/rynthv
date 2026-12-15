@@ -48,7 +48,6 @@ mod windows {
 
     impl Drop for Token {
         fn drop(&mut self) {
-
             unsafe { CloseHandle(self.0) };
         }
     }
@@ -57,7 +56,6 @@ mod windows {
 
     impl Drop for LocalMemory {
         fn drop(&mut self) {
-
             unsafe { LocalFree(self.0) };
         }
     }
@@ -67,17 +65,11 @@ mod windows {
 
         let user_hash = xxhash_rust::xxh32::xxh32(&sid_bytes, 6);
         for byte in &mut sid_bytes {
-
             unsafe { std::ptr::write_volatile(byte, 0) };
         }
 
         let maximum_leaf = __cpuid(0).eax;
-        let signature = if maximum_leaf == 0 {
-            0
-        } else {
-
-            __cpuid(1).eax
-        };
+        let signature = if maximum_leaf == 0 { 0 } else { __cpuid(1).eax };
         Ok(format!("{user_hash:08x}{signature:08x}"))
     }
 
@@ -121,7 +113,6 @@ mod windows {
         let mut bytes = Vec::new();
         let mut cursor = wide;
         loop {
-
             let character = unsafe { *cursor };
             if character == 0 {
                 break;
@@ -137,7 +128,6 @@ mod windows {
     }
 
     fn api_error(operation: &str) -> VoiceError {
-
         let code = unsafe { GetLastError() };
         VoiceError::new(format!(
             "Duration session identity: {operation} failed ({code})"

@@ -112,7 +112,10 @@ impl ReadySpans {
             .map(|(start, span)| (*start, span))
     }
 
-    pub(in crate::synthesis::runtime) fn first_missing(&self, range: Range<usize>) -> Option<usize> {
+    pub(in crate::synthesis::runtime) fn first_missing(
+        &self,
+        range: Range<usize>,
+    ) -> Option<usize> {
         let mut cursor = range.start;
         for (start, span) in self.intersecting(range.clone()) {
             if cursor < start {
@@ -156,17 +159,25 @@ impl ReadySpans {
         }
     }
 
-    pub(in crate::synthesis::runtime) fn mix_stems(&self, range: &Range<usize>, primary:&mut [[f32;4]], aspiration:&mut [[f32;4]]) {
-        for (start,span) in self.intersecting(range.clone()) {
-            let Some(audio)=&span.audio else{continue};
-            let overlap=intersection(&(start..span.end),range);
-            let source=span.source_start+overlap.start-start;
-            let target=overlap.start-range.start;
-            for i in 0..overlap.end-overlap.start {
-                let [p,a]=audio.voice_sample(source+i);
-                let p=crate::synthesis::effects::voice::encode_center(p);
-                let a=crate::synthesis::effects::voice::encode_center(a);
-                for c in 0..4 {primary[target+i][c]+=p[c];aspiration[target+i][c]+=a[c];}
+    pub(in crate::synthesis::runtime) fn mix_stems(
+        &self,
+        range: &Range<usize>,
+        primary: &mut [[f32; 4]],
+        aspiration: &mut [[f32; 4]],
+    ) {
+        for (start, span) in self.intersecting(range.clone()) {
+            let Some(audio) = &span.audio else { continue };
+            let overlap = intersection(&(start..span.end), range);
+            let source = span.source_start + overlap.start - start;
+            let target = overlap.start - range.start;
+            for i in 0..overlap.end - overlap.start {
+                let [p, a] = audio.voice_sample(source + i);
+                let p = crate::synthesis::effects::voice::encode_center(p);
+                let a = crate::synthesis::effects::voice::encode_center(a);
+                for c in 0..4 {
+                    primary[target + i][c] += p[c];
+                    aspiration[target + i][c] += a[c];
+                }
             }
         }
     }

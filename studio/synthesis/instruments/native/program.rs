@@ -217,12 +217,17 @@ pub struct Program {
     gru_weights: HashMap<([u8; 16], bool), kernels::Gru>,
 }
 impl Program {
-    pub(super) fn set_cancel(&mut self,cancel:Arc<AtomicBool>){self.cancel=cancel;}
-    pub(super) fn release_inputs(&mut self){self.inputs.clear();self.values.fill(None);}
+    pub(super) fn set_cancel(&mut self, cancel: Arc<AtomicBool>) {
+        self.cancel = cancel;
+    }
+    pub(super) fn release_inputs(&mut self) {
+        self.inputs.clear();
+        self.values.fill(None);
+    }
     pub fn new(archive: Arc<Archive>, id: [u8; 16], cancel: Arc<AtomicBool>) -> Result<Self> {
         let nodes = archive.program(id)?;
         let values = vec![None; nodes.len()];
-        let uses=vec![0;nodes.len()];
+        let uses = vec![0; nodes.len()];
         Ok(Self {
             archive,
             nodes,
@@ -237,13 +242,22 @@ impl Program {
             gru_weights: HashMap::new(),
         })
     }
-    pub fn run_stable(&mut self, inputs: Vec<(u32,Tensor)>)->Result<(HashMap<u32,Tensor>,usize)> {
-        self.stable=Some(vec![0;self.nodes.len()]);
-        let out=self.run(inputs,&[])?;
-        let safe=self.nodes.iter().enumerate().filter(|(_,n)|n.flags&2!=0)
-            .map(|(i,_)|self.stable.as_ref().unwrap()[i]).min().unwrap_or(0);
-        self.stable=None;
-        Ok((out,safe))
+    pub fn run_stable(
+        &mut self,
+        inputs: Vec<(u32, Tensor)>,
+    ) -> Result<(HashMap<u32, Tensor>, usize)> {
+        self.stable = Some(vec![0; self.nodes.len()]);
+        let out = self.run(inputs, &[])?;
+        let safe = self
+            .nodes
+            .iter()
+            .enumerate()
+            .filter(|(_, n)| n.flags & 2 != 0)
+            .map(|(i, _)| self.stable.as_ref().unwrap()[i])
+            .min()
+            .unwrap_or(0);
+        self.stable = None;
+        Ok((out, safe))
     }
     pub fn run(
         &mut self,
@@ -254,8 +268,7 @@ impl Program {
         self.run_outputs(inputs, bound, &outputs)
     }
     fn outputs(&self) -> Vec<(usize, u32)> {
-        self
-            .nodes
+        self.nodes
             .iter()
             .enumerate()
             .filter_map(|(i, n)| (n.flags & 2 != 0).then_some((i, n.tag)))
@@ -270,7 +283,7 @@ impl Program {
         self.inputs = inputs.into_iter().collect();
         self.bound = bound.to_vec();
         self.values.fill(None);
-        self.uses=super::program_lifetime::counts(&self.nodes,outputs,&self.bound)?;
+        self.uses = super::program_lifetime::counts(&self.nodes, outputs, &self.bound)?;
         let mut out = HashMap::new();
         for &(i, tag) in outputs {
             out.insert(tag, self.eval(i)?);
@@ -304,11 +317,20 @@ impl Program {
         if self.cancel.load(Ordering::Relaxed) {
             return fail("Instrument render cancelled");
         }
-        let count=self.uses.get_mut(index).ok_or("Instrument programme lifetime bounds")?;
-        *count=count.checked_sub(1).ok_or("Instrument programme consumer count")?;
-        if *count==0 {
-            if let Some(v)=self.values[index].take(){return Ok(v);}
-        } else if let Some(v)=&self.values[index] {return Ok(v.clone());}
+        let count = self
+            .uses
+            .get_mut(index)
+            .ok_or("Instrument programme lifetime bounds")?;
+        *count = count
+            .checked_sub(1)
+            .ok_or("Instrument programme consumer count")?;
+        if *count == 0 {
+            if let Some(v) = self.values[index].take() {
+                return Ok(v);
+            }
+        } else if let Some(v) = &self.values[index] {
+            return Ok(v.clone());
+        }
         let n = self
             .nodes
             .get(index)
@@ -317,7 +339,7 @@ impl Program {
         if n.kind == 2 {
             return fail("Instrument module used as tensor");
         }
-        let mut ready=usize::MAX;
+        let mut ready = usize::MAX;
         let y = if self.bound.contains(&n.tag) || (n.opcode == 0 && matches!(n.kind, 0 | 3)) {
             let t = self
                 .inputs
@@ -329,14 +351,14 @@ impl Program {
             {
                 return fail("Instrument model input shape");
             }
-            ready=t.shape.get(1).copied().unwrap_or(1);
+            ready = t.shape.get(1).copied().unwrap_or(1);
             t
         } else if n.opcode == 0 && n.kind == 1 {
             let t = self.tensor(*n.resources.get(&0).ok_or("Constant resource")?, n.dtype)?;
             t.view(n.shape.clone(), n.strides.clone(), n.offset)?
         } else {
             let mut args = Vec::new();
-            let mut arg_ready=Vec::new();
+            let mut arg_ready = Vec::new();
             let mut module = None;
             for p in n.ports.into_iter().filter(|p| *p != 65535) {
                 let p = p as usize;
@@ -344,11 +366,11 @@ impl Program {
                     module = Some((p, self.nodes[p].clone()));
                 } else {
                     args.push(self.eval(p)?);
-                    arg_ready.push(self.stable.as_ref().map_or(usize::MAX,|s|s[p]));
+                    arg_ready.push(self.stable.as_ref().map_or(usize::MAX, |s| s[p]));
                 }
             }
-            let module_clock=module.clone();
-            let result=match n.opcode {
+            let module_clock = module.clone();
+            let result = match n.opcode {
                 2 => {
                     let x = &args[0];
                     let shape = n
@@ -369,8 +391,13 @@ impl Program {
                 )?,
                 0x800 | 0x801 => {
                     let (_, m) = module.ok_or("Convolution module")?;
-                    let weights = self.tensor(*m.resources.get(&1).ok_or("Convolution weights")?, m.dtype)?;
-                    let bias = m.resources.get(&2).map(|id| self.tensor(*id, 2)).transpose()?;
+                    let weights =
+                        self.tensor(*m.resources.get(&1).ok_or("Convolution weights")?, m.dtype)?;
+                    let bias = m
+                        .resources
+                        .get(&2)
+                        .map(|id| self.tensor(*id, 2))
+                        .transpose()?;
                     kernels::convolution(
                         &args[0],
                         &weights.real_slice(),
@@ -409,28 +436,47 @@ impl Program {
                     let zero = crate::synthesis::execution::zero_gru_weights();
                     let gru = match self.gru_weights.entry((id, zero)) {
                         std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
-                        std::collections::hash_map::Entry::Vacant(entry) => entry.insert(kernels::Gru::parse(&self.archive.read(&id)?, zero)?),
+                        std::collections::hash_map::Entry::Vacant(entry) => {
+                            entry.insert(kernels::Gru::parse(&self.archive.read(&id)?, zero)?)
+                        }
                     };
                     gru.run(&args[0], &self.cancel)?
                 }
                 _ => kernels::execute(&n, &args)?,
             };
             if self.stable.is_some() {
-                let conditional=module_clock.as_ref().and_then(|(i,_)|self.conditional.get(i))
-                    .map(|c|c.stable_frames(arg_ready[0],arg_ready.get(1).copied().unwrap_or(usize::MAX)));
-                ready=super::stable::frames(&n,&args,&arg_ready,module_clock.as_ref().map(|(_,n)|n),conditional,&result);
+                let conditional = module_clock
+                    .as_ref()
+                    .and_then(|(i, _)| self.conditional.get(i))
+                    .map(|c| {
+                        c.stable_frames(
+                            arg_ready[0],
+                            arg_ready.get(1).copied().unwrap_or(usize::MAX),
+                        )
+                    });
+                ready = super::stable::frames(
+                    &n,
+                    &args,
+                    &arg_ready,
+                    module_clock.as_ref().map(|(_, n)| n),
+                    conditional,
+                    &result,
+                );
             }
             result
         };
-        if let Some(stable)=&mut self.stable {stable[index]=ready;}
-        if n.dtype != 242 && !y.finite()
-        {
+        if let Some(stable) = &mut self.stable {
+            stable[index] = ready;
+        }
+        if n.dtype != 242 && !y.finite() {
             return Err(format!(
                 "Nonfinite instrument node {index} op {:04x}",
                 n.opcode
             ));
         }
-        if self.uses[index]>0 {self.values[index] = Some(y.clone());}
+        if self.uses[index] > 0 {
+            self.values[index] = Some(y.clone());
+        }
         Ok(y)
     }
 }

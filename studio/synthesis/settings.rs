@@ -1,8 +1,8 @@
 use super::voice::{VoiceCatalog, VoiceRevision};
 mod duration_keys;
 mod phoneme_data;
-pub use phoneme_data::{PhonemeData,PhonemeVersion};
 pub use duration_keys::VoiceDurationKeyOverride;
+pub use phoneme_data::{PhonemeData, PhonemeVersion};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -63,12 +63,24 @@ fn default_duration_key() -> u64 {
 impl Default for SynthesisSettings {
     fn default() -> Self {
         Self {
-            compute_backend:Default::default(),compute_adapter:None, instruments: Default::default(),
+            compute_backend: Default::default(),
+            compute_adapter: None,
+            instruments: Default::default(),
             experiments: Default::default(),
-            databases: None, sv1_databases: None, phoneme_data:Default::default(), r2_ai_flat_databases:None, r2_ai_flat_models:None, selected_voice: None,
+            databases: None,
+            sv1_databases: None,
+            phoneme_data: Default::default(),
+            r2_ai_flat_databases: None,
+            r2_ai_flat_models: None,
+            selected_voice: None,
             voice_sources: Vec::new(),
-            audio_converter: None, phone_conversion: None, r2_vocoder: None, r2_vocoder_voice: None, vocoder_r3: false,
-            duration_key_override_enabled: false, duration_key_override_value: default_duration_key(),
+            audio_converter: None,
+            phone_conversion: None,
+            r2_vocoder: None,
+            r2_vocoder_voice: None,
+            vocoder_r3: false,
+            duration_key_override_enabled: false,
+            duration_key_override_value: default_duration_key(),
             voice_duration_key_overrides: Vec::new(),
         }
     }
@@ -76,22 +88,31 @@ impl Default for SynthesisSettings {
 
 impl SynthesisSettings {
     pub fn duration_key_override(&self) -> Option<u64> {
-        self.duration_key_override_enabled.then_some(self.duration_key_override_value)
+        self.duration_key_override_enabled
+            .then_some(self.duration_key_override_value)
     }
 
     pub fn database_roots(&self) -> impl Iterator<Item = (&'static str, &Path)> {
         [
             ("R3 AI 2", self.databases.as_deref()),
             ("R2 AI", self.sv1_databases.as_deref()),
-            ("R2 AI Flat",self.r2_ai_flat_databases.as_deref()),
+            ("R2 AI Flat", self.r2_ai_flat_databases.as_deref()),
         ]
         .into_iter()
         .filter_map(|(label, path)| path.map(|path| (label, path)))
-        .chain(self.voice_sources.iter().map(|path|("",path.as_path())))
+        .chain(self.voice_sources.iter().map(|path| ("", path.as_path())))
     }
 
+    pub fn package_root(&self) -> Result<PathBuf, String> {
+        self.r2_ai_flat_databases
+            .clone()
+            .map(Ok)
+            .unwrap_or_else(|| crate::platform::config_directory().map(|p| p.join("flat-voices")))
+    }
     pub fn has_databases(&self) -> bool {
         self.database_roots().next().is_some()
+            || self.package_root().is_ok_and(|p| p.is_dir())
+            || super::voice::svpk::root().is_ok_and(|p| p.is_dir())
     }
 
     pub fn path() -> Result<PathBuf, String> {
@@ -101,8 +122,9 @@ impl SynthesisSettings {
     pub fn load() -> Result<Self, String> {
         let path = Self::path()?;
         match fs::read(&path) {
-            Ok(bytes) => serde_json::from_slice(&bytes)
-                .map_err(|error|format!("Cannot read synthesis settings {}: {error}",path.display())),
+            Ok(bytes) => serde_json::from_slice(&bytes).map_err(|error| {
+                format!("Cannot read synthesis settings {}: {error}", path.display())
+            }),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
             Err(error) => Err(format!("无法读取合成设置 {}：{error}", path.display())),
         }

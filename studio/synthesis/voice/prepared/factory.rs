@@ -14,9 +14,9 @@ use crate::synthesis::inference::{
         normalization::{
             CHANNEL_AFFINE_TYPE_ID, ChannelAffine, LAYER_NORM_TYPE_ID, LayerNorm, LayerNormConfig,
         },
-        rms_normalization::{RMS_NORM_TYPE_ID,RmsNorm},
         parameterized::{LEAKY_RELU_TYPE_ID, LeakyRelu},
         range_normalizer::{RANGE_NORMALIZER_TYPE_ID, RangeNormalizer},
+        rms_normalization::{RMS_NORM_TYPE_ID, RmsNorm},
         sampler_network::SAMPLER_NETWORK_TYPE_ID,
         standard_normalizer::{STANDARD_NORMALIZER_TYPE_ID, StandardNormalizer},
     },
@@ -58,8 +58,10 @@ pub(super) fn prepare_operator(
             )
         }
         RMS_NORM_TYPE_ID => {
-            count(children,1,"RMS normalization")?;
-            PreparedModule::RmsNorm(RmsNorm::new(payload,vector(nodes,children[0])?).map_err(voice_error)?)
+            count(children, 1, "RMS normalization")?;
+            PreparedModule::RmsNorm(
+                RmsNorm::new(payload, vector(nodes, children[0])?).map_err(voice_error)?,
+            )
         }
         CHANNEL_AFFINE_TYPE_ID => {
             empty(payload)?;
@@ -133,7 +135,7 @@ pub(super) fn prepare_operator(
             let layers = layers
                 .try_into()
                 .map_err(|_| VoiceError::new("GRU needs six affine pairs"))?;
-            PreparedModule::Gru(Gru::new_execution(layers,legacy_numeric).map_err(voice_error)?)
+            PreparedModule::Gru(Gru::new_execution(layers, legacy_numeric).map_err(voice_error)?)
         }
         BIDIRECTIONAL_GRU_TYPE_ID => {
             empty(payload)?;

@@ -36,7 +36,9 @@ impl RenderJob {
         self.cancelled.load(Ordering::Acquire)
     }
 
-    pub(crate) fn cancellation_flag(&self) -> &AtomicBool { &self.cancelled }
+    pub(crate) fn cancellation_flag(&self) -> &AtomicBool {
+        &self.cancelled
+    }
 
     pub(super) fn cancel(&self) {
         self.cancelled.store(true, Ordering::Release);
@@ -54,14 +56,12 @@ pub struct PublishedOwner {
 
 #[derive(Default, Debug)]
 pub struct CacheUpdate {
-
     pub withdrawn: BTreeMap<OwnerId, Coverage>,
     pub publication_changed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Completion {
-
     Published,
     Failed(String),
 

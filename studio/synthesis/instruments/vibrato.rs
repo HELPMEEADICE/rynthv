@@ -1,7 +1,9 @@
 use crate::model::{Automation, Note};
 
 pub(super) fn envelope(curve: Option<&Automation>, note: &Note, frames: usize) -> Vec<f32> {
-    if frames > 120_000 { return Vec::new(); }
+    if frames > 120_000 {
+        return Vec::new();
+    }
     let Some(curve) = curve.filter(|curve| !curve.points.is_empty()) else {
         return Vec::new();
     };

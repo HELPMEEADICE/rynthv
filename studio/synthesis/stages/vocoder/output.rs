@@ -18,7 +18,6 @@ impl Default for FrameMetadata {
 
 #[derive(Clone, Debug)]
 pub struct OutputFrame {
-
     pub index: u64,
     pub primary: [f32; FRAME_SAMPLES],
     pub secondary: [f32; FRAME_SAMPLES],
@@ -26,7 +25,6 @@ pub struct OutputFrame {
 }
 
 impl OutputFrame {
-
     pub fn mono(&self) -> Result<[f32; FRAME_SAMPLES], OutputError> {
         let mut samples = [0.0; FRAME_SAMPLES];
         for (sample, target) in samples.iter_mut().enumerate() {
@@ -98,7 +96,6 @@ pub struct OutputAssembler {
 }
 
 impl OutputAssembler {
-
     pub fn new(warmup_frames: usize) -> Self {
         Self {
             metadata: VecDeque::new(),

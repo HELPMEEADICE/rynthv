@@ -15,7 +15,6 @@ pub struct SamplerStatistics {
 }
 
 impl SamplerStatistics {
-
     pub fn estimate(
         pitch: &[f32],
         vowel_mask: &[bool],
@@ -54,7 +53,6 @@ impl SamplerStatistics {
             levels.clear();
             for frame in syllable.start..syllable.end {
                 if vowel_mask[frame] {
-
                     differences.push(if frame == 0 {
                         0.0
                     } else {

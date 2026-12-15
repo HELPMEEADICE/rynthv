@@ -41,11 +41,17 @@ pub(super) struct Pipeline {
 }
 
 impl Pipeline {
-    pub fn new(tree: Arc<PreparedTree>,effects:Option<crate::synthesis::stages::vocoder::effects::EffectTimeline>,compatible_dispatch:bool,native_dds:bool,seeds:Option<Arc<[u64]>>) -> Result<Self> {
+    pub fn new(
+        tree: Arc<PreparedTree>,
+        effects: Option<crate::synthesis::stages::vocoder::effects::EffectTimeline>,
+        compatible_dispatch: bool,
+        native_dds: bool,
+        seeds: Option<Arc<[u64]>>,
+    ) -> Result<Self> {
         let cancellation = Cancellation::child(execution::current());
         let worker_cancellation = cancellation.clone();
         let zero = execution::zero_gru_weights();
-        let compute=crate::synthesis::inference::compute::current();
+        let compute = crate::synthesis::inference::compute::current();
         let (input, inputs) = mpsc::sync_channel(MAX_OUTSTANDING);
 
         let (outputs, output) = mpsc::channel();
@@ -54,22 +60,24 @@ impl Pipeline {
         let worker = thread::Builder::new()
             .name("rynthv-vocoder".into())
             .spawn(move || {
-                crate::synthesis::inference::compute::scope(compute,||execution::render_scope(worker_cancellation, zero, || {
-                    let result = run(
-                        &tree,
-                        &inputs,
-                        &outputs,
-                        effects,
-                        compatible_dispatch,
-                        native_dds,
-                        seeds,
-                        #[cfg(feature = "synth-profile")]
-                        profile,
-                    );
-                    if let Err(error) = result {
-                        let _ = outputs.send(Err(error));
-                    }
-                }));
+                crate::synthesis::inference::compute::scope(compute, || {
+                    execution::render_scope(worker_cancellation, zero, || {
+                        let result = run(
+                            &tree,
+                            &inputs,
+                            &outputs,
+                            effects,
+                            compatible_dispatch,
+                            native_dds,
+                            seeds,
+                            #[cfg(feature = "synth-profile")]
+                            profile,
+                        );
+                        if let Err(error) = result {
+                            let _ = outputs.send(Err(error));
+                        }
+                    })
+                });
             })?;
         Ok(Self {
             input: Some(input),
@@ -118,7 +126,6 @@ impl Pipeline {
                 "Progressive vocoder exceeded its queue budget",
             )),
             Err(TrySendError::Disconnected(_)) => {
-
                 while self.poll()?.is_some() {}
                 Err(VoiceError::new(
                     "Progressive vocoder worker stopped accepting input",
@@ -166,7 +173,6 @@ impl Pipeline {
         self.input.take();
         self.output.take();
         if let Some(worker) = self.worker.take() {
-
             let _ = worker.join();
         }
     }
@@ -186,19 +192,25 @@ fn run(
     tree: &PreparedTree,
     inputs: &Receiver<Input>,
     outputs: &mpsc::Sender<Result<Output>>,
-    effects:Option<crate::synthesis::stages::vocoder::effects::EffectTimeline>,
-    compatible_dispatch:bool,
-    native_dds:bool,
-    seeds:Option<Arc<[u64]>>,
+    effects: Option<crate::synthesis::stages::vocoder::effects::EffectTimeline>,
+    compatible_dispatch: bool,
+    native_dds: bool,
+    seeds: Option<Arc<[u64]>>,
     #[cfg(feature = "synth-profile")] profile: crate::synthesis::profiling::ParallelWork,
 ) -> Result<()> {
     execution::checkpoint()?;
     let started = Instant::now();
-    let mut stage=VocoderStage::prepare(tree)?;
-    stage.effects=effects;
-    if compatible_dispatch {stage.set_compatible_dispatch();}
-    if native_dds {stage.set_native_dds();}
-    if let Some(seeds)=seeds {stage.set_editor_seed_source(seeds);}
+    let mut stage = VocoderStage::prepare(tree)?;
+    stage.effects = effects;
+    if compatible_dispatch {
+        stage.set_compatible_dispatch();
+    }
+    if native_dds {
+        stage.set_native_dds();
+    }
+    if let Some(seeds) = seeds {
+        stage.set_editor_seed_source(seeds);
+    }
     let mut vocoder = stage.into_stream()?;
     let mut setup_ms = started.elapsed().as_secs_f64() * 1000.0;
     loop {

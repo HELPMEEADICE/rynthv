@@ -3,9 +3,15 @@ use serde::Serialize;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct OwnerId(pub u64, pub Option<u64>);
 impl OwnerId {
-    pub fn new(reference: u64) -> Self { Self(reference, None) }
-    pub fn reference(self) -> Self { Self::new(self.0) }
-    pub fn section(self, first_note: u64) -> Self { Self(self.0, Some(first_note)) }
+    pub fn new(reference: u64) -> Self {
+        Self(reference, None)
+    }
+    pub fn reference(self) -> Self {
+        Self::new(self.0)
+    }
+    pub fn section(self, first_note: u64) -> Self {
+        Self(self.0, Some(first_note))
+    }
 }
 impl Serialize for OwnerId {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {

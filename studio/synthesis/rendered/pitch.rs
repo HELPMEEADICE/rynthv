@@ -60,14 +60,23 @@ impl PitchTrack {
             let end = cursor
                 .checked_add(count)
                 .ok_or_else(|| VoiceError::new("Rendered pitch frame count overflow"))?;
-            if count > 0 && let Some(note_id) = phrase.source_note_ids[index] {
+            if count > 0
+                && let Some(note_id) = phrase.source_note_ids[index]
+            {
                 let tone = prediction.predicted_controls.offset.get(cursor);
                 let intonation = prediction.predicted_controls.slope.get(cursor);
                 if let (Some(&tone), Some(&intonation)) = (tone, intonation)
-                    && tone.is_finite() && intonation.is_finite()
-                    && !rap_controls.iter().any(|v: &RenderedRapControl| v.note_id == note_id)
+                    && tone.is_finite()
+                    && intonation.is_finite()
+                    && !rap_controls
+                        .iter()
+                        .any(|v: &RenderedRapControl| v.note_id == note_id)
                 {
-                    rap_controls.push(RenderedRapControl {note_id, tone, intonation});
+                    rap_controls.push(RenderedRapControl {
+                        note_id,
+                        tone,
+                        intonation,
+                    });
                 }
             }
 
@@ -100,12 +109,18 @@ impl PitchTrack {
     }
 
     pub fn memory_bytes(&self) -> usize {
-        std::mem::size_of_val(self.values.as_ref()).saturating_add(
-            self.segments
-                .capacity()
-                .saturating_mul(std::mem::size_of::<Range<usize>>()),
-        ).saturating_add(std::mem::size_of_val(self.rap_controls.as_ref()))
-        .saturating_add(self.unison_range.as_ref().map_or(0,|range|
-            range.iter().map(|values|std::mem::size_of_val(values.as_ref())).sum()))
+        std::mem::size_of_val(self.values.as_ref())
+            .saturating_add(
+                self.segments
+                    .capacity()
+                    .saturating_mul(std::mem::size_of::<Range<usize>>()),
+            )
+            .saturating_add(std::mem::size_of_val(self.rap_controls.as_ref()))
+            .saturating_add(self.unison_range.as_ref().map_or(0, |range| {
+                range
+                    .iter()
+                    .map(|values| std::mem::size_of_val(values.as_ref()))
+                    .sum()
+            }))
     }
 }

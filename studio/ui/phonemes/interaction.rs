@@ -31,15 +31,24 @@ struct BodyEdit {
     canvas: Rect,
     activity: bool,
 }
-fn boundary_hit(cells:&[Cell],canvas:Rect,p:Pos2)->Option<&Cell> {
-    if !canvas.contains(p) {return None;}
-    cells.iter().rev().filter(|cell|cell.editable && (cell.rect.left()-p.x).abs()<6.0)
-        .min_by(|a,b|(a.rect.left()-p.x).abs().total_cmp(&(b.rect.left()-p.x).abs()))
+fn boundary_hit(cells: &[Cell], canvas: Rect, p: Pos2) -> Option<&Cell> {
+    if !canvas.contains(p) {
+        return None;
+    }
+    cells
+        .iter()
+        .rev()
+        .filter(|cell| cell.editable && (cell.rect.left() - p.x).abs() < 6.0)
+        .min_by(|a, b| {
+            (a.rect.left() - p.x)
+                .abs()
+                .total_cmp(&(b.rect.left() - p.x).abs())
+        })
 }
 pub(super) fn show(app: &mut App, ui: &Ui, response: &Response, canvas: Rect, cells: &[Cell]) {
     let pointer = ui.input(|i| i.pointer.hover_pos());
 
-    let hit = |p:Pos2|boundary_hit(cells,canvas,p);
+    let hit = |p: Pos2| boundary_hit(cells, canvas, p);
     if let Some(c) = pointer.and_then(hit) {
         ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
         ui.painter()
@@ -73,7 +82,7 @@ pub(super) fn show(app: &mut App, ui: &Ui, response: &Response, canvas: Rect, ce
                         &reference.group_id,
                         c.phone.source.unwrap(),
                         key,
-                            (key == "strength").then_some(0.0),
+                        (key == "strength").then_some(0.0),
                     )
                 });
             if let Err(error) = result {
@@ -106,12 +115,17 @@ pub(super) fn show(app: &mut App, ui: &Ui, response: &Response, canvas: Rect, ce
             return;
         };
 
-        let stable_attributes=|attributes:&crate::model::Extra|{
-            let mut attributes=attributes.clone();attributes.remove("phonemes");attributes
+        let stable_attributes = |attributes: &crate::model::Extra| {
+            let mut attributes = attributes.clone();
+            attributes.remove("phonemes");
+            attributes
         };
-        if note.onset != snapshot_note.onset.0 || note.duration!=snapshot_note.duration
-            || note.lyrics!=snapshot_note.lyrics || note.phonemes!=snapshot_note.phonemes
-            || stable_attributes(&note.attributes)!=stable_attributes(&snapshot_note.attributes) {
+        if note.onset != snapshot_note.onset.0
+            || note.duration != snapshot_note.duration
+            || note.lyrics != snapshot_note.lyrics
+            || note.phonemes != snapshot_note.phonemes
+            || stable_attributes(&note.attributes) != stable_attributes(&snapshot_note.attributes)
+        {
             return;
         }
         let note_origin = cell.input.tempo.seconds_at(GlobalBlick(
@@ -158,7 +172,6 @@ pub(super) fn show(app: &mut App, ui: &Ui, response: &Response, canvas: Rect, ce
         }
         if let Some(p) = response.interact_pointer_pos() {
             if let Some(body) = &g.body {
-
                 let ratio = ((canvas.bottom() - p.y) / (canvas.height() - 32.0)).clamp(0.0, 1.0);
                 let mut cell = body.cell.clone();
                 let result = if body.activity {
@@ -238,8 +251,11 @@ pub(super) fn show(app: &mut App, ui: &Ui, response: &Response, canvas: Rect, ce
                     &app.view.piano,
                     crate::model::beats(g.tempo.position_at(g.current).0),
                 );
-                ui.painter()
-                    .vline(x, canvas.y_range(), Stroke::new(1.0, crate::ui::theme::accent(ui)));
+                ui.painter().vline(
+                    x,
+                    canvas.y_range(),
+                    Stroke::new(1.0, crate::ui::theme::accent(ui)),
+                );
             }
             g.frame = ui.ctx().cumulative_frame_nr();
         }

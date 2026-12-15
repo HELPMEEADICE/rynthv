@@ -13,14 +13,20 @@ pub(super) struct CanvasViewport {
 
 impl CanvasViewport {
     fn fit(size: Vec2, pixels_per_point: f32) -> Self {
-        let ratio = (size.x / wire::MIN_SIZE[0]).min(size.y / wire::MIN_SIZE[1]).clamp(0.01, 1.0);
+        let ratio = (size.x / wire::MIN_SIZE[0])
+            .min(size.y / wire::MIN_SIZE[1])
+            .clamp(0.01, 1.0);
         let round = |value: f32| (value / SIZE_STEP).round() * SIZE_STEP;
         let mut viewport = Self {
-            size: [round(size.x / ratio).clamp(wire::MIN_SIZE[0], 4096.0),
-                   round(size.y / ratio).clamp(wire::MIN_SIZE[1], 4096.0)],
+            size: [
+                round(size.x / ratio).clamp(wire::MIN_SIZE[0], 4096.0),
+                round(size.y / ratio).clamp(wire::MIN_SIZE[1], 4096.0),
+            ],
             scale: 1.0,
         };
-        viewport.scale = (((pixels_per_point * viewport.zoom(size)).clamp(0.2, 8.0) * 8.0).round() / 8.0).max(0.2);
+        viewport.scale = (((pixels_per_point * viewport.zoom(size)).clamp(0.2, 8.0) * 8.0).round()
+            / 8.0)
+            .max(0.2);
         viewport
     }
 
@@ -29,8 +35,12 @@ impl CanvasViewport {
     }
 
     fn close_to(self, other: Self) -> bool {
-        self.scale == other.scale && self.size.iter().zip(other.size)
-            .all(|(old, new)| (old - new).abs() <= SIZE_STEP)
+        self.scale == other.scale
+            && self
+                .size
+                .iter()
+                .zip(other.size)
+                .all(|(old, new)| (old - new).abs() <= SIZE_STEP)
     }
 }
 
@@ -41,7 +51,11 @@ pub(super) struct Viewport {
 }
 
 impl Viewport {
-    pub fn update(&mut self, room: Vec2, pixels_per_point: f32) -> (CanvasViewport, Option<Duration>) {
+    pub fn update(
+        &mut self,
+        room: Vec2,
+        pixels_per_point: f32,
+    ) -> (CanvasViewport, Option<Duration>) {
         let desired = CanvasViewport::fit(room, pixels_per_point);
         let current = *self.wanted.get_or_insert(desired);
         if desired.close_to(current) {
@@ -50,12 +64,13 @@ impl Viewport {
         }
 
         let now = Instant::now();
-        let (target, since) = if let Some((target, since)) = self.pending.filter(|(target, _)| *target == desired) {
-            (target, since)
-        } else {
-            self.pending = Some((desired, now));
-            (desired, now)
-        };
+        let (target, since) =
+            if let Some((target, since)) = self.pending.filter(|(target, _)| *target == desired) {
+                (target, since)
+            } else {
+                self.pending = Some((desired, now));
+                (desired, now)
+            };
         let remaining = RESIZE_SETTLE.saturating_sub(now.duration_since(since));
         if remaining.is_zero() {
             self.pending = None;

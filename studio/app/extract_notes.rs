@@ -171,7 +171,11 @@ impl App {
             Ok(score) => score,
         };
         state.result = None;
-        if state.score_time.take().is_some_and(|time| time != self.editor.project.time) {
+        if state
+            .score_time
+            .take()
+            .is_some_and(|time| time != self.editor.project.time)
+        {
             state.error = Some("The tempo or meter changed. Run the extraction again.".into());
             return;
         }
