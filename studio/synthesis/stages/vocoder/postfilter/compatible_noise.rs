@@ -3,7 +3,6 @@ const FRAME_INCREMENT: u64 = 0xda3e_39cb_94b9_5bdb;
 const NORMAL_INCREMENT: u64 = 0x7fff_fffd;
 const FIRST_FRAME_STATE: u64 = 0x08f5_dc87_e5c0_7d8a;
 use crate::synthesis::voice::{Result, VoiceError};
-use std::sync::Arc;
 
 #[derive(Clone)]
 pub(super) struct CompatibleNoise {
@@ -11,8 +10,6 @@ pub(super) struct CompatibleNoise {
     state: u64,
     rows_per_frame: usize,
     remaining: usize,
-    seeds: Option<Arc<[u64]>>,
-    frame: usize,
     queued: Option<std::collections::VecDeque<u64>>,
 }
 
@@ -24,23 +21,13 @@ impl CompatibleNoise {
             state: 0,
             rows_per_frame,
             remaining: 0,
-            seeds: None,
-            frame: 0,
             queued: None,
         }
     }
 
-    #[cfg(test)]
-    pub(super) fn seeded(rows_per_frame: usize, seeds: Arc<[u64]>) -> Self {
-        let mut noise = Self::new(rows_per_frame);
-        noise.seeds = Some(seeds);
-        noise
-    }
     pub(super) fn reset(&mut self) {
-        let seeds = self.seeds.clone();
         let queued = self.queued.is_some();
         *self = Self::new(self.rows_per_frame);
-        self.seeds = seeds;
         if queued {
             self.queued = Some(std::collections::VecDeque::new());
         }
@@ -68,10 +55,6 @@ impl CompatibleNoise {
                 queue
                     .pop_front()
                     .ok_or_else(|| VoiceError::new("Postfilter frame seed queue underflow"))?
-            } else if let Some(seeds) = &self.seeds {
-                *seeds
-                    .get(self.frame)
-                    .ok_or_else(|| VoiceError::new("Postfilter frame seed timeline ended early"))?
             } else {
                 self.frame_state
             };
@@ -79,7 +62,6 @@ impl CompatibleNoise {
                 .frame_state
                 .wrapping_mul(MULTIPLIER)
                 .wrapping_add(FRAME_INCREMENT);
-            self.frame += 1;
             self.remaining = self.rows_per_frame;
         }
         self.remaining -= 1;
