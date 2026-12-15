@@ -1,4 +1,4 @@
-use super::units::*;
+use super::{svp_options::*, units::*};
 use crate::model::{
     Automation, Extra, Group, GroupRef, Note, Project, QUARTER, Track, pitch::PitchControl,
 };
@@ -207,26 +207,6 @@ impl OwnerInput {
         group: &Group,
         voice_identity: Option<&str>,
     ) -> Self {
-        let mut output_options = synthesis_extensions(&project.render_config);
-        for key in [
-            "destination",
-            "audioFormat",
-            "filename",
-            "exportMixDown",
-            "exportPitch",
-            "bitDepth",
-            "sampleRate",
-            "numChannels",
-            "aspirationFormat",
-            "bypassPan",
-            "bypassGain",
-            "bypassEffects",
-        ] {
-            output_options.remove(key);
-        }
-        let mut track_options = synthesis_extensions(&track.extra);
-
-        track_options.remove("renderEnabled");
         let mut notes = group.notes.iter().map(NoteInput::from).collect::<Vec<_>>();
         if project
             .extra
@@ -277,14 +257,23 @@ impl OwnerInput {
                 instance_options: reference_extensions(&reference.extra),
                 track_default_database: track.main_ref.database.clone(),
                 track_default_options: reference_extensions(&track.main_ref.extra),
-                track_options,
+                track_options: track_extensions(&track.extra),
                 dictionary: project.dictionary_for(track, reference).cloned(),
             },
             tempo: TempoMapping::new(project),
 
             sample_rate: crate::synthesis::score::SAMPLE_RATE,
-            output_options,
-            project_options: project_extensions(&project.extra),
+            output_options: render_extensions(&project.render_config),
+            project_options: {
+                let mut options = project_extensions(&project.extra);
+                if options
+                    .get("instantModeEnabled")
+                    .is_some_and(Value::is_boolean)
+                {
+                    options.remove("instantModeEnabled");
+                }
+                options
+            },
         }
     }
 
@@ -361,72 +350,4 @@ impl OwnerInput {
             sample_rate: self.sample_rate,
         })
     }
-}
-
-fn synthesis_extensions(extra: &Extra) -> Extra {
-    extra
-        .iter()
-        .filter(|(key, _)| key.as_str() != "scriptData")
-        .map(|(key, value)| (key.clone(), value.clone()))
-        .collect()
-}
-
-fn group_extensions(extra: &Extra) -> Extra {
-    let mut options = synthesis_extensions(extra);
-
-    options.remove("musicalScale");
-    options
-}
-
-fn reference_extensions(extra: &Extra) -> Extra {
-    let mut options = synthesis_extensions(extra);
-    options.remove("timestampLMR");
-    options.remove("timestampLRSR");
-
-    if options.get("voicePresetName").is_some_and(Value::is_string) {
-        options.insert("voicePresetName".into(), Value::String(String::new()));
-    }
-
-    if options.get("isInstrumental").and_then(Value::as_bool) != Some(true)
-        && options
-            .get("audio")
-            .and_then(Value::as_object)
-            .is_some_and(|audio| {
-                audio.iter().all(|(key, value)| match key.as_str() {
-                    "filename" => value.as_str() == Some(""),
-                    "duration" | "bpm" => value.as_f64() == Some(0.0),
-                    "alternativeBPMs" | "beatLocations" => {
-                        value.as_array().is_some_and(Vec::is_empty)
-                    }
-                    _ => false,
-                })
-            })
-    {
-        options.remove("audio");
-    }
-    options
-}
-
-fn project_extensions(extra: &Extra) -> Extra {
-    let mut options = synthesis_extensions(extra);
-    if options
-        .get("instantModeEnabled")
-        .is_some_and(Value::is_boolean)
-    {
-        options.remove("instantModeEnabled");
-    }
-
-    for key in ["loopBegin", "loopEnd", "loopEnabled"] {
-        options.remove(key);
-    }
-
-    if let Some(Value::Object(mixer)) = options.get_mut("projectMixer") {
-        if mixer.get("linkRoomSettings").is_some_and(Value::is_boolean) {
-            mixer.remove("linkRoomSettings");
-        }
-        if mixer.is_empty() {
-            options.remove("projectMixer");
-        }
-    }
-    options
 }

@@ -84,8 +84,9 @@ Android 缓存目录未初始化	The Android cache directory is not initialised
 工程路径 {} 不是普通文件	Project path {} is not a regular file
 路径 {} 缺少父目录	Path {} has no parent directory
 SVP 解析失败：{}	SVP parsing failed: {}
-不支持 SVP 版本 {}，可打开 {} 或导入 {}	SVP version {} is not supported; open {} or import {}
-只能保存为 SVP {} 工程	Projects can only be saved as SVP {}
+支持的 SVP 版本为 {} 至 {}；文件版本为 {}。	Supported SVP versions range from {} to {}. The file version is {}.
+工程包含已停用的 rynthvInstrumental 伴奏，无法安全打开	This project uses the discontinued rynthvInstrumental accompaniment format and cannot be opened safely.
+伴奏文件缺少有效时长	The accompaniment file has no valid duration.
 写入 {} 失败：目标路径不是文件	Cannot write {}: the target path is not a file
 写入 {} 失败：路径缺少文件名	Cannot write {}: the path has no file name
 写入 {} 失败：{}	Cannot write {}: {}
@@ -117,15 +118,11 @@ SVP 解析失败：{}	SVP parsing failed: {}
 工程校验失败：{} UUID 重复	Project validation failed: duplicate {} UUID
 工程	Project
 音符组	Note group
-工程校验失败：音符 UUID 必须为 16 位十六进制标识	Project validation failed: a note UUID must be a 16-digit hexadecimal identifier
 工程校验失败：音符 UUID 无效	Project validation failed: invalid note UUID
 工程校验失败：音符 UUID 重复	Project validation failed: duplicate note UUID
 音符组实例	Note group instance
 工程超过 {} MiB 文件大小上限	The project exceeds the {} MiB file size limit
 SVP 音符组 {} · {}：{}	SVP note group {} · {}: {}
-SVP 伴奏轨 {}：{}	SVP instrumental track {}: {}
-音频文件路径或时长无效	The audio file path or duration is invalid
-伴奏时间超出有效范围	The instrumental time is out of range
 系统音符参数必须为对象	System note attributes must be an object
 音高参数 {} 必须为数值	Pitch parameter {} must be a number
 音素参数 {} 无效：{}	Phoneme parameter {} is invalid: {}

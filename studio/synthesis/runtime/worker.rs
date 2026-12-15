@@ -14,6 +14,7 @@ use super::{
 };
 use crate::synthesis::{
     audio::{LiveAudio, RenderedAudio},
+    inference::compute::Session,
     plan::{OwnerId, RenderPlan},
     render_cache::{CacheStats, PublishedOwner},
     rendered::{VisualPatch, VisualSnapshot},
@@ -116,7 +117,7 @@ impl Worker {
         r2_vocoder_source: Option<crate::synthesis::voice::VocoderSource>,
         repaint: eframe::egui::Context,
         wake: RenderWake,
-        compute: Option<crate::synthesis::inference::compute::Session>,
+        compute: Session,
     ) -> Result<Self, String> {
         let (tx, commands) = mpsc::channel();
         let (events, rx) = mpsc::channel();
@@ -128,7 +129,7 @@ impl Worker {
             .name("synthesis-worker".into())
             .spawn(move || {
                 let _wake = WakeOnExit(repaint.clone());
-                crate::synthesis::inference::compute::scope(compute.clone(), || {
+                compute.scope(|| {
                     run(
                         path,
                         dictionaries,
@@ -142,9 +143,7 @@ impl Worker {
                         dispatch,
                     )
                 });
-                if let Some(session) = compute {
-                    session.prune_weights();
-                }
+                compute.prune_weights();
             })
             .map_err(|error| format!("无法启动合成线程：{error}"))?;
         Ok(Self {

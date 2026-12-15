@@ -129,13 +129,14 @@ pub(super) fn editable(
             "The selection contains no notes",
         ));
     }
+    let ambiguous_id = notes.len() > 1 && call.get("note").is_some();
     let mut ids = BTreeSet::new();
     for item in &notes {
         target::edit_reference(project, &item.reference, call.flag("shared"))?;
-        if !ids.insert(&item.note.uuid) {
+        if ambiguous_id || !ids.insert((&item.reference.group_id, item.note.id)) {
             return Err(Failure::new(
                 "AMBIGUOUS_NOTE",
-                "Select a single instance with --group before editing linked notes",
+                "Use --group to select a single instance before editing this note",
             )
             .details(json!({"note_id":item.note.uuid})));
         }

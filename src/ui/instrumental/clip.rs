@@ -59,9 +59,10 @@ pub fn show(app: &mut App, ui: &mut Ui, body: Rect, track_index: usize) {
             beats(time.position_at(seconds)),
         )
     };
+    let (onset_seconds, end_seconds) = clip.window();
     let region = Rect::from_min_max(
-        pos2(x(clip.onset_seconds), body.top() + 1.0),
-        pos2(x(clip.end_seconds()), body.bottom() - 1.0),
+        pos2(x(onset_seconds), body.top() + 1.0),
+        pos2(x(end_seconds), body.bottom() - 1.0),
     );
     let visible = region.intersect(body).intersect(ui.clip_rect());
     if !visible.is_positive() {
@@ -93,7 +94,6 @@ pub fn show(app: &mut App, ui: &mut Ui, body: Rect, track_index: usize) {
         let columns = (visible.width() / pixel).ceil() as usize;
         let to_seconds = |x| {
             time.seconds_at(ticks(beat_at(body, &app.view.arrangement, x))) - clip.onset_seconds
-                + clip.source_offset_seconds
         };
         let mut times = Vec::with_capacity(columns + 1);
         for column in 0..=columns {
@@ -122,8 +122,7 @@ pub fn show(app: &mut App, ui: &mut Ui, body: Rect, track_index: usize) {
         }
     }
     let path_display = clip.path.clone();
-    let duration_seconds = clip.duration_seconds;
-    let onset_seconds = clip.onset_seconds;
+    let duration_seconds = end_seconds - onset_seconds;
     let error = error.map(str::to_owned);
     let response = ui
         .interact(

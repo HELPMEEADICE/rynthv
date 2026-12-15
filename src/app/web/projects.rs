@@ -95,7 +95,6 @@ impl App {
                     clip.path = PathBuf::from(name);
                 }
             }
-            project.render_config.remove("destination");
             let mut bytes = Vec::new();
             match storage::write_project(&mut bytes, &project) {
                 Ok(()) => documents::download_bytes(&bytes, &name, "application/json"),

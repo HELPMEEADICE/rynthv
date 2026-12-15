@@ -10,6 +10,7 @@
 无法读取声库目录 {0}：{1}	Cannot read the voicebank directory {0}: {1}
 相同声库版本存在多个文件，请移除重复项后刷新	Multiple files exist for the same voicebank revision; remove the duplicates and refresh
 无法读取声库 {0}：{1}	Cannot read the voicebank {0}: {1}
+声库版本号无效：{0}	Invalid voicebank revision: {0}
 无法读取声库版本 {0}：{1}	Cannot read the voicebank revision {0}: {1}
 声库配置版本与目录版本不一致	The voicebank configuration version does not match the directory version
 缺少本地{0}模型，当前安装内容无法在本机合成	The local {0} model is missing, so this installation cannot synthesize on this machine

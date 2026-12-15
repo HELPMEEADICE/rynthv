@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     editor::Editor,
-    model::{Project, QUARTER, Track},
+    model::{Project, QUARTER, SVP_VERSION, Track},
     storage::{self, ProjectFile, Revision},
     synthesis::settings::SynthesisSettings,
 };
@@ -78,6 +78,7 @@ impl Workstation {
                         ProjectFile::lock(&open.path)?
                             .save_if(&open.editor.project, open.revision)?,
                     );
+                    open.editor.project.version = SVP_VERSION;
                     open.editor.mark_saved();
                 }
                 self.open_status()
@@ -85,6 +86,7 @@ impl Workstation {
             (_, "clone") => {
                 let mut project = self.snapshot(call.path("project")?)?.0;
                 project.uuid = uuid::Uuid::new_v4().to_string();
+                project.version = SVP_VERSION;
                 let path = call.path("destination")?;
                 separate_from_source(call.path("project")?, path)?;
                 let revision = write_new(path, &project, call)?;
@@ -92,11 +94,12 @@ impl Workstation {
             }
             (_, "info" | "inspect" | "validate") => {
                 let path = call.path("project")?;
-                let (project, imported, revision) = self.snapshot(path)?;
+                let (mut project, imported, revision) = self.snapshot(path)?;
                 if call.action == "info" {
                     return Ok(project_info(&project, path, imported, revision));
                 }
                 if call.action == "inspect" {
+                    storage::synchronize_audio_references(&mut project)?;
                     return Ok(
                         json!({"info": project_info(&project, path, imported, revision), "svp": project}),
                     );
@@ -134,7 +137,9 @@ impl Workstation {
         if loaded.imported {
             return Err(Failure::new(
                 "PROJECT_IMPORT_REQUIRED",
-                "Use project clone to save the imported SVP 153 document as SVP 196, then open the copy.",
+                format!(
+                    "Use project clone to save the imported document as SVP {SVP_VERSION}, then open the copy."
+                ),
             ));
         }
         self.open = Some(OpenProject {
@@ -198,7 +203,7 @@ impl Workstation {
         if imported {
             return Err(Failure::new(
                 "PROJECT_IMPORT_REQUIRED",
-                "Clone the imported SVP 153 project before editing it.",
+                "Clone the imported SVP project before editing it.",
             ));
         }
         check_revision(call, revision)?;
@@ -206,7 +211,7 @@ impl Workstation {
         let is_open = self.current(path).is_some();
         let mut editor = Editor::new(project);
         let result = run(self, &mut editor, selection)?;
-        storage::validate(&editor.project)
+        storage::prepare_svp(&mut editor.project)
             .map_err(|error| Failure::new("PROJECT_INVALID", error))?;
         let revision = if call.flag("dry-run") {
             revision

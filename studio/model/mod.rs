@@ -9,6 +9,8 @@ mod phoneme_catalog;
 pub mod pitch;
 mod project;
 mod retakes;
+#[path = "../../src/model/svp.rs"]
+mod svp;
 mod time;
 mod track_color;
 mod vocal_modes;
@@ -24,13 +26,13 @@ pub use phoneme_catalog::*;
 pub use pitch::{PitchControl, PitchCurve, PitchPoint};
 pub use project::*;
 pub use retakes::*;
+pub use svp::*;
 pub use time::*;
 pub use track_color::*;
 pub use vocal_modes::*;
 
 use std::sync::atomic::{AtomicU64, Ordering};
 pub type EntityId = u64;
-pub const SVP_VERSION: i32 = 204;
 pub const RVP_VERSION: i32 = 1;
 pub fn new_id() -> EntityId {
     static NEXT: AtomicU64 = AtomicU64::new(1);

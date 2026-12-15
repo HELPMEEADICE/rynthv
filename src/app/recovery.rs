@@ -63,8 +63,9 @@ impl Recovery {
             .name("project-recovery".into())
             .spawn(move || {
                 for snapshot in queue {
-                    let result = if let Some(snapshot) = snapshot {
+                    let result = if let Some(mut snapshot) = snapshot {
                         storage::atomic_write_with(&path, |writer| {
+                            storage::prepare_svp(&mut snapshot.project)?;
                             serde_json::to_writer(writer, &snapshot)
                                 .map_err(|error| error.to_string())
                         })
@@ -101,8 +102,8 @@ impl Recovery {
 }
 
 impl App {
-    pub(super) fn restore_snapshot(&mut self, snapshot: Snapshot) -> Result<(), String> {
-        storage::validate(&snapshot.project)?;
+    pub(super) fn restore_snapshot(&mut self, mut snapshot: Snapshot) -> Result<(), String> {
+        storage::restore_snapshot(&mut snapshot.project)?;
         self.install_project(snapshot.project);
         self.path = snapshot.path;
         self.project_revision = snapshot.revision;

@@ -23,6 +23,12 @@ use std::{
 };
 use web_time::Instant;
 
+fn serialize_project(project: &Project) -> Result<String, String> {
+    let mut snapshot = project.clone();
+    crate::storage::synchronize_audio_references(&mut snapshot)?;
+    serde_json::to_string(&snapshot).map_err(|error| error.to_string())
+}
+
 #[derive(Default)]
 pub(super) struct State {
     pub(super) project: Option<Project>,
@@ -179,10 +185,10 @@ impl Runtime {
         let Some(project) = self.preview.project.as_ref() else {
             return;
         };
-        let serialized = match serde_json::to_string(project) {
+        let serialized = match serialize_project(project) {
             Ok(project) => project,
             Err(error) => {
-                self.error = Some(error.to_string());
+                self.error = Some(error);
                 return;
             }
         };
@@ -400,10 +406,10 @@ impl Runtime {
         let Some(project) = self.preview.project.as_ref() else {
             return;
         };
-        let project = match serde_json::to_string(project) {
+        let project = match serialize_project(project) {
             Ok(project) => project,
             Err(error) => {
-                self.export_result = Some(Err(error.to_string()));
+                self.export_result = Some(Err(error));
                 return;
             }
         };

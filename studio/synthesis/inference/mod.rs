@@ -1,6 +1,7 @@
 //! Numerical operators and stateful execution for prepared synthesis models.
 
 pub(crate) mod legacy_activation;
+pub(crate) const NATIVE_MATH: &str = "model requires integer weights and native activations";
 pub(crate) fn compute_pool() -> Result<&'static rayon::ThreadPool, String> {
     parallel::pool()
 }

@@ -100,7 +100,7 @@ database.{} 必须是字符串	database.{} must be a string
 英语	English
 西班牙语	Spanish
 说唱声调必须为空字符串或 1 到 5 的字符串	The rap accent must be an empty string or a string from 1 to 5
-说唱语调必须为 -0.5 到 0.5 之间的有限数值	Rap intonation must be a finite number between -0.5 and 0.5
+说唱语调必须为 -0.75 到 0.75 之间的有限数值	Rap intonation must be a finite number between -0.75 and 0.75
 说唱音调必须为 -5 到 1 之间的有限数值	Rap tone must be a finite number between -5 and 1
 请先完成当前编辑	Finish the current edit first
 请先新建或选择词典	Create or select a dictionary first
@@ -160,5 +160,4 @@ database.{} 必须是字符串	database.{} must be a string
 音高转换	Pitch Shift
 颤音包络	Vibrato Envelope
 颤音调制必须为 0 到 2 之间的有限数值	Vibrato modulation must be a finite number between 0 and 2
-默认采样的随机种子必须为零	The default sample's seeds must be zero
 导入后最多支持 1024 条音轨（含重叠音符拆分的声部），请减少所选音轨或拆分 MIDI 文件	After importing, at most 1024 tracks are supported (including the lanes split out of overlapping notes); select fewer tracks or split the MIDI file

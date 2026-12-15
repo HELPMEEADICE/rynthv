@@ -12,7 +12,6 @@ use crate::{
         voice::{VoiceCatalog, VoiceCatalogEntry, VoiceFamily, session_identity},
     },
 };
-use std::collections::BTreeMap;
 
 pub(super) fn settings() -> Result<SynthesisSettings> {
     SynthesisSettings::load().map_err(|error| Failure::new("CONFIG_INVALID", error))
@@ -434,11 +433,8 @@ impl Workstation {
             .project
             .dictionaries
             .entry(name.to_owned())
-            .or_insert_with(|| PronunciationDictionary {
-                language,
-                entries: BTreeMap::new(),
-            });
-        if dictionary.language != language {
+            .or_insert_with(|| PronunciationDictionary::new(language));
+        if dictionary.language != language.id() {
             return Err(invalid("Existing dictionary uses a different language"));
         }
         if let Some(word) = call.get("word") {

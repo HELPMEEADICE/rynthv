@@ -71,7 +71,7 @@ impl Runtime {
                     project
                         .tracks
                         .iter()
-                        .filter_map(|track| track.audio_clip().map(|clip| clip.end_seconds())),
+                        .filter_map(|track| track.audio_clip().map(|clip| clip.window().1)),
                 )
                 .fold(time.seconds_at(32 * crate::model::QUARTER), f64::max);
             let mut bar = 0;

@@ -80,7 +80,7 @@ fn explicit_phones<'a>(
         .then_some(note.phonemes.as_str())
         .or_else(|| {
             dictionary
-                .filter(|dict| dict.language == language)
+                .filter(|dict| dict.language == language.id())
                 .and_then(|dict| dict.entries.get(note.lyrics.trim()).map(String::as_str))
         })
 }

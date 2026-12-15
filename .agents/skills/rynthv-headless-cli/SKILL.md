@@ -65,7 +65,7 @@ rynthv -cli dictionary list --json --quiet --non-interactive
 
 ### 步骤 1：准备工程与时间轴
 - 新建：`project new song.svp --bpm 128 --time-signature 4/4 --json`
-- 旧版导入：若 `project info` 显示 `imported: true`（SVP 153），只可读/渲染，**禁止直接编辑**；先执行 `project clone old.svp editable.svp --json` 升级为 SVP 196。
+- 若 `project info` 显示 `imported: true`（SVP 113–179），可读取和渲染，编辑前先执行 `project clone old.svp editable.svp --json` 另存为 SVP 204。SVP 180–204 可直接编辑，保存时写入 204。
 - 多声部/伴奏：`track add`、`track set`（`--volume` dB、`--pan` `-1..1`）、`audio import`（伴奏偏移用秒）、`tempo set`、`timesig set`。
 
 ### 步骤 2：写入音符、分配声库与歌词音素

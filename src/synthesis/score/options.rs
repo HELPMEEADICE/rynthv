@@ -18,6 +18,11 @@ use crate::{tr, trf};
 
 pub(super) fn validate_owner(input: &OwnerInput, family: VoiceFamily) -> Result<()> {
     for (name, curve) in input.automation.iter().chain(&input.track_automation) {
+        // Studio includes empty lanes (e.g. rapIntonation) even when no
+        // automation is applied. Keep validating any lane that carries data.
+        if curve.points.is_empty() && curve.extra.keys().all(|key| key == "scriptData") {
+            continue;
+        }
         let parameter = Parameter::from_key(name)
             .ok_or_else(|| VoiceError::new(format!("Unsupported automation {name}")))?;
         validate_automation(curve, parameter.range(), name)?;

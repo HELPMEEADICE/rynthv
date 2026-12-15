@@ -155,9 +155,7 @@ impl Runtime {
                     r2_vocoder_source,
                     self.repaint.clone(),
                     self.render_wake.clone(),
-                    (entry.family == Some(crate::synthesis::voice::VoiceFamily::Sv2)
-                        && !self.library.settings.experiments.r2_vocoder)
-                        .then(|| compute.clone()),
+                    compute.clone(),
                 )
             })();
             let slot = VoiceSlot::new(worker);

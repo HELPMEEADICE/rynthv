@@ -24,9 +24,9 @@ rynthv -cli render song.svp --compute-backend cpu --output song.wav
 - 桌面可打开 SVP 113–204，保存 SVP 204。需要保留 Rocoflex 设置和高级词典模型时使用 RVP。另支持 IXP、TLP/TLPX、MIDI，以及通过内置转换器导入 VSQX、VPR、USTX、MusicXML 等格式。运行转换器需要在 PATH 中安装 Node.js 20 或更高版本。
 - 新增 R1/R2 Standard、RinstX 乐器、合唱、声线预设、效果器和脚本。R1 渲染由 Rust 实现。R2 Standard 还需要在可执行文件旁提供 `std-resources/r2/f0.dnni`。声库及对应版本的发音数据由使用者提供。部分导出格式依赖 FFmpeg，Rocoflex 需另行配置。
 - JavaScript 和 Lua 脚本分别使用 Rust 的 Boa 和 OmniLua 执行。脚本可以修改工程，请仅使用可信脚本。转换器的许可与依赖声明见 [LICENSE](assets/project-import-LICENSE) 和 [NOTICE](assets/project-import-NOTICE.md)，信号处理参考许可见 [ciglet](assets/ciglet-LICENSE)。
-- 桌面设置保存在配置目录的 `studio-workspace.json`、`studio-preferences.json` 和 `studio-synthesis.json`。CLI 与桌面的声库路径分别配置。桌面 WebGPU 加速用于支持的 R3 AI 2 模型，其余合成路径使用 CPU。
+- 桌面设置保存在配置目录的 `studio-workspace.json`、`studio-preferences.json` 和 `studio-synthesis.json`。CLI 与桌面的声库路径和推理设备分别配置。桌面按模型调度 WebGPU，使用专用整数运算的模型保留 CPU 计算。在 **设置 → 渲染 → 模型推理** 可查看本次设备会话中实际完成的 GPU 提交和 CPU 算子记录。
 
-原有 CLI、Android 和 Web 的原生工程版本为 SVP 196，不能直接使用桌面编辑器保存的 RVP 或 SVP 204。需跨端使用的工程请保留 SVP 196 原件。桌面合成工具可通过 `cargo run --release --locked -p rynthv-studio --bin rynthv-studio-synth -- --help` 查看。
+桌面、CLI、Android 和 Web 共用 SVP 204 保存格式。CLI 可直接读取和编辑桌面导出的 SVP 204，打开 SVP 196 后也会按 204 保存。RVP 为桌面专用格式。桌面合成工具可通过 `cargo run --release --locked -p rynthv-studio --bin rynthv-studio-synth -- --help` 查看。
 
 ## 构建与运行
 

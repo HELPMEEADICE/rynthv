@@ -204,6 +204,12 @@ impl PositionalGru {
             let start = frame_index * self.output_channels();
             output.values[start..start + self.output_channels()].copy_from_slice(state.hidden());
         }
+        if input.frames != 0 {
+            crate::synthesis::inference::compute::record_cpu(
+                "vocoder_positional_gru",
+                "CPU positional GRU",
+            );
+        }
         Ok(output)
     }
 }

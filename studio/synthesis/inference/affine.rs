@@ -79,10 +79,12 @@ impl Affine {
             .ok_or(MatrixError::InvalidShape)?;
         check_length("affine input", inputs, input.len())?;
         check_length("affine output", outputs, output.len())?;
-        if frames != 0
-            && !self.matrix.has_integer_execution()
-            && super::gpu::affine(self, input, output, frames)?
-        {
+        if frames == 0 {
+            return Ok(());
+        }
+        if self.matrix.has_integer_execution() {
+            super::compute::record_cpu("affine", super::NATIVE_MATH);
+        } else if super::gpu::affine(self, input, output, frames)? {
             return Ok(());
         }
         self.execute_frames(input, output, frames)

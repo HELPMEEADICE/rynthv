@@ -263,6 +263,17 @@ impl PreparedTree {
         self.legacy_numeric
     }
 
+    /// Integer convolution taps have no packed float weights. Keep the whole
+    /// graph, including fused kernels, on its native arithmetic path.
+    pub(crate) fn inference_scope<T>(&self, run: impl FnOnce() -> T) -> T {
+        if self.legacy_numeric {
+            use crate::synthesis::inference::{NATIVE_MATH, compute};
+            compute::cpu_scope(NATIVE_MATH, run)
+        } else {
+            run()
+        }
+    }
+
     pub fn root_index(&self) -> usize {
         self.root
     }

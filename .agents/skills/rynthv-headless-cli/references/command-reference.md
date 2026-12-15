@@ -34,7 +34,7 @@
 - `project info PROJECT`：返回 `revision`、`duration_seconds`、`render_config` 与 `tracks` 摘要。
 - `project inspect PROJECT`：返回完整规范化 SVP 文档与 `info`。
 - `project validate PROJECT`：离线验证工程结构、伴奏文件、同组重叠音符、声库/上下文/词典就绪状态（`resources_ready`）。
-- `project clone PROJECT DESTINATION`：生成新 UUID 的独立副本；**SVP 153 必须先克隆为 SVP 196 再编辑**。
+- `project clone PROJECT DESTINATION` 生成新 UUID 的 SVP 204 独立副本。SVP 113–179 必须先克隆再编辑。
 - `project apply PROJECT --input FILE` / `batch apply PROJECT --input FILE`：原子事务提交。
 - `batch run --input FILE`：顺序执行多个带完整参数的独立命令（不可嵌套 `batch`，不可用 `--input -`）。
 - **会话专用命令**（仅 `--stdio` / REPL）：`project open PROJECT`、`project save`、`project status`、`project close [--discard]`、`project undo`、`project redo`、`project select --track TRACK [--group REF]`。

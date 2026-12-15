@@ -37,17 +37,22 @@ pub(crate) fn recordings<'a, 'track>(
         if controls.mute || (!solo.is_empty() && !solo.contains(&track.id)) {
             continue;
         }
-        let start = (clip.onset_seconds * sample_rate).round() as usize;
-        let requested_end =
-            start.saturating_add((clip.duration_seconds * sample_rate).round() as usize);
+        let (begin, end) = clip.window();
+        let begin = begin.max(0.0);
+        if end <= begin {
+            continue;
+        }
+        let start = (begin * sample_rate).round() as usize;
+        let duration = ((end - begin) * sample_rate).round() as usize;
+        let requested_end = start.saturating_add(duration);
         let available = asset(&clip.path);
         if let Some(Ok(asset)) = available {
-            let source_start = (clip.source_offset_seconds * sample_rate).round() as usize;
+            let source_start = ((begin - clip.onset_seconds) * sample_rate).round() as usize;
             let frames = asset
                 .audio
                 .frames()
                 .saturating_sub(source_start)
-                .min((clip.duration_seconds * sample_rate).round() as usize);
+                .min(duration);
             if frames == 0 {
                 continue;
             }

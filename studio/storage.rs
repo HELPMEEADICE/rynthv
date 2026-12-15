@@ -119,12 +119,7 @@ fn decode_project(
     let bytes = if format == ProjectFormat::Tlpx {
         bytes
     } else {
-        let bytes = bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(bytes);
-        bytes
-            .trim_ascii_end()
-            .strip_suffix(&[0])
-            .unwrap_or(bytes)
-            .trim_ascii_end()
+        svp_json(bytes)
     };
     let mut project: Project = if matches!(format, ProjectFormat::Tlp | ProjectFormat::Tlpx) {
         tunelab::decode(bytes, format == ProjectFormat::Tlpx)?
@@ -137,7 +132,7 @@ fn decode_project(
         ProjectFormat::Rvp if project.version != RVP_VERSION => {
             return Err("RVP_UNSUPPORTED_VERSION".into());
         }
-        ProjectFormat::Svp if !(113..=SVP_VERSION).contains(&project.version) => {
+        ProjectFormat::Svp if !(SVP_MIN_VERSION..=SVP_VERSION).contains(&project.version) => {
             return Err(crate::lformat!(
                 "支持的 SVP 版本为 113 至 {}；文件版本为 {}。",
                 SVP_VERSION,
@@ -155,7 +150,7 @@ fn decode_project(
         ProjectFormat::Rvp => project.normalize_advanced_dictionaries(),
         ProjectFormat::Ixp | ProjectFormat::Tlp | ProjectFormat::Tlpx => {}
     }
-    let sv1 = (format == ProjectFormat::Svp && project.version <= sv1_migration::SV1_VERSION_MAX)
+    let sv1 = (format == ProjectFormat::Svp && project.version <= SV1_VERSION_MAX)
         .then_some(project.version);
     if sv1.is_some_and(|version| version < 120) {
         project

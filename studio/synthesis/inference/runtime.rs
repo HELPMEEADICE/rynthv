@@ -62,6 +62,11 @@ impl<'a> ModelRuntime<'a> {
     }
 
     pub fn execute(&mut self, index: usize, input: &Sequence, flush: bool) -> Result<Sequence> {
+        self.tree
+            .inference_scope(|| self.execute_node(index, input, flush))
+    }
+
+    fn execute_node(&mut self, index: usize, input: &Sequence, flush: bool) -> Result<Sequence> {
         crate::synthesis::execution::checkpoint()?;
         input.validate()?;
         let tree = self.tree;
@@ -301,9 +306,9 @@ impl<'a> ModelRuntime<'a> {
         match &self.tree.node(index)?.module {
             PreparedModule::Conditional(_)
             | PreparedModule::Gated(_)
-            | PreparedModule::SamplerNetwork => {
-                self.composite(index, input, Some(condition), None, flush)
-            }
+            | PreparedModule::SamplerNetwork => self
+                .tree
+                .inference_scope(|| self.composite(index, input, Some(condition), None, flush)),
             _ => Err(VoiceError::new(
                 "This operator does not accept a conditioning stream",
             )),
@@ -320,7 +325,9 @@ impl<'a> ModelRuntime<'a> {
         flush: bool,
     ) -> Result<Sequence> {
         crate::synthesis::execution::checkpoint()?;
-        self.composite(index, input, Some(condition), Some(projection), flush)
+        self.tree.inference_scope(|| {
+            self.composite(index, input, Some(condition), Some(projection), flush)
+        })
     }
 }
 

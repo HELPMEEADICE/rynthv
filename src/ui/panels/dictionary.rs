@@ -68,7 +68,7 @@ pub(super) fn show(app: &mut App, ui: &mut Ui, viewport_height: f32) {
                 ui.selectable_value(&mut selected, String::new(), tr!("（继承音轨默认值）"));
                 for (name, dictionary) in &app.editor.project.dictionaries {
                     ui.selectable_value(&mut selected, name.clone(), name)
-                        .on_hover_text(dictionary.language.label());
+                        .on_hover_text(dictionary.language_label());
                 }
             });
         if selected != original {
@@ -117,7 +117,7 @@ pub(super) fn show(app: &mut App, ui: &mut Ui, viewport_height: f32) {
             }
         });
         if let Some(dictionary) = app.editor.project.dictionaries.get(&name) {
-            ui.weak(trf!("{} · 保存在当前工程", dictionary.language.label()));
+            ui.weak(trf!("{} · 保存在当前工程", dictionary.language_label()));
         }
     });
     ui.painter().hline(

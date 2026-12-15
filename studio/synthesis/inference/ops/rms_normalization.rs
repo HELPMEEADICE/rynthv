@@ -47,6 +47,9 @@ impl RmsNorm {
             .ok_or(MatrixError::InvalidShape)?;
         check_length("RMS normalization input", length, input.len())?;
         check_length("RMS normalization output", length, output.len())?;
+        if frames != 0 {
+            super::super::compute::record_cpu("rms_normalization", "CPU feature conversion");
+        }
         for (input, output) in input
             .chunks_exact(self.channels)
             .zip(output.chunks_exact_mut(self.channels))

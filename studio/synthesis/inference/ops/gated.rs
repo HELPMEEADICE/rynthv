@@ -90,6 +90,9 @@ fn activate_projected_execution(
     {
         return Ok(());
     }
+    if legacy && !output.is_empty() {
+        super::super::compute::record_cpu("gated_activation", super::super::NATIVE_MATH);
+    }
     let cancellation = execution::current();
     parallel::for_frames(output, channels, |first, target| {
         let start = first * projected_channels;

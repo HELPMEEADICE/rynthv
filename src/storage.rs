@@ -9,9 +9,11 @@ use std::{
     path::Path,
 };
 
+#[path = "../studio/storage/audio.rs"]
+mod audio;
 mod identity;
 mod project_size;
-mod svp_v153;
+mod sv1;
 mod transaction;
 #[cfg(not(target_arch = "wasm32"))]
 pub use transaction::ProjectFile;
@@ -51,25 +53,16 @@ pub fn load(path: &Path) -> Result<LoadedProject, String> {
 pub fn decode_project(bytes: &[u8]) -> Result<LoadedProject, String> {
     check_project_size(bytes.len() as u64)?;
     let mut project: Project =
-        serde_json::from_slice(bytes).map_err(|e| trf!("SVP 解析失败：{}", e))?;
+        serde_json::from_slice(svp_json(bytes)).map_err(|e| trf!("SVP 解析失败：{}", e))?;
+    validate_header(&project)?;
+    let imported = project.version <= SV1_VERSION_MAX;
+    // Optimistic writes compare the original file, including any BOM or terminator.
     let revision = Revision::of(bytes);
-    let imported = match project.version {
-        SVP_VERSION => false,
-        svp_v153::VERSION => true,
-        version => {
-            return Err(trf!(
-                "不支持 SVP 版本 {}，可打开 {} 或导入 {}",
-                version,
-                SVP_VERSION,
-                svp_v153::VERSION
-            ));
-        }
-    };
-    validate_time(&project.time)?;
     identity::complete(&mut project, revision);
     if imported {
-        svp_v153::import(&mut project)?;
+        sv1::import(&mut project)?;
     }
+    audio::load(&mut project)?;
     validate_content(&project)?;
     project.tracks.sort_by_key(|t| t.disp_order);
     sort_notes(&mut project);
@@ -81,17 +74,6 @@ pub fn decode_project(bytes: &[u8]) -> Result<LoadedProject, String> {
 }
 
 pub fn resolve_project_paths(project: &mut Project, parent: &Path) {
-    if let Some(destination) = project.render_config.get_mut("destination")
-        && let Some(directory) = destination
-            .as_str()
-            .filter(|directory| !directory.is_empty())
-        && Path::new(directory).is_relative()
-    {
-        *destination = resolve_relative_clip(parent, Path::new(directory))
-            .to_string_lossy()
-            .into_owned()
-            .into();
-    }
     for track in &mut project.tracks {
         if let Some(clip) = track.instrumental.as_mut().and_then(|t| t.clip.as_mut())
             && clip.path.is_relative()
@@ -117,16 +99,47 @@ pub fn save(path: &Path, project: &Project) -> Result<(), String> {
 }
 
 pub fn validate(project: &Project) -> Result<(), String> {
-    if project.version != SVP_VERSION {
-        return Err(trf!("只能保存为 SVP {} 工程", SVP_VERSION));
+    validate_header(project)?;
+    validate_content(project)
+}
+
+fn validate_header(project: &Project) -> Result<(), String> {
+    let version = project.version;
+    if !(SVP_MIN_VERSION..=SVP_VERSION).contains(&version) {
+        return Err(trf!(
+            "支持的 SVP 版本为 {} 至 {}；文件版本为 {}。",
+            SVP_MIN_VERSION,
+            SVP_VERSION,
+            version
+        ));
     }
-    validate_time(&project.time)?;
+    validate_time(&project.time)
+}
+
+pub(crate) fn synchronize_audio_references(project: &mut Project) -> Result<(), String> {
+    validate_header(project)?;
+    audio::save(project);
+    Ok(())
+}
+
+pub(crate) fn prepare_svp(project: &mut Project) -> Result<(), String> {
+    synchronize_audio_references(project)?;
+    // Validate the final blick offsets and bounds, including edits made in seconds.
+    validate_content(project)?;
+    project.version = SVP_VERSION;
+    sort_notes(project);
+    Ok(())
+}
+
+#[cfg(target_os = "android")]
+pub(crate) fn restore_snapshot(project: &mut Project) -> Result<(), String> {
+    validate_header(project)?;
+    audio::load(project)?;
     validate_content(project)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn save_locked(path: &Path, project: &Project, overwrite: bool) -> Result<(), String> {
-    validate(project)?;
     let mut ordered = project.clone();
     let base = std::path::absolute(path).map_err(|e| e.to_string())?;
     let parent = base
@@ -141,14 +154,13 @@ fn save_locked(path: &Path, project: &Project, overwrite: bool) -> Result<(), St
             clip.path = relative;
         }
     }
-    sort_notes(&mut ordered);
+    prepare_svp(&mut ordered)?;
     atomic_write_policy(path, overwrite, |writer| write_ordered(writer, &ordered))
 }
 
 pub fn write_project(writer: impl Write, project: &Project) -> Result<(), String> {
-    validate(project)?;
     let mut ordered = project.clone();
-    sort_notes(&mut ordered);
+    prepare_svp(&mut ordered)?;
     write_ordered(writer, &ordered)
 }
 
@@ -314,11 +326,16 @@ fn validate_content(p: &Project) -> Result<(), String> {
         if name.trim().is_empty() || name != name.trim() {
             return bad(tr!("发音词典名称不能为空或包含首尾空白"));
         }
-        if dictionary.entries.iter().any(|(word, phones)| {
-            word.trim().is_empty()
-                || word != word.trim()
-                || phones.split_whitespace().next().is_none()
-        }) {
+        if dictionary
+            .xsampa_entries
+            .iter()
+            .any(|word| !dictionary.entries.contains_key(word))
+            || dictionary.entries.iter().any(|(word, phones)| {
+                word.trim().is_empty()
+                    || word != word.trim()
+                    || phones.split_whitespace().next().is_none()
+            })
+        {
             return bad(tr!("发音词典的字词或音素无效"));
         }
     }
@@ -343,7 +360,7 @@ fn validate_content(p: &Project) -> Result<(), String> {
             let Some(note_end) = note.onset.checked_add(note.duration) else {
                 return bad(tr!("音符时间或 MIDI 音高无效"));
             };
-            if note.duration <= 0 || !(0..=127).contains(&note.pitch) || !note.detune.is_finite() {
+            if note.duration <= 0 || !(0..=127).contains(&note.pitch) {
                 return bad(tr!("音符时间或 MIDI 音高无效"));
             }
             if note.rynthv_sv1_pitch.is_some_and(|pitch| !pitch.valid()) {
@@ -411,6 +428,11 @@ fn validate_content(p: &Project) -> Result<(), String> {
         }
     }
     for track in &p.tracks {
+        if track.extra.contains_key("rynthvInstrumental") {
+            return bad(tr!(
+                "工程包含已停用的 rynthvInstrumental 伴奏，无法安全打开"
+            ));
+        }
         if track.audio_clip().is_some_and(|c| !c.valid()) {
             return bad(tr!("伴奏文件路径或时间范围无效"));
         }
@@ -433,7 +455,7 @@ fn validate_content(p: &Project) -> Result<(), String> {
             let Some(bounds) = groups.get(r.group_id.as_str()) else {
                 return bad(tr!("存在悬空音符组引用"));
             };
-            if r.blick_absolute_begin < 0
+            if r.blick_absolute_end < -1
                 || (r.blick_absolute_end != -1 && r.blick_absolute_end < r.blick_absolute_begin)
             {
                 return bad(tr!("片段可见范围无效"));

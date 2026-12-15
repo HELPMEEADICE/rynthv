@@ -1,4 +1,4 @@
-use super::units::*;
+use super::{svp_options::*, units::*};
 use crate::model::{
     Automation, Extra, Group, GroupRef, Note, Project, QUARTER, Track, pitch::PitchControl,
 };
@@ -24,18 +24,20 @@ pub struct NoteInput {
 
 impl From<&Note> for NoteInput {
     fn from(note: &Note) -> Self {
+        let mut extensions = synthesis_extensions(&note.extra);
+        extensions.remove("detune");
         Self {
             id: note.id,
             onset: LocalBlick(note.onset),
             duration: note.duration,
             pitch: note.pitch,
-            detune: note.detune,
+            detune: note.detune_cents() as f32,
             lyrics: note.lyrics.clone(),
             phonemes: note.phonemes.clone(),
             musical_type: note.musical_type.clone(),
             sv1_pitch: note.rynthv_sv1_pitch,
             attributes: synthesis_extensions(&note.attributes),
-            extensions: synthesis_extensions(&note.extra),
+            extensions,
         }
     }
 }
@@ -250,25 +252,6 @@ impl OwnerInput {
         group: &Group,
         voice_identity: Option<&str>,
     ) -> Self {
-        let mut output_options = synthesis_extensions(&project.render_config);
-        for key in [
-            "destination",
-            "filename",
-            "exportMixDown",
-            "exportPitch",
-            "bitDepth",
-            "sampleRate",
-            "numChannels",
-            "aspirationFormat",
-            "bypassPan",
-            "bypassGain",
-            "bypassEffects",
-        ] {
-            output_options.remove(key);
-        }
-        let mut track_options = synthesis_extensions(&track.extra);
-        // The editor's export enable switch is not a neural model input.
-        track_options.remove("renderEnabled");
         Self {
             group_id: group.uuid.clone(),
             content_offset: GlobalBlick(reference.blick_offset),
@@ -303,14 +286,14 @@ impl OwnerInput {
                 instance_options: reference_extensions(&reference.extra),
                 track_default_database: track.main_ref.database.clone(),
                 track_default_options: reference_extensions(&track.main_ref.extra),
-                track_options,
+                track_options: track_extensions(&track.extra),
                 dictionary: project.dictionary_for(track, reference).cloned(),
             },
             tempo: TempoMapping::new(project),
             // Synthesis coverage is native PCM time; export format conversion
             // does not invalidate neural inference or interrupt preview.
             sample_rate: crate::synthesis::score::SAMPLE_RATE,
-            output_options,
+            output_options: render_extensions(&project.render_config),
             project_options: project_extensions(&project.extra),
         }
     }
@@ -353,41 +336,4 @@ impl OwnerInput {
             sample_rate: self.sample_rate,
         })
     }
-}
-
-fn synthesis_extensions(extra: &Extra) -> Extra {
-    extra
-        .iter()
-        .filter(|(key, _)| key.as_str() != "scriptData")
-        .map(|(key, value)| (key.clone(), value.clone()))
-        .collect()
-}
-
-fn group_extensions(extra: &Extra) -> Extra {
-    let mut options = synthesis_extensions(extra);
-    // Scale highlighting changes the editor grid, not the rendered pitch.
-    options.remove("musicalScale");
-    options
-}
-
-fn reference_extensions(extra: &Extra) -> Extra {
-    let mut options = synthesis_extensions(extra);
-    options.remove("timestampLMR");
-    options.remove("timestampLRSR");
-    options
-}
-
-fn project_extensions(extra: &Extra) -> Extra {
-    let mut options = synthesis_extensions(extra);
-    // Linking room controls is editor state; retain unsupported mixer fields
-    // so they cannot silently disappear from synthesis validation.
-    if let Some(Value::Object(mixer)) = options.get_mut("projectMixer") {
-        if mixer.get("linkRoomSettings").is_some_and(Value::is_boolean) {
-            mixer.remove("linkRoomSettings");
-        }
-        if mixer.is_empty() {
-            options.remove("projectMixer");
-        }
-    }
-    options
 }

@@ -92,7 +92,8 @@ impl Workstation {
                         .transpose()?
                         .unwrap_or(0.0),
                     duration_seconds: audio.duration_seconds(),
-                    source_offset_seconds: 0.0,
+                    trim_begin_seconds: None,
+                    trim_end_seconds: None,
                 };
                 if !clip.valid() {
                     return Err(invalid("Invalid accompaniment placement"));
@@ -128,16 +129,19 @@ impl Workstation {
                     .audio_clip()
                     .ok_or_else(|| invalid("Track has no accompaniment clip"))?
                     .clone();
-                let fields = [
-                    ("offset", &mut clip.onset_seconds),
-                    ("source-offset", &mut clip.source_offset_seconds),
-                    ("duration", &mut clip.duration_seconds),
-                ];
-                for (key, field) in fields {
-                    if let Some(value) = call.get(key) {
-                        *field = target::number(value)?;
-                    }
+                let seconds = |name| call.get(name).map(target::number).transpose();
+                let (begin, end) = clip.window();
+                let start = seconds("offset")?.unwrap_or(begin);
+                let source = seconds("source-offset")?.unwrap_or(begin - clip.onset_seconds);
+                let duration = seconds("duration")?.unwrap_or(end - begin);
+                if source < 0.0 || source >= clip.duration_seconds || duration <= 0.0 {
+                    return Err(invalid("Invalid accompaniment time range"));
                 }
+                // SVP stores the full source duration, with the audible region on the reference.
+                clip.onset_seconds = start - source;
+                clip.trim_begin_seconds = (source > 0.0).then_some(start);
+                clip.trim_end_seconds =
+                    (source + duration < clip.duration_seconds).then_some(start + duration);
                 if !clip.valid() {
                     return Err(invalid("Invalid accompaniment time range"));
                 }

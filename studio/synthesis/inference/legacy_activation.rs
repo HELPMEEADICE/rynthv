@@ -70,5 +70,8 @@ pub(crate) fn execute(
         }
         other => return other.execute(input, output),
     }
+    if !input.is_empty() {
+        super::compute::record_cpu("activation", super::NATIVE_MATH);
+    }
     Ok(())
 }

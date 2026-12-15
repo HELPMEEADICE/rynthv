@@ -43,7 +43,10 @@ impl Backend {
 }
 
 #[derive(Clone)]
-pub struct Session(Arc<Inner>);
+pub struct Session {
+    inner: Arc<Inner>,
+    cpu_reason: Option<&'static str>,
+}
 
 struct Inner {
     requested: Backend,
@@ -83,7 +86,7 @@ impl Session {
                 }
             }
         };
-        Self(Arc::new(Inner {
+        Self::from_inner(Inner {
             requested,
             adapters,
             device,
@@ -91,11 +94,11 @@ impl Session {
             initialization_ms: started.elapsed().as_secs_f64() * 1000.0,
             activity: Mutex::default(),
             timestamps: AtomicBool::new(false),
-        }))
+        })
     }
 
     pub(crate) fn unavailable(requested: Backend, reason: String) -> Self {
-        Self(Arc::new(Inner {
+        Self::from_inner(Inner {
             requested,
             adapters: Vec::new(),
             device: None,
@@ -103,35 +106,49 @@ impl Session {
             initialization_ms: 0.0,
             activity: Mutex::default(),
             timestamps: AtomicBool::new(false),
-        }))
+        })
+    }
+
+    fn from_inner(inner: Inner) -> Self {
+        Self {
+            inner: Arc::new(inner),
+            cpu_reason: None,
+        }
+    }
+
+    fn inference_device(&self) -> Option<&Arc<Device>> {
+        self.inner
+            .device
+            .as_ref()
+            .filter(|_| self.cpu_reason.is_none())
     }
 
     pub fn adapters(&self) -> &[AdapterInfo] {
-        &self.0.adapters
+        &self.inner.adapters
     }
 
     pub fn status(&self) -> Status {
         Status {
-            requested: self.0.requested,
-            device: self.0.device.as_deref().map(Device::info),
+            requested: self.inner.requested,
+            device: self.inner.device.as_deref().map(Device::info),
             error: self
-                .0
+                .inner
                 .device
                 .as_deref()
                 .and_then(Device::error)
-                .or_else(|| self.0.initialization_error.clone()),
-            initialization_ms: self.0.initialization_ms,
+                .or_else(|| self.inner.initialization_error.clone()),
+            initialization_ms: self.inner.initialization_ms,
         }
     }
 
     pub fn check(&self) -> Result<(), String> {
-        if self.0.requested != Backend::WebGpu {
+        if self.inner.requested != Backend::WebGpu {
             return Ok(());
         }
-        match &self.0.device {
+        match &self.inner.device {
             Some(device) => device.error().map_or(Ok(()), Err),
             None => Err(self
-                .0
+                .inner
                 .initialization_error
                 .clone()
                 .unwrap_or_else(|| "No WebGPU inference device".into())),
@@ -143,28 +160,28 @@ impl Session {
     }
 
     pub(crate) fn prune_weights(&self) {
-        if let Some(device) = &self.0.device {
+        if let Some(device) = &self.inner.device {
             device.prune_weights();
         }
     }
 
     #[cfg(all(target_os = "android", feature = "gui"))]
     pub(crate) fn device_lost(&self) -> bool {
-        self.0.device.as_deref().is_some_and(Device::is_lost)
+        self.inner.device.as_deref().is_some_and(Device::is_lost)
     }
 
     #[cfg(feature = "synth-profile")]
     pub fn enable_timestamps(&self) {
-        self.0.timestamps.store(true, Ordering::Relaxed);
+        self.inner.timestamps.store(true, Ordering::Relaxed);
     }
 
     pub fn diagnostics(&self) -> Diagnostics {
-        self.describe(self.0.activity.lock().unwrap().clone())
+        self.describe(self.inner.activity.lock().unwrap().clone())
     }
 
     /// Capture one measurement while retaining device resources for the next render.
     pub fn take_diagnostics(&self) -> Diagnostics {
-        self.describe(std::mem::take(&mut *self.0.activity.lock().unwrap()))
+        self.describe(std::mem::take(&mut *self.inner.activity.lock().unwrap()))
     }
 
     fn describe(&self, activity: Activity) -> Diagnostics {
@@ -187,16 +204,25 @@ impl Session {
     /// Compile every WGSL entry point with the selected device's backend.
     pub fn validate_shaders(&self) -> Result<Vec<&'static str>, String> {
         self.check()?;
-        let device = self.0.device.as_ref().ok_or("No WebGPU inference device")?;
+        let device = self
+            .inner
+            .device
+            .as_ref()
+            .ok_or("No WebGPU inference device")?;
         super::gpu::validate(device)
     }
 
     fn meets_gpu_threshold(&self, work: usize, minimum: usize) -> bool {
         work >= minimum
-            || match self.0.requested {
+            || match self.inner.requested {
                 Backend::Auto => false,
                 Backend::WebGpu if cfg!(target_arch = "wasm32") => {
-                    self.0.activity.lock().unwrap().completed_gpu_submissions == 0
+                    self.inner
+                        .activity
+                        .lock()
+                        .unwrap()
+                        .completed_gpu_submissions
+                        == 0
                 }
                 _ => true,
             }
@@ -204,7 +230,7 @@ impl Session {
 
     fn record_cpu(&self, operator: &'static str, reason: &'static str) {
         *self
-            .0
+            .inner
             .activity
             .lock()
             .unwrap()
@@ -233,12 +259,14 @@ pub(super) fn accelerate(
     let Some(session) = current() else {
         return Ok(false);
     };
-    let Some(device) = &session.0.device else {
+    let Some(device) = session.inference_device() else {
         session.check().map_err(MatrixError::Compute)?;
         if let Some(operator) = operator {
             session.record_cpu(
                 operator,
-                if session.0.requested == Backend::Cpu {
+                if let Some(reason) = session.cpu_reason {
+                    reason
+                } else if session.inner.requested == Backend::Cpu {
                     "CPU selected"
                 } else {
                     "GPU unavailable"
@@ -247,7 +275,7 @@ pub(super) fn accelerate(
         }
         return Ok(false);
     };
-    if !device.is_available() && session.0.requested == Backend::Auto {
+    if !device.is_available() && session.inner.requested == Backend::Auto {
         if let Some(operator) = operator {
             session.record_cpu(operator, "GPU execution unavailable");
         }
@@ -265,21 +293,31 @@ pub(super) fn accelerate(
         }
         return Ok(false);
     }
-    let mut batch = Batch::new(device, session.0.timestamps.load(Ordering::Relaxed))?;
+    let mut batch = Batch::new(device, session.inner.timestamps.load(Ordering::Relaxed))?;
     let result = run(&mut batch);
-    session.0.activity.lock().unwrap().merge(batch.activity());
+    session
+        .inner
+        .activity
+        .lock()
+        .unwrap()
+        .merge(batch.activity());
     result.map(|()| true)
 }
 
 pub(super) fn record_readback(device: &Arc<Device>, batch: &Batch<'_>) {
     if let Some(session) = current()
         && session
-            .0
+            .inner
             .device
             .as_ref()
             .is_some_and(|current| Arc::ptr_eq(current, device))
     {
-        session.0.activity.lock().unwrap().merge(batch.activity());
+        session
+            .inner
+            .activity
+            .lock()
+            .unwrap()
+            .merge(batch.activity());
     }
 }
 
@@ -287,9 +325,7 @@ pub(super) fn record_readback(device: &Arc<Device>, batch: &Batch<'_>) {
 pub(super) fn can_append_gpu(lengths: &[usize]) -> bool {
     current().is_some_and(|session| {
         session
-            .0
-            .device
-            .as_ref()
+            .inference_device()
             .is_some_and(|device| device.is_available() && device.fits(lengths))
     })
 }
@@ -303,17 +339,30 @@ pub(super) fn has_gpu() -> bool {
         current
             .borrow()
             .as_ref()
-            .and_then(|session| session.0.device.as_deref())
-            .is_some_and(Device::is_available)
+            .and_then(Session::inference_device)
+            .is_some_and(|device| device.is_available())
     })
 }
 
 #[cfg(target_os = "android")]
 pub(super) fn gpu_storage_budget() -> Option<u64> {
     CURRENT.with_borrow(|current| {
-        let device = current.as_ref()?.0.device.as_ref()?;
+        let device = current.as_ref()?.inference_device()?;
         Some(device.storage_budget())
     })
+}
+
+/// Restrict this part of a render to CPU kernels while keeping its activity
+/// and any child workers attached to the selected device session.
+pub fn cpu_scope<T>(reason: &'static str, run: impl FnOnce() -> T) -> T {
+    let Some(mut session) = current() else {
+        return run();
+    };
+    if session.cpu_reason.is_some() {
+        return run();
+    }
+    session.cpu_reason = Some(reason);
+    scope(Some(session), run)
 }
 
 pub fn scope<T>(session: Option<Session>, run: impl FnOnce() -> T) -> T {

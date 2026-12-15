@@ -42,16 +42,13 @@ pub(super) fn complete(project: &mut Project, revision: Revision) {
         .flat_map(|group| &group.notes)
         .filter_map(|note| u64::from_str_radix(&note.uuid, 16).ok())
         .collect();
-    let mut encountered = HashSet::new();
     let groups = project
         .library
         .iter_mut()
         .chain(project.tracks.iter_mut().map(|track| &mut track.main_group));
     for (index, group) in groups.enumerate() {
         for (slot, note) in group.notes.iter_mut().enumerate() {
-            let duplicate = note.uuid.len() == 16
-                && u64::from_str_radix(&note.uuid, 16).is_ok_and(|id| !encountered.insert(id));
-            if note.uuid.is_empty() || duplicate {
+            if note.uuid.is_empty() {
                 let id = (0..)
                     .map(|attempt| generated("note", index, slot, attempt).as_u64_pair().0)
                     .find(|&id| notes.insert(id))
@@ -103,7 +100,6 @@ pub(super) fn complete(project: &mut Project, revision: Revision) {
 
 pub(super) fn validate(project: &Project) -> Result<(), String> {
     let mut ids = HashSet::new();
-    let mut note_ids = HashSet::new();
     let mut check = |value: &str, kind: &str| {
         let id =
             uuid::Uuid::parse_str(value).map_err(|_| trf!("工程校验失败：{} UUID 无效", kind))?;
@@ -119,14 +115,20 @@ pub(super) fn validate(project: &Project) -> Result<(), String> {
         .chain(project.tracks.iter().map(|track| &track.main_group))
     {
         check(&group.uuid, tr!("音符组"))?;
+        // Studio can copy notes into a new group with their original UUIDs.
+        // Compare within the definition using the CLI selector's case rules.
+        let mut note_ids = HashSet::new();
         for note in &group.notes {
-            if note.uuid.len() != 16 || !note.uuid.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-                return Err(tr!("工程校验失败：音符 UUID 必须为 16 位十六进制标识").into());
+            if note.uuid.trim().is_empty() {
+                return Err(tr!("工程校验失败：音符 UUID 无效").into());
             }
-            let id = u64::from_str_radix(&note.uuid, 16)
-                .map_err(|_| tr!("工程校验失败：音符 UUID 无效"))?;
-            if !note_ids.insert(id) {
-                return Err(tr!("工程校验失败：音符 UUID 重复").into());
+            if !note_ids.insert(note.uuid.to_ascii_lowercase()) {
+                return Err(format!(
+                    "{} ({} / {})",
+                    tr!("工程校验失败：音符 UUID 重复"),
+                    group.uuid,
+                    note.uuid
+                ));
             }
         }
     }

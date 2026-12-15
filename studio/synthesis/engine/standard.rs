@@ -169,10 +169,18 @@ impl StandardRenderer {
                 note_errors: Default::default(),
             }
         } else {
-            match &mut self.backend {
-                Backend::R1(bank) => r1_sections::render(bank, &clean, cancel, &mut observer)?,
-                Backend::R2(renderer) => r2::render(renderer, &clean, cancel, &mut observer)?,
-            }
+            let (operator, audio) = match &mut self.backend {
+                Backend::R1(bank) => (
+                    "r1_std",
+                    r1_sections::render(bank, &clean, cancel, &mut observer)?,
+                ),
+                Backend::R2(renderer) => (
+                    "r2_std",
+                    r2::render(renderer, &clean, cancel, &mut observer)?,
+                ),
+            };
+            crate::synthesis::inference::compute::record_cpu(operator, "Standard voice renderer");
+            audio
         };
         audio.note_errors.extend(errors);
         execution::checkpoint()?;

@@ -5,6 +5,7 @@ use super::{
 use crate::synthesis::{
     engine::{self, RenderStage, progressive},
     execution,
+    inference::compute,
     plan::OwnerId,
     render_cache::{Completion, RenderJob},
     rendered::RenderedClip,
@@ -165,6 +166,9 @@ pub(super) fn run(
                 let zero = job.request.input.experiments.settings.zero_gru_weights;
                 let result = execution::render_scope(job.cancellation(), zero, || {
                     execution::checkpoint()?;
+                    if let Some(session) = compute::current() {
+                        session.check().map_err(VoiceError::new)?;
+                    }
                     score::validate_voice(&job.request.input, &name, &version, &database_id)?;
                     let report = |stage| {
                         checkpoint(&mut state, &commands, &events, owner, stage)?;

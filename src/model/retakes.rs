@@ -22,13 +22,15 @@ pub enum RetakeComponent {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase")]
 pub struct Take {
     pub id: u32,
     pub seed_duration: u32,
     pub seed_pitch: u32,
     pub seed_timbre: u32,
     pub liked: bool,
+    #[serde(flatten)]
+    pub extra: Extra,
 }
 
 impl Take {
@@ -64,12 +66,14 @@ impl Take {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(rename_all = "camelCase")]
 pub struct TakeSet {
     pub active_take_id: u32,
     pub takes: Vec<Take>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub script_data: Option<Value>,
+    #[serde(flatten)]
+    pub extra: Extra,
 }
 
 impl Default for TakeSet {
@@ -78,6 +82,7 @@ impl Default for TakeSet {
             active_take_id: 0,
             takes: vec![Take::default()],
             script_data: None,
+            extra: Extra::new(),
         }
     }
 }
@@ -107,11 +112,8 @@ impl TakeSet {
         if !ids.contains(&self.active_take_id) {
             return Err(tr!("当前重录采样不存在").into());
         }
-        let Some(default) = self.takes.iter().find(|take| take.id == 0) else {
+        if !ids.contains(&0) {
             return Err(tr!("重录采样缺少默认采样").into());
-        };
-        if default.seeds() != RetakeSeeds::default() {
-            return Err(tr!("默认采样的随机种子必须为零").into());
         }
         Ok(())
     }

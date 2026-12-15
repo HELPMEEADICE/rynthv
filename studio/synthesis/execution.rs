@@ -83,7 +83,7 @@ pub(crate) fn render_scope<T>(
 ) -> T {
     let render = || scope_gru_weights(zero_gru_weights, || scope(cancellation, run));
     if zero_gru_weights {
-        super::inference::compute::scope(None, render)
+        super::inference::compute::cpu_scope("zero GRU weights enabled", render)
     } else {
         render()
     }

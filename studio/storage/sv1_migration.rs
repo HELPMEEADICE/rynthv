@@ -1,13 +1,11 @@
 mod evaluator;
 use crate::model::{
-    Automation, Group, Note, PitchControl, PitchCurve, PitchPoint, Project, QUARTER, TakeSet,
-    TimeAxis,
+    Automation, Group, Note, PitchControl, PitchCurve, PitchPoint, Project, QUARTER,
+    SV1_VERSION_MAX, TakeSet, TimeAxis,
 };
 use evaluator::ReferencePitch;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
-
-pub const SV1_VERSION_MAX: i32 = 179;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Sv1MigrationOptions {

@@ -1,10 +1,30 @@
 use crate::model::{
-    Extra, GroupRef, Note, PhonemeAttributes, PhonemeParameter, Sv1Pitch, VocalModeComponent,
+    Extra, GroupRef, Note, PhonemeAttributes, PhonemeParameter, Project, Sv1Pitch,
+    VocalModeComponent,
 };
 use crate::trf;
 use serde_json::{Map, Value, json};
 
-pub(super) fn import_reference(reference: &mut GroupRef) {
+pub(super) fn import(project: &mut Project) -> Result<(), String> {
+    for group in project
+        .library
+        .iter_mut()
+        .chain(project.tracks.iter_mut().map(|track| &mut track.main_group))
+    {
+        for note in &mut group.notes {
+            import_note(note)
+                .map_err(|error| trf!("SVP 音符组 {} · {}：{}", group.name, note.lyrics, error))?;
+        }
+    }
+    for track in &mut project.tracks {
+        for reference in std::iter::once(&mut track.main_ref).chain(&mut track.groups) {
+            import_reference(reference);
+        }
+    }
+    Ok(())
+}
+
+fn import_reference(reference: &mut GroupRef) {
     if let Some(database) = reference.database.as_object_mut()
         && database.get("backendType").and_then(Value::as_str) == Some("SVR2AI")
         && database
@@ -47,7 +67,7 @@ pub(super) fn import_reference(reference: &mut GroupRef) {
     }
 }
 
-pub(super) fn import_note(note: &mut Note) -> Result<(), String> {
+fn import_note(note: &mut Note) -> Result<(), String> {
     remove_takes(&mut note.extra);
     let generated = match note.extra.remove("systemAttributes") {
         Some(Value::Object(fields)) => fields,

@@ -17,7 +17,7 @@
 | `0` | — | 成功（或显示 help/version） |
 | `1` | I/O 失败 | 检查 stdout/文件写权限或子进程管道状态 |
 | `2` | `USAGE`、`INPUT_INVALID`、`LYRIC_COUNT` | 查询 `schema <cmd> --json` 修正参数；`LYRIC_COUNT` 按 `details.notes` 与 `details.syllables` 重切词 |
-| `3` | `PROJECT_IMPORT_REQUIRED` | 对 SVP 153 执行 `project clone` 转为 SVP 196 后再编辑 |
+| `3` | `PROJECT_IMPORT_REQUIRED` | 对 SVP 113–179 执行 `project clone` 另存为 SVP 204 后再编辑 |
 | `3` | `SHARED_GROUP` | 先 `group independent`（并重新 `note list`）或显式加 `--shared` |
 | `3` | `VOICE_NOT_FOUND` / `VOICE_NOT_ASSIGNED` | `voice list` 查询 `database_id` 并执行 `voice assign` |
 | `3` | `MODEL_CONTEXT_REQUIRED` | 执行 `voice context <voice_id> --input context.json` |

@@ -84,7 +84,7 @@ impl RangeNormalizer {
         output: &mut [f32],
         clip: bool,
     ) -> Result<(), RangeError> {
-        self.check_buffers(input, output)?;
+        self.begin_conversion(input, output)?;
         for (position, (&value, target)) in input.iter().zip(output.iter_mut()).enumerate() {
             *target = self.normalize_value(position % self.channels(), value, clip);
         }
@@ -92,7 +92,7 @@ impl RangeNormalizer {
     }
 
     pub fn denormalize(&self, input: &[f32], output: &mut [f32]) -> Result<(), RangeError> {
-        self.check_buffers(input, output)?;
+        self.begin_conversion(input, output)?;
         for (position, (&value, target)) in input.iter().zip(output.iter_mut()).enumerate() {
             *target = self.denormalize_value(position % self.channels(), value);
         }
@@ -106,7 +106,7 @@ impl RangeNormalizer {
         output: &mut [f32],
         clip: bool,
     ) -> Result<(), RangeError> {
-        self.check_buffers(input, output)?;
+        self.begin_conversion(input, output)?;
         for (position, (&value, target)) in input.iter().zip(output.iter_mut()).enumerate() {
             let channel = position % self.channels();
             let lower = self.minimum[channel];
@@ -159,10 +159,13 @@ impl RangeNormalizer {
         }
     }
 
-    fn check_buffers(&self, input: &[f32], output: &[f32]) -> Result<(), RangeError> {
+    fn begin_conversion(&self, input: &[f32], output: &[f32]) -> Result<(), RangeError> {
         if input.len() != output.len() || !input.len().is_multiple_of(self.channels()) {
             Err(RangeError::InvalidLength)
         } else {
+            if !input.is_empty() {
+                super::super::compute::record_cpu("range_normalizer", "CPU feature conversion");
+            }
             Ok(())
         }
     }

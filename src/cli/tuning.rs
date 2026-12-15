@@ -355,11 +355,10 @@ impl Workstation {
                                 .map_err(|error| invalid(error.to_string()))?
                         }
                         "detune" => {
-                            note.detune = value
-                                .as_f64()
-                                .map(|value| value as f32)
-                                .filter(|value| value.is_finite())
-                                .ok_or_else(|| invalid("Detune must be a finite number of cents"))?
+                            if value.as_f64().is_none_or(|v| !(v as f32).is_finite()) {
+                                return Err(invalid("Detune must be a finite number of cents"));
+                            }
+                            note.extra.insert(key.clone(), value.clone());
                         }
                         "evenSyllableDuration" if !value.is_null() && !value.is_boolean() => {
                             return Err(invalid("evenSyllableDuration must be boolean"));

@@ -3,6 +3,8 @@ pub mod note_issues;
 mod publication;
 mod sections;
 mod standard_sections;
+#[path = "../../../src/synthesis/plan/svp_options.rs"]
+mod svp_options;
 mod units;
 
 pub use input::*;

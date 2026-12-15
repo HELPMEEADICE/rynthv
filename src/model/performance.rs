@@ -60,11 +60,12 @@ impl NotePerformance {
     pub const VIBRATO_MAX: f64 = 2.0;
     pub const RAP_TONE_MIN: f32 = -5.0;
     pub const RAP_TONE_MAX: f32 = 1.0;
-    pub const RAP_INTONATION_MIN: f32 = -0.5;
-    pub const RAP_INTONATION_MAX: f32 = 0.5;
+    pub const RAP_INTONATION_MIN: f32 = -0.75;
+    pub const RAP_INTONATION_MAX: f32 = 0.75;
 
     pub fn from_note(note: &Note) -> Result<Self, String> {
         Self::read_accent(&note.extra)?;
+        read_number(&note.extra, "detune", 0.0)?;
         Self::from_parts(&note.musical_type, &note.attributes)
     }
 
@@ -105,7 +106,7 @@ impl NotePerformance {
             return Err(tr!("说唱音调必须为 -5 到 1 之间的有限数值").into());
         }
         if !Self::valid_rap_intonation(self.r_intonation) {
-            return Err(tr!("说唱语调必须为 -0.5 到 0.5 之间的有限数值").into());
+            return Err(tr!("说唱语调必须为 -0.75 到 0.75 之间的有限数值").into());
         }
         Ok(())
     }

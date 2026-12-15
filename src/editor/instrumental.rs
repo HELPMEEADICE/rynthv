@@ -49,7 +49,10 @@ impl Editor {
             .and_then(|t| t.instrumental.as_mut())
             .and_then(|t| t.clip.as_mut())
         {
-            clip.onset_seconds = seconds.max(0.0);
+            let delta = seconds.max(0.0) - clip.window().0;
+            clip.onset_seconds += delta;
+            clip.trim_begin_seconds = clip.trim_begin_seconds.map(|value| value + delta);
+            clip.trim_end_seconds = clip.trim_end_seconds.map(|value| value + delta);
         }
     }
 }

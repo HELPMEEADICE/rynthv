@@ -233,7 +233,7 @@ pub(super) fn note_json(note: &Note, reference: &GroupRef, time: &TimeAxis) -> V
         "onset_blick": global, "onset_beat": beats(global), "onset_seconds": time.seconds_at(global),
         "local_onset_blick": note.onset, "duration_blick": note.duration,
         "duration_seconds": time.seconds_at(end) - time.seconds_at(global),
-        "midi_pitch": note.pitch.saturating_add(reference.pitch_offset), "detune_cents": note.detune,
+        "midi_pitch": note.pitch.saturating_add(reference.pitch_offset), "detune_cents": note.detune_cents(),
         "lyric": note.lyrics, "phonemes": note.phonemes, "muted": note.muted(), "musical_type": note.musical_type
     })
 }

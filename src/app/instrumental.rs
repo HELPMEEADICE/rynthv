@@ -75,7 +75,7 @@ impl App {
             .iter()
             .find(|t| t.id == track)
             .and_then(|t| t.audio_clip());
-        let onset = clip.map_or(0.0, |c| c.onset_seconds);
+        let onset = clip.map_or(0.0, |c| c.window().0);
         let placement = clip.filter(|_| relink).cloned();
         self.synthesis
             .instrumentals
@@ -123,19 +123,21 @@ impl App {
         let import = self.audio_import.take().unwrap();
         self.synthesis.instrumentals.finish_import();
         let clip = if let Some(mut clip) = import.placement {
-            if duration <= clip.source_offset_seconds {
+            if duration <= clip.window().0 - clip.onset_seconds {
                 self.error = Some(tr!("文件的时长短于片段的源起点，无法重新链接").into());
                 self.status = tr!("重新链接音频失败").into();
                 return;
             }
             clip.path = import.path;
+            clip.duration_seconds = duration;
             clip
         } else {
             AudioClip {
                 path: import.path,
                 onset_seconds: import.onset,
                 duration_seconds: duration,
-                source_offset_seconds: 0.0,
+                trim_begin_seconds: None,
+                trim_end_seconds: None,
             }
         };
         self.editor.set_audio_clip(import.track, Some(clip));

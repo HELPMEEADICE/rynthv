@@ -44,7 +44,7 @@ pub struct Offline {
     cache: RenderCache,
     project: String,
     owner_ids: BTreeMap<String, OwnerId>,
-    note_ids: BTreeMap<String, u64>,
+    note_ids: BTreeMap<(String, String), u64>,
     revision: u64,
     #[cfg(target_arch = "wasm32")]
     recordings: preview::RecordingCache,
@@ -263,11 +263,12 @@ impl Offline {
             .chain(vocal.tracks.iter_mut().map(|track| &mut track.main_group))
         {
             for note in &mut group.notes {
-                note.id = *self.note_ids.entry(note.uuid.clone()).or_insert(note.id);
-                retained_ids.insert(note.uuid.clone());
+                let key = (group.uuid.clone(), note.uuid.clone());
+                note.id = *self.note_ids.entry(key.clone()).or_insert(note.id);
+                retained_ids.insert(key);
             }
         }
-        self.note_ids.retain(|uuid, _| retained_ids.contains(uuid));
+        self.note_ids.retain(|key, _| retained_ids.contains(key));
         let mut group_names = BTreeMap::new();
         let mut selected_groups = BTreeSet::new();
         for track in &mut vocal.tracks {
@@ -355,9 +356,11 @@ impl Offline {
                     && options.group.is_none()
                     && !options.vocals_only
                     && track.audio_clip().is_some_and(|clip| {
-                        range.as_ref().is_none_or(|range| {
-                            clip.onset_seconds < range.end && clip.end_seconds() > range.start
-                        })
+                        let (begin, end) = clip.window();
+                        end > begin.max(0.0)
+                            && range
+                                .as_ref()
+                                .is_none_or(|range| begin < range.end && end > range.start)
                     })
             })
             .collect();

@@ -5,7 +5,7 @@ use super::{
     stream_parameters::ParameterStream, stream_signals::SignalStream,
 };
 use crate::synthesis::{
-    inference::Sequence,
+    inference::{Sequence, compute},
     voice::{Result, VoiceError},
 };
 
@@ -100,6 +100,19 @@ impl NeuralStream<'_> {
         controls: Option<&Sequence>,
         final_batch: bool,
     ) -> Result<VocoderOutput> {
+        // The positional GRU and fused spectral heads also run outside ModelRuntime.
+        self.parameters
+            .stage
+            .tree
+            .inference_scope(|| self.process_batch(physical, controls, final_batch))
+    }
+
+    fn process_batch(
+        &mut self,
+        physical: &Sequence,
+        controls: Option<&Sequence>,
+        final_batch: bool,
+    ) -> Result<VocoderOutput> {
         #[cfg(feature = "synth-profile")]
         let _profile = crate::synthesis::profiling::span("vocoder.stream.process");
         if self.finished {
@@ -127,6 +140,9 @@ impl NeuralStream<'_> {
             return Err(VoiceError::new(
                 "Vocoder PCM and metadata frames do not align",
             ));
+        }
+        if primary.frames != 0 {
+            compute::record_cpu("vocoder_dsp", "CPU sample-rate excitation and filtering");
         }
         self.output_frames = self
             .output_frames

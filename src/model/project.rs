@@ -14,11 +14,12 @@ pub struct Note {
     pub onset: i64,
     pub duration: i64,
     pub pitch: i32,
-    #[serde(default)]
-    pub detune: f32,
     pub lyrics: String,
+    #[serde(default)]
     pub phonemes: String,
+    #[serde(default = "singing")]
     pub musical_type: String,
+    #[serde(default)]
     pub attributes: Extra,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rynthv_sv1_pitch: Option<Sv1Pitch>,
@@ -33,7 +34,6 @@ impl Note {
             onset,
             duration,
             pitch,
-            detune: 0.0,
             lyrics: "la".into(),
             phonemes: String::new(),
             musical_type: "singing".into(),
@@ -44,6 +44,7 @@ impl Note {
             ]),
             extra: BTreeMap::from([
                 ("accent".into(), json!("")),
+                ("detune".into(), json!(0)),
                 ("takes".into(), TakeSet::default().to_value()),
             ]),
         }
@@ -51,6 +52,12 @@ impl Note {
     pub fn renew_identity(&mut self) {
         self.id = new_id();
         self.uuid = fresh_note_uuid();
+    }
+    pub fn detune_cents(&self) -> f64 {
+        self.extra
+            .get("detune")
+            .and_then(Value::as_f64)
+            .unwrap_or_default()
     }
     pub fn muted(&self) -> bool {
         self.attributes
@@ -104,6 +111,18 @@ fn fresh_note_uuid() -> String {
     format!("{:016x}", uuid::Uuid::new_v4().as_u64_pair().0)
 }
 
+fn singing() -> String {
+    "singing".into()
+}
+
+fn unbounded() -> i64 {
+    -1
+}
+
+fn empty_database() -> Value {
+    json!({})
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Group {
@@ -112,6 +131,7 @@ pub struct Group {
     pub uuid: String,
     pub notes: Vec<Note>,
     pub parameters: BTreeMap<String, Automation>,
+    #[serde(default)]
     pub vocal_modes: BTreeMap<String, Automation>,
     #[serde(default)]
     pub pitch_controls: Vec<PitchControl>,
@@ -126,7 +146,10 @@ impl Group {
             notes: Vec::new(),
             parameters: Parameter::ALL
                 .into_iter()
-                .map(|p| (p.key().into(), Automation::default()))
+                .map(Parameter::key)
+                // Studio creates this lane even when no rap automation is used.
+                .chain(["rapIntonation"])
+                .map(|key| (key.into(), Automation::default()))
                 .collect(),
             vocal_modes: BTreeMap::new(),
             pitch_controls: Vec::new(),
@@ -143,12 +166,17 @@ pub struct GroupRef {
     pub uuid: String,
     #[serde(default, rename = "groupID")]
     pub group_id: String,
+    #[serde(default)]
     pub blick_absolute_begin: i64,
+    #[serde(default = "unbounded")]
     pub blick_absolute_end: i64,
+    #[serde(default)]
     pub blick_offset: i64,
+    #[serde(default)]
     pub pitch_offset: i32,
     #[serde(default)]
     pub mute: bool,
+    #[serde(default = "empty_database")]
     pub database: Value,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub system_pitch_delta: Option<std::sync::Arc<Automation>>,
@@ -214,11 +242,7 @@ pub struct Track {
     pub main_ref: GroupRef,
     pub groups: Vec<GroupRef>,
     pub mixer: Extra,
-    #[serde(
-        default,
-        rename = "rynthvInstrumental",
-        skip_serializing_if = "Option::is_none"
-    )]
+    #[serde(skip)]
     pub instrumental: Option<InstrumentalTrack>,
     #[serde(flatten)]
     pub extra: Extra,
@@ -267,6 +291,7 @@ pub struct Project {
     #[serde(default)]
     pub uuid: String,
     pub time: TimeAxis,
+    #[serde(default)]
     pub library: Vec<Group>,
     pub tracks: Vec<Track>,
     pub render_config: Extra,
@@ -288,7 +313,8 @@ impl Default for Project {
             library: Vec::new(),
             tracks: vec![Track::new(0)],
             render_config: BTreeMap::from([
-                ("destination".into(), json!("")),
+                ("destination".into(), json!("./")),
+                ("audioFormat".into(), json!("wav")),
                 ("filename".into(), json!(tr!("未命名"))),
                 ("numChannels".into(), json!(1)),
                 ("aspirationFormat".into(), json!("noAspiration")),
@@ -333,10 +359,11 @@ impl Project {
                         .unwrap_or(0)
                 }
             })
-            .chain(self.tracks.iter().filter_map(|t| {
-                t.audio_clip()
-                    .map(|c| self.time.position_at(c.end_seconds()))
-            }))
+            .chain(
+                self.tracks
+                    .iter()
+                    .filter_map(|t| t.audio_clip().map(|c| self.time.position_at(c.window().1))),
+            )
             .max()
             .unwrap_or(0)
     }

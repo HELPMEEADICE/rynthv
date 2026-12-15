@@ -17,7 +17,9 @@
 | batch、config | `batch apply/run`，`config show/set` |
 | 发现与诊断 | `capabilities`、`schema`、`doctor` |
 
-工程可用 `project inspect` 获取完整 SVP 内容，用 `project validate` 检查资源。已有 SVP 153 可读取、检查、渲染，编辑前用 `project clone original.svp editable.svp` 保存为 196。项目文件中的可往返扩展字段保留。若扩展需要尚未实现的合成器语义，引擎会给出错误。
+用 `project info` 查看源文件的 `svp_version` 和 `imported`，用 `project inspect` 获取完整 SVP 内容，用 `project validate` 检查资源。CLI 与桌面均保存为 SVP 204。SVP 180–204（包括 196）可直接编辑。SVP 113–179 作为导入工程读取，编辑前用 `project clone original.svp editable.svp` 另存为 204。克隆会生成新的工程 UUID。工程中的循环区间、导出设置和脚本数据会随文件保留。若扩展需要尚未实现的合成器语义，引擎会给出错误。
+
+伴奏使用 SVP 原生的 `mainRef.isInstrumental` 和 `mainRef.audio`。含已停用的私有字段 `rynthvInstrumental` 的工程会在打开时明确报错，以免重存时丢失伴奏。
 
 轨道 UUID 使用主引用 UUID。组选择器使用引用 UUID，`group list` 同时返回定义 UUID。克隆轨道会复制主定义，非主组保持链接。组拆分使用同一组定义的两个可见区间。合并要求同轨、相邻、同定义且设置一致。编辑共享定义前用 `group independent` 建立新定义，或者显式传入 `--shared`。独立化后用 `note list` 重新获取音符 UUID。
 

@@ -1,5 +1,10 @@
 {
   "keys": {
+    "本次设备会话 · GPU 已完成 {} 次，共提交 {} 次 · CPU 算子 {} 次": "Device session · GPU submissions completed {}/{} · CPU operator calls {}",
+    "GPU 调度": "GPU dispatches",
+    "尚无成功的 GPU 回读": "No successful GPU readback yet",
+    "实际执行": "Actual execution",
+    "尚未执行推理": "No inference run yet",
     "Required voice languages": "Required voice languages",
     "Missing voice languages": "Missing voice languages",
     "RNNI pronunciation is unavailable for this voice.": "RNNI pronunciation is unavailable for this voice.",
@@ -1763,6 +1768,11 @@
   },
   "locales": {
     "de-de": {
+      "Device session · GPU submissions completed {}/{} · CPU operator calls {}": "Gerätesitzung · GPU-Aufträge {}/{} abgeschlossen · CPU-Aufrufe {}",
+      "GPU dispatches": "GPU-Dispatches",
+      "No successful GPU readback yet": "Noch kein erfolgreicher GPU-Rücktransfer",
+      "Actual execution": "Tatsächliche Ausführung",
+      "No inference run yet": "Noch keine Inferenz",
       "Required voice languages": "Benötigte Sprachen der Stimme",
       "Missing voice languages": "Fehlende Sprachen der Stimme",
       "RNNI pronunciation is unavailable for this voice.": "Für diese Stimme ist keine RNNI-Aussprache verfügbar.",
@@ -3453,6 +3463,11 @@
       "Empty pitch interval table": "Intervalltabelle: keine Daten."
     },
     "es-la": {
+      "Device session · GPU submissions completed {}/{} · CPU operator calls {}": "Sesión del dispositivo · Envíos de GPU completados {}/{} · Operaciones de CPU {}",
+      "GPU dispatches": "Despachos de GPU",
+      "No successful GPU readback yet": "Sin lecturas de GPU exitosas",
+      "Actual execution": "Ejecución real",
+      "No inference run yet": "Aún no se ha ejecutado la inferencia",
       "Required voice languages": "Idiomas requeridos de la voz",
       "Missing voice languages": "Idiomas que le faltan a la voz",
       "RNNI pronunciation is unavailable for this voice.": "La pronunciación RNNI no está disponible para esta voz.",
@@ -5143,6 +5158,11 @@
       "Empty pitch interval table": "Tabla de intervalos musicales: sin datos."
     },
     "fr-fr": {
+      "Device session · GPU submissions completed {}/{} · CPU operator calls {}": "Session du périphérique · Envois GPU terminés {}/{} · Opérations CPU {}",
+      "GPU dispatches": "Appels GPU",
+      "No successful GPU readback yet": "Aucune lecture GPU réussie",
+      "Actual execution": "Exécution réelle",
+      "No inference run yet": "Aucune inférence effectuée",
       "Required voice languages": "Langues requises pour la voix",
       "Missing voice languages": "Langues manquantes pour la voix",
       "RNNI pronunciation is unavailable for this voice.": "La prononciation RNNI n’est pas disponible pour cette voix.",
@@ -6833,6 +6853,11 @@
       "Empty pitch interval table": "Table des intervalles musicaux : aucune donnée."
     },
     "ja-jp": {
+      "Device session · GPU submissions completed {}/{} · CPU operator calls {}": "今回のデバイスセッション · GPU 送信完了 {} / {} 回 · CPU 演算 {} 回",
+      "GPU dispatches": "GPU ディスパッチ",
+      "No successful GPU readback yet": "GPU からの読み戻しに成功していません",
+      "Actual execution": "実行先",
+      "No inference run yet": "推論は未実行",
       "Required voice languages": "歌声に必要な言語",
       "Missing voice languages": "歌声に不足している言語",
       "RNNI pronunciation is unavailable for this voice.": "この歌声では RNNI 発音を使用できません。",
@@ -8523,6 +8548,11 @@
       "Empty pitch interval table": "音程テーブルが空です。"
     },
     "ko-kr": {
+      "Device session · GPU submissions completed {}/{} · CPU operator calls {}": "현재 장치 세션 · GPU 제출 완료 {} / {}회 · CPU 연산 {}회",
+      "GPU dispatches": "GPU 디스패치",
+      "No successful GPU readback yet": "GPU 읽기 성공 기록 없음",
+      "Actual execution": "실제 실행 장치",
+      "No inference run yet": "아직 추론을 실행하지 않음",
       "Required voice languages": "음성에 필요한 언어",
       "Missing voice languages": "음성에 없는 언어",
       "RNNI pronunciation is unavailable for this voice.": "이 음성에서는 RNNI 발음을 사용할 수 없습니다.",
@@ -10213,6 +10243,11 @@
       "Empty pitch interval table": "음정 표: 비어 있습니다."
     },
     "pt-br": {
+      "Device session · GPU submissions completed {}/{} · CPU operator calls {}": "Sessão do dispositivo · Envios à GPU concluídos {}/{} · Operações da CPU {}",
+      "GPU dispatches": "Despachos da GPU",
+      "No successful GPU readback yet": "Nenhuma leitura da GPU concluída",
+      "Actual execution": "Execução real",
+      "No inference run yet": "Nenhuma inferência realizada",
       "Required voice languages": "Idiomas necessários na voz",
       "Missing voice languages": "Idiomas ausentes na voz",
       "RNNI pronunciation is unavailable for this voice.": "A pronúncia RNNI não está disponível para esta voz.",
@@ -11903,6 +11938,11 @@
       "Empty pitch interval table": "Tabela de intervalos musicais: sem dados."
     },
     "ru-ru": {
+      "Device session · GPU submissions completed {}/{} · CPU operator calls {}": "Сеанс устройства · Задания GPU выполнены {} из {} · Операции CPU {}",
+      "GPU dispatches": "Запуски на GPU",
+      "No successful GPU readback yet": "Нет успешных считываний с GPU",
+      "Actual execution": "Фактическое выполнение",
+      "No inference run yet": "Вычисления ещё не запускались",
       "Required voice languages": "Необходимые языки голоса",
       "Missing voice languages": "Недостающие языки голоса",
       "RNNI pronunciation is unavailable for this voice.": "Произношение RNNI недоступно для этого голоса.",
@@ -13593,6 +13633,11 @@
       "Empty pitch interval table": "Таблица музыкальных интервалов: нет данных."
     },
     "vi-vn": {
+      "Device session · GPU submissions completed {}/{} · CPU operator calls {}": "Phiên thiết bị này · GPU hoàn tất {}/{} lượt gửi · CPU thực hiện {} phép toán",
+      "GPU dispatches": "Lượt điều phối GPU",
+      "No successful GPU readback yet": "Chưa đọc được kết quả từ GPU",
+      "Actual execution": "Thực thi thực tế",
+      "No inference run yet": "Chưa chạy suy luận",
       "Required voice languages": "Ngôn ngữ giọng hát cần hỗ trợ",
       "Missing voice languages": "Ngôn ngữ giọng hát còn thiếu",
       "RNNI pronunciation is unavailable for this voice.": "Giọng hát này không hỗ trợ phát âm RNNI.",
@@ -15283,6 +15328,28 @@
       "Empty pitch interval table": "Bảng quãng nhạc: không có dữ liệu."
     },
     "zh-cn": {
+      "Device session · GPU submissions completed {}/{} · CPU operator calls {}": "本次设备会话 · GPU 已完成 {} 次，共提交 {} 次 · CPU 算子 {} 次",
+      "GPU dispatches": "GPU 调度",
+      "No successful GPU readback yet": "尚无成功的 GPU 回读",
+      "Actual execution": "实际执行",
+      "No inference run yet": "尚未执行推理",
+      "model requires integer weights and native activations": "模型需要整数权重和原生激活函数",
+      "zero GRU weights enabled": "已启用 GRU 权重清零",
+      "Standard voice renderer": "标准声库合成器",
+      "CPU sample-rate excitation and filtering": "逐采样点激励与滤波",
+      "CPU positional GRU": "位置编码 GRU",
+      "CPU feature conversion": "特征转换",
+      "CPU stream operator": "流式算子",
+      "CPU queue alignment": "队列对齐",
+      "CPU selected": "已选择 CPU",
+      "GPU unavailable": "GPU 不可用",
+      "GPU execution unavailable": "GPU 无法执行计算",
+      "below GPU scheduling threshold": "计算量低于 GPU 调度阈值",
+      "tensor exceeds WebGPU storage limits": "张量超出 WebGPU 存储限制",
+      "attention window or score matrix exceeds GPU budget": "注意力窗口或分数矩阵超出 GPU 资源限制",
+      "frame address exceeds WebGPU index range": "帧地址超出 WebGPU 索引范围",
+      "sequence exceeds WebGPU recurrent workgroup budget": "序列超出 WebGPU 循环网络工作组限制",
+      "GPU window below threshold or exceeds device budget": "窗口低于 GPU 调度阈值或超出设备资源限制",
       "Required voice languages": "歌声所需语言",
       "Missing voice languages": "歌声缺少的语言",
       "RNNI pronunciation is unavailable for this voice.": "此歌声不支持 RNNI 发音。",
@@ -16973,6 +17040,28 @@
       "Empty pitch interval table": "音程表为空。"
     },
     "zh-tw": {
+      "Device session · GPU submissions completed {}/{} · CPU operator calls {}": "本次裝置工作階段 · GPU 已完成 {} 次，共提交 {} 次 · CPU 運算 {} 次",
+      "GPU dispatches": "GPU 派送",
+      "No successful GPU readback yet": "尚未成功讀回 GPU 結果",
+      "Actual execution": "實際執行",
+      "No inference run yet": "尚未執行推論",
+      "model requires integer weights and native activations": "模型需要整數權重與原生啟用函數",
+      "zero GRU weights enabled": "已啟用 GRU 權重歸零",
+      "Standard voice renderer": "標準聲庫合成器",
+      "CPU sample-rate excitation and filtering": "逐取樣點激勵與濾波",
+      "CPU positional GRU": "位置編碼 GRU",
+      "CPU feature conversion": "特徵轉換",
+      "CPU stream operator": "串流運算子",
+      "CPU queue alignment": "佇列對齊",
+      "CPU selected": "已選擇 CPU",
+      "GPU unavailable": "GPU 無法使用",
+      "GPU execution unavailable": "GPU 無法執行運算",
+      "below GPU scheduling threshold": "運算量低於 GPU 排程門檻",
+      "tensor exceeds WebGPU storage limits": "張量超出 WebGPU 儲存限制",
+      "attention window or score matrix exceeds GPU budget": "注意力視窗或分數矩陣超出 GPU 資源限制",
+      "frame address exceeds WebGPU index range": "影格位址超出 WebGPU 索引範圍",
+      "sequence exceeds WebGPU recurrent workgroup budget": "序列超出 WebGPU 循環網路工作群組限制",
+      "GPU window below threshold or exceeds device budget": "視窗低於 GPU 排程門檻或超出裝置資源限制",
       "Required voice languages": "歌聲所需語言",
       "Missing voice languages": "歌聲缺少的語言",
       "RNNI pronunciation is unavailable for this voice.": "此歌聲不支援 RNNI 發音。",
@@ -18663,6 +18752,11 @@
       "Empty pitch interval table": "音程表為空。"
     },
     "en-us": {
+      "Device session · GPU submissions completed {}/{} · CPU operator calls {}": "Device session · GPU submissions completed {}/{} · CPU operator calls {}",
+      "GPU dispatches": "GPU dispatches",
+      "No successful GPU readback yet": "No successful GPU readback yet",
+      "Actual execution": "Actual execution",
+      "No inference run yet": "No inference run yet",
       "Required voice languages": "Required voice languages",
       "Missing voice languages": "Missing voice languages",
       "RNNI pronunciation is unavailable for this voice.": "RNNI pronunciation is unavailable for this voice.",

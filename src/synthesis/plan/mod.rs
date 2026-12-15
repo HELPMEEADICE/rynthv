@@ -2,6 +2,7 @@
 //! cancellation epoch are separate; render_cache owns completed PCM and jobs.
 
 mod input;
+mod svp_options;
 mod units;
 
 pub use input::*;

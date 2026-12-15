@@ -2,9 +2,9 @@ use super::widgets::{row, section};
 use crate::{
     app::App,
     i18n::t,
-    synthesis::inference::compute::{AdapterId, Backend},
+    synthesis::inference::compute::{Activity, AdapterId, Backend},
 };
-use eframe::egui::{ComboBox, Label, Ui};
+use eframe::egui::{CollapsingHeader, ComboBox, Label, Ui};
 
 const BACKENDS: &[(Backend, &str)] = &[
     #[cfg(not(target_arch = "wasm32"))]
@@ -42,20 +42,21 @@ pub(super) fn settings(app: &mut App, ui: &mut Ui) {
         return;
     };
     let status = &diagnostics.status;
-    #[cfg(not(target_arch = "wasm32"))]
-    let actual = diagnostics.actual;
-    let execution = match actual {
+    let execution = match diagnostics.actual {
         "cpu" => "CPU",
         "webgpu" => "WebGPU",
         "mixed" => "WebGPU + CPU",
+        _ if diagnostics.activity.gpu_submissions > 0 => t("尚无成功的 GPU 回读"),
         _ => t("尚未执行推理"),
     };
     row(ui, t("实际执行"), |ui| {
         ui.label(execution);
     });
+    activity_details(ui, &diagnostics.activity);
     if let Some(device) = &status.device {
         row(ui, t("当前显卡"), |ui| {
-            ui.add(Label::new(device.id.to_string()).truncate());
+            let name = device.id.to_string();
+            ui.add(Label::new(&name).truncate()).on_hover_text(name);
         });
     }
     let initialization = match (status.requested, &status.device, &status.error) {
@@ -70,6 +71,34 @@ pub(super) fn settings(app: &mut App, ui: &mut Ui) {
     if let Some(error) = &status.error {
         ui.weak(error);
     }
+}
+
+fn activity_details(ui: &mut Ui, activity: &Activity) {
+    let cpu_calls: u64 = activity
+        .cpu_operators
+        .values()
+        .flat_map(|reasons| reasons.values())
+        .sum();
+    if activity.gpu_submissions == 0 && cpu_calls == 0 {
+        return;
+    }
+    CollapsingHeader::new(crate::lformat!(
+        "本次设备会话 · GPU 已完成 {} 次，共提交 {} 次 · CPU 算子 {} 次",
+        activity.completed_gpu_submissions,
+        activity.gpu_submissions,
+        cpu_calls
+    ))
+    .id_salt("inference-activity")
+    .show(ui, |ui| {
+        for (kernel, count) in &activity.gpu_dispatches {
+            ui.label(format!("{} · {kernel} × {count}", t("GPU 调度")));
+        }
+        for (operator, reasons) in &activity.cpu_operators {
+            for (reason, count) in reasons {
+                ui.label(format!("CPU · {operator} × {count} · {}", t(reason)));
+            }
+        }
+    });
 }
 
 fn adapter_picker(app: &App, ui: &mut Ui, backend: Backend) -> Option<AdapterId> {

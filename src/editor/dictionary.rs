@@ -1,7 +1,6 @@
 use super::Editor;
 use crate::model::{Language, PronunciationDictionary};
 use crate::tr;
-use std::collections::BTreeMap;
 
 impl Editor {
     pub fn select_dictionary(&mut self, name: &str) {
@@ -41,13 +40,9 @@ impl Editor {
             return Err(tr!("已有同名词典").into());
         }
         self.begin(tr!("新建发音词典"));
-        self.project.dictionaries.insert(
-            name.into(),
-            PronunciationDictionary {
-                language,
-                entries: BTreeMap::new(),
-            },
-        );
+        self.project
+            .dictionaries
+            .insert(name.into(), PronunciationDictionary::new(language));
         self.assign_dictionary(name);
         self.finish();
         Ok(())
@@ -98,6 +93,8 @@ impl Editor {
             dictionary.entries.insert(word.into(), phones);
         } else {
             dictionary.entries.remove(word);
+            dictionary.readings.remove(word);
+            dictionary.xsampa_entries.remove(word);
         }
         self.finish();
         Ok(())

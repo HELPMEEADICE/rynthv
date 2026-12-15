@@ -202,6 +202,7 @@ impl PhonemeAttributes {
         for parameter in PhonemeParameter::ALL {
             let number = object
                 .get(parameter.key())
+                .filter(|value| !value.is_null())
                 .map(|value| {
                     value
                         .as_f64()

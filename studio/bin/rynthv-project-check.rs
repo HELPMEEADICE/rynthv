@@ -269,7 +269,7 @@ fn run() -> Result<Value, Box<dyn std::error::Error>> {
         .configuration
         .as_ref()
         .ok_or("Missing voice metadata")?;
-    let lexicon = LyricFrontend::for_voice(&PathBuf::from(&args[2]), config)?;
+    let lexicon = LyricFrontend::for_voice(PathBuf::from(&args[2]), config)?;
     let mut results = Vec::new();
     for path in &args[3..] {
         let project = rynthv_studio::storage::load(&PathBuf::from(path))?;

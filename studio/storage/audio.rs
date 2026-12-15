@@ -24,7 +24,7 @@ pub(super) fn load(project: &mut Project) -> Result<(), String> {
             let duration_seconds = audio
                 .and_then(|a| a.get("duration"))
                 .and_then(Value::as_f64)
-                .ok_or("伴奏文件缺少有效时长")?;
+                .ok_or_else(|| crate::tr!("伴奏文件缺少有效时长"))?;
             Some(AudioClip {
                 path: PathBuf::from(filename),
                 onset_seconds: project.time.seconds_at(track.main_ref.blick_offset),
