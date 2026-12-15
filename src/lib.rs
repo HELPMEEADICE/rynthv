@@ -1,4 +1,4 @@
-#[cfg(any(feature = "gui", all(target_arch = "wasm32", feature = "web")))]
+#[cfg(any(all(feature = "gui",target_os="android"), all(target_arch = "wasm32", feature = "web")))]
 mod app;
 #[cfg(all(feature = "cli", not(target_arch = "wasm32")))]
 pub mod cli;
@@ -11,5 +11,5 @@ pub mod model;
 pub mod platform;
 pub mod storage;
 pub mod synthesis;
-#[cfg(any(feature = "gui", all(target_arch = "wasm32", feature = "web")))]
+#[cfg(any(all(feature = "gui",target_os="android"), all(target_arch = "wasm32", feature = "web")))]
 mod ui;
