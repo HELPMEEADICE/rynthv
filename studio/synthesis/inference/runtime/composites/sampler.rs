@@ -1,6 +1,7 @@
-use super::queue::FrameQueue;
+//! Persistent two-rate sampler queues.
+
 use crate::synthesis::{
-    inference::{Sequence, runtime::ModelRuntime},
+    inference::{Sequence, frame_queue::FrameQueue, runtime::ModelRuntime},
     voice::{Result, VoiceError},
 };
 
@@ -59,8 +60,8 @@ impl SamplerState {
                 "Sampler network has an invalid child count",
             ));
         }
-        self.main.push(input)?;
-        self.condition.push(condition)?;
+        self.main.push_borrowed(input)?;
+        self.condition.push_borrowed(condition)?;
         add_frames(&mut self.totals.main, input.frames)?;
         add_frames(&mut self.totals.condition, condition.frames)?;
         if flush {
@@ -82,6 +83,8 @@ impl SamplerState {
             return Sequence::zeros(0, CHANNELS);
         }
 
+        // Each downsampling branch has its own lookahead and may release a
+        // different number of frames. The conditioned child aligns its queues.
         let down_main = runtime.execute(children[0], input, flush)?;
         count_output(&mut self.totals.down_main, &down_main)?;
         let down_condition = runtime.execute(children[1], condition, flush)?;
@@ -94,7 +97,7 @@ impl SamplerState {
         if upsampled.frames != 0 {
             self.last_upsampled = Some(upsampled.frame(upsampled.frames - 1)?.to_vec());
         }
-        self.upsampled.push(&upsampled)?;
+        self.upsampled.push(upsampled)?;
 
         if flush {
             let low_frames = self.totals.main / RATE;
@@ -107,7 +110,8 @@ impl SamplerState {
                     "Sampler branches have invalid final frame counts",
                 ));
             }
-
+            // Retain the last released upsampled row,
+            // including when this final call itself released no new rows.
             let remainder = self.totals.main % RATE;
             if remainder != 0 {
                 let last = self.last_upsampled.as_ref().ok_or_else(|| {
@@ -117,7 +121,7 @@ impl SamplerState {
                 for row in extension.values.as_chunks_mut::<CHANNELS>().0 {
                     row.copy_from_slice(last);
                 }
-                self.upsampled.push(&extension)?;
+                self.upsampled.push(extension)?;
             }
         }
 

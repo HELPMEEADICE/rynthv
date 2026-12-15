@@ -38,6 +38,7 @@ fn attention_scores(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocat
     }
     sum *= 1.0 / sqrt(f32(channels));
     let delta = distance(absolute_query, key);
+    sum -= f32(abs(delta)) * bitcast<f32>(params[3].z);
     if ((params[2].y != 0u && input[params[2].x + key] > 0.5) ||
         (params[3].x != 0u && u32(abs(delta)) > params[3].x)) {
         sum = bitcast<f32>(0xd01502f9u);

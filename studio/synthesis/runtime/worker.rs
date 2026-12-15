@@ -114,6 +114,7 @@ impl Worker {
         r2_vocoder_source: Option<crate::synthesis::voice::VocoderSource>,
         repaint: eframe::egui::Context,
         wake: RenderWake,
+        compute:Option<crate::synthesis::inference::compute::Session>,
     ) -> Result<Self, String> {
         let (tx, commands) = mpsc::channel();
         let (events, rx) = mpsc::channel();
@@ -125,7 +126,7 @@ impl Worker {
             .name("synthesis-worker".into())
             .spawn(move || {
                 let _wake = WakeOnExit(repaint.clone());
-                run(
+                crate::synthesis::inference::compute::scope(compute.clone(),||run(
                     path,
                     dictionaries,
                     phone_conversion,
@@ -136,7 +137,8 @@ impl Worker {
                     Events::new(events, wake),
                     running,
                     dispatch,
-                );
+                ));
+if let Some(session)=compute {session.prune_weights();}
             })
             .map_err(|error| format!("无法启动合成线程：{error}"))?;
         Ok(Self {

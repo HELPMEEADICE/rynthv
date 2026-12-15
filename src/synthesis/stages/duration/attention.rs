@@ -80,6 +80,7 @@ pub(super) fn execute(
             &window,
             &window,
             AttentionOptions {
+                distance_penalty: 0.,
                 window: Some(config.length - config.hop),
                 position_offset: query_start as i32,
                 key_padding_mask: (valid < config.length).then_some(&padding_mask),

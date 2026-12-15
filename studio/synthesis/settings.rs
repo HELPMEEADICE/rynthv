@@ -21,6 +21,9 @@ pub struct VoiceSelection {
 #[serde(deny_unknown_fields)]
 pub struct SynthesisSettings {
     #[serde(default)]
+    pub compute_backend: super::inference::compute::Backend,
+    pub compute_adapter: Option<super::inference::compute::AdapterId>,
+    #[serde(default)]
     pub instruments: super::instruments::InstrumentSettings,
     #[serde(default)]
     pub experiments: super::experiments::ExperimentalSettings,
@@ -60,7 +63,7 @@ fn default_duration_key() -> u64 {
 impl Default for SynthesisSettings {
     fn default() -> Self {
         Self {
-            instruments: Default::default(),
+            compute_backend:Default::default(),compute_adapter:None, instruments: Default::default(),
             experiments: Default::default(),
             databases: None, sv1_databases: None, phoneme_data:Default::default(), r2_ai_flat_databases:None, r2_ai_flat_models:None, selected_voice: None,
             voice_sources: Vec::new(),

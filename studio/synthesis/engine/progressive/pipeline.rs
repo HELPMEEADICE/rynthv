@@ -45,6 +45,7 @@ impl Pipeline {
         let cancellation = Cancellation::child(execution::current());
         let worker_cancellation = cancellation.clone();
         let zero = execution::zero_gru_weights();
+        let compute=crate::synthesis::inference::compute::current();
         let (input, inputs) = mpsc::sync_channel(MAX_OUTSTANDING);
 
         let (outputs, output) = mpsc::channel();
@@ -53,7 +54,7 @@ impl Pipeline {
         let worker = thread::Builder::new()
             .name("rynthv-vocoder".into())
             .spawn(move || {
-                execution::render_scope(worker_cancellation, zero, || {
+                crate::synthesis::inference::compute::scope(compute,||execution::render_scope(worker_cancellation, zero, || {
                     let result = run(
                         &tree,
                         &inputs,
@@ -68,7 +69,7 @@ impl Pipeline {
                     if let Err(error) = result {
                         let _ = outputs.send(Err(error));
                     }
-                });
+                }));
             })?;
         Ok(Self {
             input: Some(input),

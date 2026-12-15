@@ -17,6 +17,7 @@ pub struct AttentionOptions<'a> {
     pub window: Option<usize>,
     /// Added to the query index before applying the window and relative index.
     pub position_offset: i32,
+    pub distance_penalty: f32,
     /// One float per key frame; values greater than 0.5 mark padding.
     pub key_padding_mask: Option<&'a [f32]>,
 }
@@ -128,6 +129,7 @@ impl RelativeAttention {
     ) -> Result<Vec<f32>, AttentionError> {
         #[cfg(feature = "synth-profile")]
         let _profile = crate::synthesis::profiling::span("kernel.relative_attention");
+        if !options.distance_penalty.is_finite() || options.distance_penalty<0. {return Err(AttentionError::InvalidDimensions);}
         let query_width = checked_width(heads, key_channels)?;
         let output_width = checked_width(heads, value_channels)?;
         if !query.len().is_multiple_of(query_width) {
@@ -199,6 +201,7 @@ impl RelativeAttention {
                     }
                     let distance =
                         query_index as i64 + i64::from(options.position_offset) - key_index as i64;
+                    *score -= distance.unsigned_abs() as f32 * options.distance_penalty;
                     if let Some(window) = options.window.filter(|&window| window != 0)
                         && distance.unsigned_abs() > window as u64
                     {

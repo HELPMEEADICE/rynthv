@@ -128,6 +128,7 @@ pub(super) fn editing(app: &mut App, ui: &mut Ui) {
 }
 
 pub(super) fn rendering(app: &mut App, ui: &mut Ui) {
+ super::compute::settings(app,ui);
     section(ui, crate::i18n::t("音频导出"));
     row(ui, crate::i18n::t("音频转换器（FFmpeg）"), |ui| {
         if let Some(path) = &app.synthesis.library.settings.audio_converter {

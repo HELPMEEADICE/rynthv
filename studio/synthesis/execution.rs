@@ -81,7 +81,8 @@ pub(crate) fn render_scope<T>(
     zero_gru_weights: bool,
     run: impl FnOnce() -> T,
 ) -> T {
-    scope_gru_weights(zero_gru_weights, || scope(cancellation, run))
+    let render=||scope_gru_weights(zero_gru_weights, || scope(cancellation, run));
+if zero_gru_weights {super::inference::compute::scope(None,render)}else{render()}
 }
 
 pub fn current() -> Option<Cancellation> {

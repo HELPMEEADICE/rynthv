@@ -1,15 +1,25 @@
+#[path="../../../../src/synthesis/inference/ops/attention.rs"]
 pub mod attention;
+#[path="../../../../src/synthesis/inference/ops/attention_relative.rs"]
 pub mod attention_relative;
+#[path="../../../../src/synthesis/inference/ops/bidirectional.rs"]
 pub mod bidirectional;
+#[path="../../../../src/synthesis/inference/ops/conditional.rs"]
 pub mod conditional;
+#[path="../../../../src/synthesis/inference/ops/embedding.rs"]
 pub mod embedding;
 pub mod gated;
+#[path="../../../../src/synthesis/inference/ops/normalization.rs"]
 pub mod normalization;
 pub mod rms_normalization;
+#[path="../../../../src/synthesis/inference/ops/parameterized.rs"]
 pub mod parameterized;
 pub mod range_normalizer;
+#[path="../../../../src/synthesis/inference/ops/sampler_network.rs"]
 pub mod sampler_network;
+#[path="../../../../src/synthesis/inference/ops/softmax.rs"]
 pub mod softmax;
+#[path="../../../../src/synthesis/inference/ops/standard_normalizer.rs"]
 pub mod standard_normalizer;
 
 pub const SEQUENTIAL_TYPE_ID: [u8; 16] = [

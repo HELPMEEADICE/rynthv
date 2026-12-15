@@ -1,8 +1,18 @@
+#[path="../../../../../src/synthesis/inference/runtime/composites/conditional/history.rs"]
+mod history;
+
 use super::{ModelRuntime, queue::SumQueue};
 use crate::synthesis::{
-    inference::{Sequence, ops::conditional::ConditionalConfig},
+    inference::{
+        Sequence, VocoderBranches, compute,
+        convolution::ConvolutionStream,
+        gpu::{ConditionalGraph, ConditionalProjection},
+        ops::conditional::ConditionalConfig,
+    },
     voice::{PreparedModule, PreparedTree, Result, VoiceError},
 };
+use history::History;
+use std::{borrow::Cow, collections::HashMap, ops::Range};
 
 #[derive(Clone, Default)]
 struct LayerState {
@@ -17,6 +27,8 @@ pub(super) struct ConditionalState {
     skips: Vec<usize>,
     residuals: Vec<usize>,
     layers: Vec<LayerState>,
+    processed: bool,
+    history: Option<History>,
 }
 
 impl ConditionalState {
@@ -54,6 +66,8 @@ impl ConditionalState {
             skips: lists.next().expect("three lists"),
             residuals: lists.next().expect("three lists"),
             layers: vec![LayerState::default(); layers],
+            processed: false,
+            history: None,
         })
     }
 
@@ -63,10 +77,127 @@ impl ConditionalState {
         children: &[usize],
         input: &Sequence,
         condition: Option<&Sequence>,
+        pending_projection: &mut Option<usize>,
         flush: bool,
     ) -> Result<Sequence> {
         #[cfg(feature = "synth-profile")]
         let _profile = crate::synthesis::profiling::span("op.conditional");
+        let tree = runtime.tree;
+        if (self.history.is_some() || compute::has_gpu())
+            && let Some(graph) = self.graph(tree, children, condition.is_some())?
+        {
+            let mut render = |input: &Sequence,
+                              condition: Option<&Sequence>,
+                              rows: Range<usize>|
+             -> Result<Option<Sequence>> {
+                let suffix = pending_projection.map(|index| ConditionalProjection {
+                    tree,
+                    index,
+                    streams: &mut runtime.convolutions,
+                    flush,
+                });
+                let result = graph.execute(input, condition, rows, suffix)?;
+                Ok(result.map(|(output, projected)| {
+                    if projected {
+                        *pending_projection = None;
+                    }
+                    output
+                }))
+            };
+            if flush && self.history.is_none() {
+                if let Some(output) = render(input, condition, 0..input.frames)? {
+                    return Ok(output);
+                }
+            } else {
+                let mut history = self.history.clone().unwrap_or_default();
+                let output = history.try_process(
+                    input,
+                    condition,
+                    flush,
+                    graph.radii(),
+                    |input, condition, rows| {
+                        if let Some(output) = render(input, condition, rows.clone())? {
+                            return Ok(Some(output));
+                        }
+                        // Replaying a bounded context is also valid on the CPU.
+                        // The original stream queues are never mixed with halo state.
+                        compute::record_cpu(
+                            "conditional",
+                            "GPU window below threshold or exceeds device budget",
+                        );
+                        let mut cpu = Self::new(tree, children, self.config)?;
+                        let mut runtime = ModelRuntime::new(tree);
+                        compute::scope(None, || {
+                            cpu.process_queued(&mut runtime, children, input, condition, true)
+                        })?
+                        .slice_frames(rows)
+                        .map(Some)
+                    },
+                )?;
+                self.history = (!flush).then_some(history);
+                return Ok(output.expect("the conditional window always produces a result"));
+            }
+        }
+        self.processed = true;
+        self.process_queued(runtime, children, input, condition, flush)
+    }
+
+    fn graph<'a>(
+        &self,
+        tree: &'a PreparedTree,
+        children: &[usize],
+        conditioned: bool,
+    ) -> Result<Option<ConditionalGraph<'a>>> {
+        if self.processed {
+            return Ok(None);
+        }
+        ConditionalGraph::prepare(
+            tree,
+            [&self.gates, &self.skips, &self.residuals],
+            conditioned.then(|| children[3]),
+            self.config.output_channels,
+        )
+    }
+
+    pub(super) fn try_vocoder_branches(
+        &mut self,
+        tree: &PreparedTree,
+        children: &[usize],
+        streams: &mut HashMap<usize, ConvolutionStream>,
+        input: (&Sequence, Option<&Sequence>),
+        branches: &mut VocoderBranches<'_>,
+        flush: bool,
+    ) -> Result<Option<(Vec<Sequence>, Sequence)>> {
+        let Some(graph) = self.graph(tree, children, input.1.is_some())? else {
+            return Ok(None);
+        };
+        if flush && self.history.is_none() {
+            return branches.execute(&graph, tree, streams, input, 0..input.0.frames, flush);
+        }
+        let history = self.history.get_or_insert_with(History::default);
+        let output = history.try_process(
+            input.0,
+            input.1,
+            flush,
+            graph.radii(),
+            |input, condition, rows| {
+                branches.execute(&graph, tree, streams, (input, condition), rows, flush)
+            },
+        )?;
+        if output.is_some() && flush {
+            self.history = None;
+        }
+        Ok(output)
+    }
+
+    fn process_queued(
+        &mut self,
+        runtime: &mut ModelRuntime<'_>,
+        children: &[usize],
+        input: &Sequence,
+        condition: Option<&Sequence>,
+        flush: bool,
+    ) -> Result<Sequence> {
         let mut output = match condition {
             Some(condition) => runtime.execute(children[3], condition, flush)?,
             None => Sequence::zeros(input.frames, self.config.output_channels)?,
@@ -76,7 +207,7 @@ impl ConditionalState {
                 "Conditional direct projection has an invalid width",
             ));
         }
-        let mut state = input.clone();
+        let mut state = Cow::Borrowed(input);
         for (index, layer) in self.layers.iter_mut().enumerate() {
             let residual = runtime.execute(self.residuals[index], &state, flush)?;
             let gated = match condition {
@@ -85,14 +216,18 @@ impl ConditionalState {
                 }
                 None => runtime.execute(self.gates[index], &state, flush)?,
             };
-
+            // Skip always sees the gate before its residual addition.
+            // Each sum releases only a matched prefix.
             let skip = runtime.execute(self.skips[index], &gated, flush)?;
-            state = layer
-                .residual
-                .process(&gated, &residual, flush, "conditional residual")?;
+            state = Cow::Owned(layer.residual.process(
+                gated,
+                residual,
+                flush,
+                "conditional residual",
+            )?);
             output = layer
                 .skip
-                .process(&output, &skip, flush, "conditional skip")?;
+                .process(output, skip, flush, "conditional skip")?;
         }
         Ok(output)
     }

@@ -92,6 +92,7 @@ impl Runtime {
         }
 
         self.voices.retain(|key, _| required.contains(key));
+        let Some(compute)=self.compute.session() else {return;};
         for key in required {
             if self.voices.contains_key(&key) {
                 continue;
@@ -114,6 +115,8 @@ impl Runtime {
                     r2_vocoder_source,
                     self.repaint.clone(),
                     self.render_wake.clone(),
+                    (entry.family==Some(crate::synthesis::voice::VoiceFamily::Sv2)
+                    && !self.library.settings.experiments.r2_vocoder).then(||compute.clone()),
                 )
             })();
             let slot = VoiceSlot::new(worker);

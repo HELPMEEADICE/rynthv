@@ -1,3 +1,4 @@
+mod compute;
 mod context;
 mod effects;
 mod control;
@@ -43,6 +44,7 @@ pub enum VoiceState {
 }
 
 pub struct Runtime {
+compute:compute::State,
     pub instruments: super::instruments::Instruments,
     morphs: rocoflex::Morphs,
     effects: effects::Effects,
@@ -87,6 +89,7 @@ impl Runtime {
         let library=VoiceLibrary::new(repaint.clone());
         let instruments=super::instruments::Instruments::deferred(library.settings.instruments.clone());
         Self {
+            compute:compute::State::new(library.settings.compute_backend,library.settings.compute_adapter.clone(),repaint.clone()),
             instruments,
             morphs: Default::default(),
             effects: Default::default(),
@@ -128,6 +131,7 @@ impl Runtime {
     }
 
     pub fn poll(&mut self) {
+if self.compute.poll(){self.last_revision=None;}
         if self.instruments.poll(&self.repaint){self.instruments_changed=true;}
         self.render_wake.begin_poll();
         self.instrumentals.poll();

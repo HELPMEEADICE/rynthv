@@ -1,3 +1,9 @@
+//! Per-render execution state over shared, immutable prepared weights.
+//!
+//! `reset` begins a new independent sequence (including each diffusion step).
+//! Convolution, recurrent and composite programs retain state between chunks.
+//! Branch queues publish each aligned stable prefix before the final flush.
+
 mod bidirectional;
 mod composites;
 mod shapes;
@@ -12,8 +18,12 @@ use super::{
 use crate::synthesis::voice::{PreparedModule, PreparedTree, Result, VoiceError};
 use bidirectional::BidirectionalState;
 use composites::CompositeState;
-use std::collections::{HashMap, HashSet};
+use std::{
+    borrow::Cow,
+    collections::{HashMap, HashSet},
+};
 
+/// Clone creates an independent stream checkpoint while retaining shared weights.
 #[derive(Clone)]
 pub struct ModelRuntime<'a> {
     tree: &'a PreparedTree,
@@ -40,6 +50,7 @@ impl<'a> ModelRuntime<'a> {
         }
     }
 
+    /// Discard all stream state. Immutable weights remain shared with the tree.
     pub fn reset(&mut self) {
         self.convolutions.clear();
         self.transposed.clear();
@@ -113,6 +124,9 @@ impl<'a> ModelRuntime<'a> {
                 )?
             }
             PreparedModule::Pool(config) => {
+                if input.frames != 0 {
+                    super::compute::record_cpu("pooling", "CPU stream operator");
+                }
                 if let std::collections::hash_map::Entry::Vacant(entry) = self.pools.entry(index) {
                     entry.insert(config.stream(input.channels).map_err(error)?);
                 }
@@ -158,13 +172,7 @@ impl<'a> ModelRuntime<'a> {
                 }
                 output
             }
-            PreparedModule::Sequential => {
-                let mut output = input.clone();
-                for &child in &node.children {
-                    output = self.execute(child, &output, flush)?;
-                }
-                output
-            }
+            PreparedModule::Sequential => self.sequential(&node.children, input, flush)?,
             PreparedModule::Embedding(operator) => {
                 #[cfg(feature = "synth-profile")]
                 let _profile = crate::synthesis::profiling::span("op.embedding");
@@ -214,7 +222,7 @@ impl<'a> ModelRuntime<'a> {
             }
             PreparedModule::Conditional(_)
             | PreparedModule::Gated(_)
-            | PreparedModule::SamplerNetwork => self.composite(index, input, None, flush)?,
+            | PreparedModule::SamplerNetwork => self.composite(index, input, None, None, flush)?,
             PreparedModule::RangeNormalizer(_) => {
                 return Err(VoiceError::new(
                     "Range normalization needs an explicit normalize or denormalize direction",
@@ -249,6 +257,32 @@ impl<'a> ModelRuntime<'a> {
         Ok(output)
     }
 
+    fn sequential(
+        &mut self,
+        children: &[usize],
+        input: &Sequence,
+        flush: bool,
+    ) -> Result<Sequence> {
+        let mut output = Cow::Borrowed(input);
+        let mut offset = 0;
+        while offset < children.len() {
+            if let Some((count, result)) = super::gpu::sequence(
+                self.tree,
+                &children[offset..],
+                &output,
+                &mut self.convolutions,
+                flush,
+            )? {
+                output = Cow::Owned(result);
+                offset += count;
+            } else {
+                output = Cow::Owned(self.execute(children[offset], &output, flush)?);
+                offset += 1;
+            }
+        }
+        Ok(output.into_owned())
+    }
+
     pub fn execute_conditioned(
         &mut self,
         index: usize,
@@ -263,12 +297,25 @@ impl<'a> ModelRuntime<'a> {
             PreparedModule::Conditional(_)
             | PreparedModule::Gated(_)
             | PreparedModule::SamplerNetwork => {
-                self.composite(index, input, Some(condition), flush)
+                self.composite(index, input, Some(condition), None, flush)
             }
             _ => Err(VoiceError::new(
                 "This operator does not accept a conditioning stream",
             )),
         }
+    }
+
+    /// Execute a conditioned network and its following projection in stream order.
+    pub(crate) fn execute_conditioned_projected(
+        &mut self,
+        index: usize,
+        projection: usize,
+        input: &Sequence,
+        condition: &Sequence,
+        flush: bool,
+    ) -> Result<Sequence> {
+        crate::synthesis::execution::checkpoint()?;
+        self.composite(index, input, Some(condition), Some(projection), flush)
     }
 }
 

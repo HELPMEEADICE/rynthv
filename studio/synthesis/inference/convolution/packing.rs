@@ -58,7 +58,8 @@ impl PackedWeights {
         self.output_channels
     }
 
-    pub(super) fn blocks(&self) -> std::slice::ChunksExact<'_, f32> {
+    pub(in crate::synthesis::inference) fn values(&self)->&Arc<[f32]>{&self.values}
+ pub(super) fn blocks(&self) -> std::slice::ChunksExact<'_, f32> {
         self.values.chunks_exact(self.block_length)
     }
 }

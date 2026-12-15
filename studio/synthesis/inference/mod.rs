@@ -1,22 +1,36 @@
-pub mod activation;
+//! Numerical operators and stateful execution for prepared synthesis models.
+
 pub(crate) mod legacy_activation;
+pub(crate) fn compute_pool()->Result<&'static rayon::ThreadPool,String> {parallel::pool()}
+#[path="../../../src/synthesis/inference/activation.rs"]
+pub mod activation;
 pub mod affine;
+pub mod compute;
 pub mod convolution;
 pub mod extent;
+#[path="../../../src/synthesis/inference/frame_queue.rs"]
+pub(crate) mod frame_queue;
+#[path="../../../src/synthesis/inference/gpu/mod.rs"]
+mod gpu;
+pub(crate) use gpu::VocoderBranches;
 pub mod matrix;
 pub mod noise;
 pub mod ops;
+#[cfg(not(target_arch = "wasm32"))]
+#[path="../../../src/synthesis/inference/parallel.rs"]
 mod parallel;
-pub(crate) fn compute_pool()->Result<&'static rayon::ThreadPool,String> {parallel::pool()}
+#[path="../../../src/synthesis/inference/pooling.rs"]
 pub mod pooling;
 pub mod recurrent;
 pub mod runtime;
 pub use runtime::ModelRuntime;
+#[path="../../../src/synthesis/inference/sequence.rs"]
 mod sequence;
 pub use sequence::Sequence;
 
 use std::fmt;
 
+/// ReLU module type prefix in file byte order.
 pub const RELU_TYPE_ID: [u8; 16] = [
     0x32, 0xe6, 0xe0, 0x5d, 0x60, 0x89, 0x2a, 0xf6, 0xc9, 0xf1, 0x12, 0x3a, 0xa6, 0x8e, 0xaf, 0x35,
 ];
@@ -25,6 +39,8 @@ pub const IDENTITY_TYPE_ID: [u8; 16] = [
     0x31, 0x67, 0xa3, 0x24, 0xe2, 0x56, 0xce, 0x2f, 0x32, 0x8e, 0xb4, 0x45, 0x2d, 0xc7, 0x24, 0x71,
 ];
 
+/// Uses platform tanh rather than a rational approximation.
+/// Cross-platform libm last bits can differ.
 pub const TANH_TYPE_ID: [u8; 16] = [
     0x7a, 0x2a, 0x9b, 0xcf, 0xa7, 0xeb, 0x1b, 0x04, 0x6b, 0x35, 0xfe, 0x05, 0x57, 0x27, 0x18, 0xb7,
 ];
@@ -40,6 +56,7 @@ pub enum UnaryOperator {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum InferenceError {
+    Compute(matrix::MatrixError),
     UnsupportedModule([u8; 16]),
     LengthMismatch { input: usize, output: usize },
 }
@@ -47,6 +64,7 @@ pub enum InferenceError {
 impl fmt::Display for InferenceError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::Compute(error) => error.fmt(f),
             Self::UnsupportedModule(type_id) => {
                 f.write_str("Unsupported synthesis module type: ")?;
                 for byte in type_id {
@@ -76,12 +94,19 @@ impl UnaryOperator {
         }
     }
 
+    /// Writes every output element, or rejects the lengths before writing any.
     pub fn execute(self, input: &[f32], output: &mut [f32]) -> Result<(), InferenceError> {
         if input.len() != output.len() {
             return Err(InferenceError::LengthMismatch {
                 input: input.len(),
                 output: output.len(),
             });
+        }
+        if self != Self::Identity
+            && gpu::elementwise(gpu::Element::Unary(self), input, output)
+                .map_err(InferenceError::Compute)?
+        {
+            return Ok(());
         }
         match self {
             Self::Identity => output.copy_from_slice(input),
@@ -107,7 +132,7 @@ impl UnaryOperator {
             }
             Self::Relu => {
                 for (&value, target) in input.iter().zip(output.iter_mut()) {
-
+                    // NaN and either signed zero become +0.
                     *target = if value > 0.0 { value } else { 0.0 };
                 }
             }

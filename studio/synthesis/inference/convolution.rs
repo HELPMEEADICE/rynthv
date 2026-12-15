@@ -1,9 +1,14 @@
+//! Temporal convolution with ordered matrix taps, stride and zero padding.
+
 mod kernel;
 mod packing;
+#[path="../../../src/synthesis/inference/convolution/stream.rs"]
 mod stream;
+#[path="../../../src/synthesis/inference/convolution/transpose.rs"]
 mod transpose;
 
 pub use stream::ConvolutionStream;
+pub(super) use stream::{ConvolutionChunk, Pending};
 pub use transpose::{
     TRANSPOSED_CONVOLUTION_TYPE_ID, TransposedConvolution, TransposedConvolutionStream,
 };
@@ -26,7 +31,7 @@ pub struct ConvolutionConfig {
 }
 
 impl ConvolutionConfig {
-
+    /// The payload excludes the resource's 16-byte module type prefix.
     pub fn parse(payload: &[u8]) -> Result<Self, ConvolutionError> {
         if payload.len() != 20 {
             return Err(ConvolutionError::InvalidConfig("expected five u32 words"));
@@ -54,7 +59,7 @@ impl ConvolutionConfig {
                 "zero kernel, stride or dilation",
             ));
         }
-
+        // The queue consumer needs overlapping or adjacent windows.
         if self.stride > self.receptive_frames()? {
             return Err(ConvolutionError::InvalidConfig(
                 "stride exceeds receptive window",
@@ -72,6 +77,10 @@ impl ConvolutionConfig {
             .and_then(|n| n.checked_mul(self.dilation))
             .and_then(|n| n.checked_add(1))
             .ok_or(MatrixError::InvalidShape.into())
+    }
+
+    pub(super) fn preserves_frames(self) -> Result<bool, ConvolutionError> {
+        Ok(self.stride == 1 && self.receptive_frames()? - 1 == self.padding * 2)
     }
 
     fn available_outputs(self, frames: usize) -> Result<usize, ConvolutionError> {
@@ -110,6 +119,8 @@ impl fmt::Display for ConvolutionError {
 
 impl std::error::Error for ConvolutionError {}
 
+/// Immutable, shared CPU weights, packed once across independent output channels.
+/// Every output accumulates taps in order, then input channels within each tap.
 #[derive(Clone)]
 pub struct Convolution {
     config: ConvolutionConfig,
@@ -170,17 +181,19 @@ impl Convolution {
         ConvolutionStream::new(self.clone())
     }
 
+    /// Execute one complete sequence. Input/output are contiguous frames.
     pub fn execute(&self, input: &[f32]) -> Result<Vec<f32>, ConvolutionError> {
         self.stream()?.process(input, true)
     }
 
-    fn input_frames(&self, input: &[f32]) -> Result<usize, ConvolutionError> {
-        if !input.len().is_multiple_of(self.input_channels()) {
+    fn input_frames(&self, input_len: usize) -> Result<usize, ConvolutionError> {
+        if !input_len.is_multiple_of(self.input_channels()) {
             return Err(ConvolutionError::InvalidConfig("partial input frame"));
         }
-        Ok(input.len() / self.input_channels())
+        Ok(input_len / self.input_channels())
     }
 
+    /// Queue already contains the left padding. Missing trailing rows are zero.
     fn execute_pending(
         &self,
         pending: &[f32],
@@ -192,7 +205,8 @@ impl Convolution {
         let length = frames
             .checked_mul(output_channels)
             .ok_or(MatrixError::InvalidShape)?;
-
+        // Establish the source-address bound before the packed kernel derives
+        // any per-frame slices, including logical trailing zero-padding rows.
         if frames != 0 {
             (frames - 1)
                 .checked_mul(self.config.stride)
@@ -202,8 +216,19 @@ impl Convolution {
                 .ok_or(MatrixError::InvalidShape)?;
         }
         let mut output = vec![0.0; length];
+        if frames != 0 && super::gpu::convolution(self, pending, &mut output, frames)? {
+            return Ok(output);
+        }
         self.weights
             .execute_pending(self.config, pending, &mut output, self.bias.as_deref())?;
         Ok(output)
+    }
+
+    pub(super) fn shared_weights(&self) -> &Arc<[f32]> {
+        self.weights.values()
+    }
+
+    pub(super) fn shared_bias(&self) -> Option<&Arc<[f32]>> {
+        self.bias.as_ref()
     }
 }

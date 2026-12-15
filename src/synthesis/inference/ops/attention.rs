@@ -167,6 +167,7 @@ impl MultiHeadAttention {
     ) -> Result<Vec<f32>, MultiHeadAttentionError> {
         #[cfg(feature = "synth-profile")]
         let _profile = crate::synthesis::profiling::span("op.attention");
+        if !options.distance_penalty.is_finite() || options.distance_penalty<0. {return Err(MultiHeadAttentionError::InputShape("distance penalty"));}
         let query_frames = frames(queries, self.config.query_channels, "query")?;
         let key_frames = frames(keys, self.config.key_channels, "key")?;
         if frames(values, self.config.value_channels, "value")? != key_frames {

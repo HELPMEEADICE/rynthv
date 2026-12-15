@@ -71,6 +71,7 @@ fn activate_projected_execution(
         )?;
     }
 
+    if !legacy && super::super::gpu::elementwise(super::super::gpu::Element::Gate{channels,condition},projected,output)?{return Ok(());}
     let cancellation = execution::current();
     parallel::for_frames(output, channels, |first, target| {
         let start = first * projected_channels;

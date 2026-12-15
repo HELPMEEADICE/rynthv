@@ -221,6 +221,7 @@ fn encode_attention_passes(
     let relative_value = relative.map(|r| batch.weight(&r.value));
     let empty = batch.input(&[]);
     let mut params = [0; 16];
+    params[14] = options.distance_penalty.to_bits();
     params[..13].copy_from_slice(&[
         0,
         key_frames as u32,
