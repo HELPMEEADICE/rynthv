@@ -121,6 +121,7 @@ impl AutomaticF0 {
             margin,
         })
     }
+    #[expect(clippy::needless_range_loop)]
     pub fn predict(
         &self,
         phrase: &Phrase,

@@ -97,7 +97,7 @@ pub(super) fn add_curve(spectrum: &mut [f32], adjustment: f32) {
             } else {
                 i as f32 / length as f32
             };
-            spectrum[left + i] = (ratio * delta + start) + spectrum[left + i];
+            spectrum[left + i] += ratio * delta + start;
         }
     }
 }

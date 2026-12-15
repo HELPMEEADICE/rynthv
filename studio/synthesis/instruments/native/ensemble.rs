@@ -47,7 +47,7 @@ fn pitch_offsets(notes: &[Note], member: u32) -> Result<Vec<f64>> {
             let seed = note.pitch_seed.wrapping_add(member.wrapping_mul(7919));
             let h = combine(combine(a, b), fnv(&seed.to_le_bytes(), 0xffff9ce484222325));
             let draw = (h.wrapping_mul(0x5deece66d).wrapping_add(11) >> 16) as u32;
-            Ok(((draw as f32 * 2f32.powi(-32)).min(0.9999998807907104) - 0.5) as f64)
+            Ok(((draw as f32 * 2f32.powi(-32)).min(0.999_999_9) - 0.5) as f64)
         })
         .collect::<Result<Vec<_>>>()?;
     Ok(notes
@@ -85,6 +85,7 @@ pub fn prepare(
     )
 }
 
+#[expect(clippy::too_many_arguments, clippy::type_complexity)]
 pub fn prepare_with_pitch(
     settings: &InstrumentSettings,
     entry: &Entry,

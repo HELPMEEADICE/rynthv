@@ -56,6 +56,7 @@ impl WaveFile {
         })
     }
 }
+#[expect(clippy::large_enum_variant)]
 enum Update {
     Pitch(usize, usize, Vec<u64>, Vec<f32>),
     Prepared(Vec<super::EffectiveNote>),
@@ -317,11 +318,11 @@ impl Instruments {
                         }
                     }
                     Ok(Update::Source(at, audio)) => {
-                        if let Some(output) = self.outputs.get_mut(&reference) {
-                            if let Err(error) = output.source.append(at, audio) {
-                                self.errors.insert(reference, error);
-                                self.job = None;
-                            }
+                        if let Some(output) = self.outputs.get_mut(&reference)
+                            && let Err(error) = output.source.append(at, audio)
+                        {
+                            self.errors.insert(reference, error);
+                            self.job = None;
                         }
                     }
                     Ok(Update::Yield(request)) => {

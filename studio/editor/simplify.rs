@@ -65,6 +65,7 @@ impl Editor {
     }
 }
 
+#[expect(clippy::needless_range_loop)]
 fn reduce(points: &[(i64, f64)], tolerance: f64) -> Vec<(i64, f64)> {
     if points.len() < 3 {
         return points.to_vec();

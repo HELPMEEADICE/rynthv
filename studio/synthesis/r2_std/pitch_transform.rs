@@ -30,7 +30,7 @@ impl PitchTransform {
             return Err(Error::Format("directory pitch-model pairs"));
         }
         let mut models = HashMap::new();
-        for pair in declarations.chunks_exact(2) {
+        for pair in declarations.as_chunks::<2>().0 {
             if pair.iter().any(|v| v.is_empty() || v.contains(&0)) || models.contains_key(&pair[0])
             {
                 return Err(Error::Format("directory pitch-model identity"));
@@ -86,6 +86,7 @@ impl PitchTransform {
             },
         ))
     }
+    #[expect(clippy::needless_range_loop)]
     pub fn apply(
         &self,
         directory: &[u8],
@@ -237,6 +238,7 @@ impl Component {
             nm,
         })
     }
+    #[expect(clippy::if_same_then_else, clippy::needless_range_loop)]
     fn evaluate(&self, sp: &[f32; 64]) -> Result<Delta> {
         let mut logits = [0.0f32; 8];
         for k in 0..8 {
@@ -270,7 +272,7 @@ impl Component {
         }
         let inverse = 1.0 / sum;
         for x in &mut gamma {
-            *x = inverse * *x;
+            *x *= inverse;
         }
         let mut result = Delta {
             vt: vec![0.0; 1025],
@@ -283,12 +285,12 @@ impl Component {
                 continue;
             }
             for i in 0..256 {
-                result.nm[i] = w * self.nm[k * 256 + i] + result.nm[i];
+                result.nm[i] += w * self.nm[k * 256 + i];
             }
             for i in 0..1025 {
-                result.vt[i] = self.vt[k * 1025 + i] * w + result.vt[i];
+                result.vt[i] += self.vt[k * 1025 + i] * w;
             }
-            result.rd = self.scalar[k] * w + result.rd;
+            result.rd += self.scalar[k] * w;
         }
         if !result.rd.is_finite() || result.vt.iter().chain(&result.nm).any(|x| !x.is_finite()) {
             return Err(Error::Format("nonfinite pitch GMM output"));

@@ -4,7 +4,7 @@ pub(super) fn window() -> [f64; 32] {
         let mut term = 1.;
         let mut total = 1.;
         for n in (2..1000).step_by(2) {
-            term = (value / n as f64).powi(2) * term;
+            term *= (value / n as f64).powi(2);
             total += term;
             if total * 1e-18 > term {
                 break;

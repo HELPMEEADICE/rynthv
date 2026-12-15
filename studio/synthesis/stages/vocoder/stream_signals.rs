@@ -173,12 +173,16 @@ impl SignalStream {
             let (clock, controls) = paired(&mut self.gain_clock, &mut self.gain_parameters, end)?;
             let frequency = clock
                 .values
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|row| row[0])
                 .collect::<Vec<_>>();
             let phase = clock
                 .values
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|row| row[1])
                 .collect::<Vec<_>>();
             self.gain.render(&frequency, &phase, &controls, end)?

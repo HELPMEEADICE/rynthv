@@ -17,6 +17,7 @@ impl Matrix {
             bias: floats(r, bias)?,
         })
     }
+    #[expect(clippy::needless_range_loop)]
     pub fn multiply(&self, x: &[f32], stem: bool) -> Vec<f32> {
         debug_assert_eq!(x.len(), self.columns);
         let width = if stem || self.columns >= 128 {

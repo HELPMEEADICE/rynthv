@@ -152,6 +152,7 @@ impl Network {
             bias,
         })
     }
+    #[expect(clippy::needless_range_loop)]
     pub fn forward(
         &self,
         rows: &[Vec<f32>],

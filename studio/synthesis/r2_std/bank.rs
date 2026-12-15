@@ -5,6 +5,7 @@ use super::{
 };
 use std::{collections::BTreeMap, path::Path};
 
+#[allow(dead_code)]
 pub(crate) struct BankProfile {
     pub name: String,
     pub version: String,
@@ -27,6 +28,7 @@ pub(crate) struct SourceUnit {
     pub ordinal: usize,
     pub logical_group: Vec<u8>,
     pub directory: Vec<u8>,
+    #[allow(dead_code)]
     pub policy: Vec<u8>,
     pub entry_name: Vec<u8>,
     pub timeline: Vec<TimelinePhone>,
@@ -139,10 +141,8 @@ impl StdBank {
         }
         let mut units = Vec::new();
         let mut physical = std::collections::HashSet::new();
-        for triple in mapping.chunks_exact(3) {
-            let [logical, directory, policy] = triple else {
-                unreachable!()
-            };
+        for triple in mapping.as_chunks::<3>().0 {
+            let [logical, directory, policy] = triple;
             if directory == b"singing" {
                 continue;
             }
@@ -319,10 +319,10 @@ impl Configuration {
                     .or_default()
                     .push(values.clone());
             }
-            if let Values::Numbers(values) = &value {
-                if let Some(&first) = values.first() {
-                    first_numbers.insert(name.clone(), first);
-                }
+            if let Values::Numbers(values) = &value
+                && let Some(&first) = values.first()
+            {
+                first_numbers.insert(name.clone(), first);
             }
             if let Some(old) = fields.get_mut(&name) {
                 match (old, value) {

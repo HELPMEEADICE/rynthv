@@ -6,9 +6,15 @@ fn main() {
     println!("cargo::rerun-if-changed=assets/branding/app-icon.ico");
     println!("cargo::rerun-if-changed={ICON_SCRIPT}");
 
-    if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows")
-        || env::var_os("CARGO_FEATURE_GUI").is_none()
-    {
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+        return;
+    }
+    // The cdylib is for WebAssembly. MinGW auto-exports Rust internals from
+    // an otherwise empty Windows DLL, exceeding the PE export limit.
+    if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu") {
+        println!("cargo::rustc-cdylib-link-arg=-Wl,--exclude-all-symbols");
+    }
+    if env::var_os("CARGO_FEATURE_GUI").is_none() {
         return;
     }
 

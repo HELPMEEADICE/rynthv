@@ -376,13 +376,9 @@ impl VoiceInventory {
             inventory.files.push(file);
             inventory._models.push(LoadedModel::Dnni { archive, trees });
         }
-        if inventory.configuration.is_some() {
-            let names = inventory.embedded_style_names()?;
-            inventory
-                .configuration
-                .as_mut()
-                .expect("checked configuration")
-                .resolve_embedded_styles(&names)?;
+        if let Some(mut config) = inventory.configuration.clone() {
+            config.resolve_embedded_styles(&inventory.embedded_style_names()?)?;
+            inventory.configuration = Some(config);
         }
         for file in &inventory.files {
             inventory.resource_count += file.resources;

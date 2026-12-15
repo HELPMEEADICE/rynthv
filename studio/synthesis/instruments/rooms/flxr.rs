@@ -81,8 +81,10 @@ impl Program {
             return Err(format!("Invalid FLXR field {tag:x} shape"));
         }
         let values: Vec<_> = self.bytes[field.extent.clone()]
-            .chunks_exact(8)
-            .map(|b| f64::from_le_bytes(b.try_into().unwrap()))
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|b| f64::from_le_bytes(*b))
             .collect();
         if values.iter().any(|v| !v.is_finite()) {
             return Err(format!("Nonfinite FLXR field {tag:x}"));
@@ -98,8 +100,10 @@ impl Program {
             return Err(format!("Invalid FLXR field {tag:x} shape"));
         }
         Ok(self.bytes[field.extent.clone()]
-            .chunks_exact(8)
-            .map(|b| i64::from_le_bytes(b.try_into().unwrap()))
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|b| i64::from_le_bytes(*b))
             .collect())
     }
 }

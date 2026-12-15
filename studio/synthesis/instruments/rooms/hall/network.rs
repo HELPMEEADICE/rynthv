@@ -35,18 +35,22 @@ impl Network {
         let feedback = model
             .p
             .values(0x506, &[64, 12, 6])?
-            .chunks_exact(72)
-            .map(|v| v.chunks_exact(6).map(|v| v.try_into().unwrap()).collect())
+            .as_chunks::<72>()
+            .0
+            .iter()
+            .map(|v| v.as_chunks::<6>().0.to_vec())
             .collect::<Vec<Vec<Sos>>>();
         let feedback = filter::bank(&feedback, model.rate)?;
         let equalizer = Equalizer::read(&model.p, 0x600, 27, model.rate)?;
         let mut post = model
             .p
             .values(0x507, &[7, 27, 6])?
-            .chunks_exact(27 * 6)
-            .map(|v| v.chunks_exact(6).map(|v| v.try_into().unwrap()).collect())
+            .as_chunks::<{ 27 * 6 }>()
+            .0
+            .iter()
+            .map(|v| v.as_chunks::<6>().0.to_vec())
             .collect::<Vec<Vec<Sos>>>();
-        for row in model.p.values(0x703, &[2, 7, 25])?.chunks_exact(25) {
+        for row in model.p.values(0x703, &[2, 7, 25])?.as_chunks::<25>().0 {
             let mut control = vec![row[0]];
             control.extend(row);
             control.push(row[row.len() - 1]);
@@ -56,8 +60,10 @@ impl Network {
         let final_early = model
             .p
             .values(0x508, &[7, 11, 6])?
-            .chunks_exact(66)
-            .map(|v| v.chunks_exact(6).map(|v| v.try_into().unwrap()).collect())
+            .as_chunks::<66>()
+            .0
+            .iter()
+            .map(|v| v.as_chunks::<6>().0.to_vec())
             .collect::<Vec<Vec<Sos>>>();
         let final_early = filter::bank(&final_early, model.rate)?;
         let mic_delay = model

@@ -272,18 +272,17 @@ fn phonemes(app: &mut App, ui: &mut Ui) {
             ),
         )
         .changed()
-    {
-        if let (Some(language), Ok(catalog)) = (
+        && let (Some(language), Ok(catalog)) = (
             crate::ui::phoneme_candidates::inherited_language(app),
             crate::ui::phoneme_candidates::catalog(app, ui.ctx()),
-        ) {
-            app.commit_lyric();
-            if let Err(error) = app
-                .editor
-                .set_note_phoneme_alphabet(use_xsampa, &catalog, language)
-            {
-                app.error = Some(error);
-            }
+        )
+    {
+        app.commit_lyric();
+        if let Err(error) = app
+            .editor
+            .set_note_phoneme_alphabet(use_xsampa, &catalog, language)
+        {
+            app.error = Some(error);
         }
     }
     let even = |note: &Note| {

@@ -229,6 +229,7 @@ impl Tensor {
             .collect();
         Ok(Self::new(shape, data))
     }
+    #[expect(clippy::needless_range_loop)]
     pub fn concat(xs: &[&Self], axis: usize) -> Result<Self> {
         if xs.is_empty() || axis >= xs[0].shape.len() {
             return fail("Instrument tensor concatenation axis");

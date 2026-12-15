@@ -22,6 +22,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[expect(clippy::too_many_arguments)]
 pub(super) fn run(
     path: PathBuf,
     dictionaries: PathBuf,

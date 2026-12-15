@@ -5,6 +5,7 @@ use super::{
 use rayon::prelude::*;
 use std::borrow::Cow;
 
+#[expect(clippy::too_many_arguments)]
 pub fn run(
     x: &Tensor,
     w: &[f32],
@@ -28,7 +29,7 @@ pub fn run(
     let frames = if transpose {
         (t - 1) * stride + (k - 1) * dilation + 1
     } else {
-        t.saturating_sub((k - 1) * dilation + 1) / stride + usize::from(t >= (k - 1) * dilation + 1)
+        t.saturating_sub((k - 1) * dilation + 1) / stride + usize::from(t > (k - 1) * dilation)
     };
     let xd = x.real_slice();
     if transpose && dilation == 1 && input == o && groups == input {

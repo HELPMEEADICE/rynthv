@@ -100,6 +100,7 @@ impl Performance {
     ) {
         self.add_selected(origin, control_frames, players, first, input, output, None);
     }
+    #[expect(clippy::too_many_arguments)]
     pub fn add_member(
         &self,
         origin: i64,
@@ -120,6 +121,7 @@ impl Performance {
             Some(member),
         );
     }
+    #[expect(clippy::too_many_arguments)]
     fn add_selected(
         &self,
         origin: i64,
@@ -133,7 +135,7 @@ impl Performance {
         let mut previous = usize::MAX;
         let mut low = [1.; 2];
         let mut high = low;
-        let preamp = (1f32 / players as f32).sqrt() * 10f32.powf(0.45000001788139343);
+        let preamp = (1f32 / players as f32).sqrt() * 10f32.powf(0.450_000_02);
         for (i, (members, destination)) in input.chunks_exact(8 * players).zip(output).enumerate() {
             let sample = first + i;
             let frame = sample / 240;
@@ -145,7 +147,7 @@ impl Performance {
             let fraction = (sample % 240) as f32 / 240.;
             let primary = low[0] * (1. - fraction) + high[0] * fraction;
             let noise = low[1] * (1. - fraction) + high[1] * fraction;
-            for (index, source) in members.chunks_exact(8).enumerate() {
+            for (index, source) in members.as_chunks::<8>().0.iter().enumerate() {
                 if selected.is_some_and(|v| v != index) {
                     continue;
                 }

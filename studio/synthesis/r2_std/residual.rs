@@ -101,6 +101,7 @@ impl Dense {
             bias: vector(r, rows)?,
         })
     }
+    #[expect(clippy::needless_range_loop)]
     fn run(&self, input: &[f32]) -> Result<Vec<f32>> {
         let mut result = vec![0.0; self.rows];
         for row in 0..self.rows {
@@ -110,7 +111,7 @@ impl Dense {
                 for col in block..block + 16 {
                     partial += self.weights[col * self.rows + row] * input[col];
                 }
-                total = partial + total;
+                total += partial;
             }
             result[row] = total + self.bias[row];
         }

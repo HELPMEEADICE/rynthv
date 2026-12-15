@@ -104,7 +104,7 @@ fn field<'a>(profile: &'a Profile, current: &str, legacy: &str) -> Option<&'a st
         .and_then(serde_json::Value::as_str)
 }
 fn hex(text: &str) -> Result<Vec<u8>> {
-    if text.len() % 2 != 0
+    if !text.len().is_multiple_of(2)
         || text.len() > 128 * 1024
         || !text.bytes().all(|b| b.is_ascii_hexdigit())
     {
@@ -119,10 +119,12 @@ fn hex(text: &str) -> Result<Vec<u8>> {
 }
 fn vector(template: &[u8], data: &[u8]) -> Result<Vec<u8>> {
     if template.len() < 20
-        || data.len() % 4 != 0
+        || !data.len().is_multiple_of(4)
         || !data
-            .chunks_exact(4)
-            .all(|b| f32::from_le_bytes(b.try_into().unwrap()).is_finite())
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .all(|b| f32::from_le_bytes(*b).is_finite())
     {
         return Err(VoiceError::new("Invalid Flat vector data"));
     }

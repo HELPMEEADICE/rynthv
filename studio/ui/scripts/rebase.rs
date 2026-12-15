@@ -45,8 +45,8 @@ fn merge(base: &Value, next: &Value, current: &Value, field: &str) -> Result<Val
         }
         return Ok(Value::Object(out));
     }
-    if let (Some(b), Some(n), Some(c)) = (base.as_array(), next.as_array(), current.as_array()) {
-        if [
+    if let (Some(b), Some(n), Some(c)) = (base.as_array(), next.as_array(), current.as_array())
+        && [
             "tracks",
             "library",
             "notes",
@@ -57,9 +57,8 @@ fn merge(base: &Value, next: &Value, current: &Value, field: &str) -> Result<Val
             "takes",
         ]
         .contains(&field)
-        {
-            return entities(b, n, c, field);
-        }
+    {
+        return entities(b, n, c, field);
     }
     Ok(next.clone())
 }
@@ -156,7 +155,7 @@ fn point_map(value: &Value) -> Result<BTreeMap<i64, Value>, String> {
         return Err("Invalid script automation points".into());
     }
     let mut map = BTreeMap::new();
-    for pair in array.chunks_exact(2) {
+    for pair in array.as_chunks::<2>().0 {
         let clock = pair[0].as_i64().ok_or("Invalid script automation clock")?;
         if map.insert(clock, pair[1].clone()).is_some() {
             return Err("Duplicate script automation clock".into());

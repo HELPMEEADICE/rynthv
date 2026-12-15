@@ -41,6 +41,7 @@ unsafe fn portable(input: &[f32; 64], coefficients: &[f32]) -> [f32; 72] {
 }
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2,fma")]
+#[expect(clippy::needless_range_loop)]
 unsafe fn hardware(input: &[f32; 64], coefficients: &[f32]) -> [f32; 72] {
     use std::arch::x86_64::*;
     let mut accumulators = [_mm256_setzero_ps(); 9];

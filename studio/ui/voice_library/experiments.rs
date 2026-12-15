@@ -277,34 +277,29 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
                     .synthesis
                     .inventory(&target.voice)
                     .and_then(|v| v.configuration.as_ref())
+                    && !config.speakers.is_empty()
                 {
-                    if !config.speakers.is_empty() {
-                        ComboBox::from_id_salt("blend-member")
-                            .selected_text(
-                                target
-                                    .speaker_id
-                                    .and_then(|id| {
-                                        config.speakers.iter().find(|m| m.id == id as usize)
-                                    })
-                                    .map_or(crate::i18n::t("默认合唱成员"), |m| {
-                                        m.name.as_str()
-                                    }),
-                            )
-                            .show_ui(ui, |ui| {
+                    ComboBox::from_id_salt("blend-member")
+                        .selected_text(
+                            target
+                                .speaker_id
+                                .and_then(|id| config.speakers.iter().find(|m| m.id == id as usize))
+                                .map_or(crate::i18n::t("默认合唱成员"), |m| m.name.as_str()),
+                        )
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(
+                                &mut target.speaker_id,
+                                None,
+                                crate::i18n::t("默认合唱成员"),
+                            );
+                            for member in &config.speakers {
                                 ui.selectable_value(
                                     &mut target.speaker_id,
-                                    None,
-                                    crate::i18n::t("默认合唱成员"),
+                                    Some(member.id as i32),
+                                    format!("{} · {}", member.name, member.part),
                                 );
-                                for member in &config.speakers {
-                                    ui.selectable_value(
-                                        &mut target.speaker_id,
-                                        Some(member.id as i32),
-                                        format!("{} · {}", member.name, member.part),
-                                    );
-                                }
-                            });
-                    }
+                            }
+                        });
                 }
             });
         }

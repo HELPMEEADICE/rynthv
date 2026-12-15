@@ -136,10 +136,6 @@ impl PreparedTree {
         )
     }
 
-    pub(crate) fn prepare_embedded(bytes: &[u8]) -> Result<Self> {
-        Self::prepare_embedded_execution(bytes, false)
-    }
-
     pub(super) fn prepare_embedded_execution(bytes: &[u8], legacy_numeric: bool) -> Result<Self> {
         let records = super::embedded::parse(bytes)?;
         Self::prepare_records(records, legacy_numeric)

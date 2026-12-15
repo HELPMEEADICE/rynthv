@@ -18,6 +18,7 @@ pub(super) fn synthesize(
     })
 }
 
+#[expect(clippy::needless_range_loop)]
 pub(super) fn synthesize_with(
     voice: &PreparedVoice,
     identity: Option<u64>,

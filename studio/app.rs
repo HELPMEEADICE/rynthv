@@ -501,10 +501,10 @@ impl App {
                 _ => {}
             }
         }
-        if let Some(error) = self.error.clone() {
-            if ui::prompt::error(ctx, &error) {
-                self.error = None;
-            }
+        if let Some(error) = self.error.clone()
+            && ui::prompt::error(ctx, &error)
+        {
+            self.error = None;
         }
         if self.about {
             Modal::new(Id::new("about")).show(ctx, |ui| {

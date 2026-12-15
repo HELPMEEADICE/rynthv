@@ -286,6 +286,7 @@ impl Archive {
         })
     }
 
+    #[expect(clippy::type_complexity)]
     fn read_index(
         header: &[u8],
         index: &mut [u8],
@@ -351,7 +352,7 @@ impl Archive {
         authentication_key: &[u8; 32],
     ) -> Result<HashMap<[u8; 16], Resource>> {
         let mut resources = HashMap::with_capacity(records.len() / 69);
-        for b in records.chunks_exact(69) {
+        for b in records.as_chunks::<69>().0 {
             let mut m = [0u8; 35];
             m[..3].copy_from_slice(&[0xf4, 0xa4, 0x40]);
             m[3..19].copy_from_slice(&b[..16]);

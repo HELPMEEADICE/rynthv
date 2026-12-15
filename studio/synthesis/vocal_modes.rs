@@ -92,10 +92,10 @@ fn resolve_registered_with_range(
     catalogue: &[String],
     range: Option<(f32, f32)>,
 ) -> Result<VocalModeCoefficients> {
-    if let Some((minimum, maximum)) = range {
-        if minimum < -3.0 || maximum > 3.0 || minimum > 0.0 || maximum < 1.5 {
-            return Err(VoiceError::new("Invalid experimental style range"));
-        }
+    if let Some((minimum, maximum)) = range
+        && (minimum < -3.0 || maximum > 3.0 || minimum > 0.0 || maximum < 1.5)
+    {
+        return Err(VoiceError::new("Invalid experimental style range"));
     }
     let mut values = BTreeMap::new();
     for (name, control) in controls {

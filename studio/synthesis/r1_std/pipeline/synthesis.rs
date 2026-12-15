@@ -87,7 +87,6 @@ pub(crate) fn render(
                 start_seconds: score.origin + guide.start as f64,
                 duration_seconds: guide.first as f64,
                 note_index,
-                leading: guide.onset,
             });
         }
     }
@@ -124,11 +123,8 @@ pub(crate) fn render(
                 (guide.first + guide.second) / config.hop,
             ],
         )?;
-        if !cache.contains_key(&guide.pair.first.entry) {
-            cache.insert(
-                guide.pair.first.entry,
-                bank.data.decode(guide.pair.first.entry, cancellation)?,
-            );
+        if let std::collections::hash_map::Entry::Vacant(e) = cache.entry(guide.pair.first.entry) {
+            e.insert(bank.data.decode(guide.pair.first.entry, cancellation)?);
         }
         let source = &cache[&guide.pair.first.entry];
         let mut frames = f::sample(source, &positions)?;

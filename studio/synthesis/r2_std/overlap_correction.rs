@@ -11,8 +11,8 @@ fn statistics(rows: &[[f32; 64]]) -> Distribution {
     for row in rows {
         for j in 0..64 {
             let v = row[j].max(-6.0);
-            mean[j] = v + mean[j];
-            variance[j] = v * v + variance[j];
+            mean[j] += v;
+            variance[j] += v * v;
         }
     }
     let inverse = 1.0 / rows.len().max(1) as f32;
@@ -22,6 +22,7 @@ fn statistics(rows: &[[f32; 64]]) -> Distribution {
     }
     Distribution { mean, variance }
 }
+#[expect(clippy::needless_range_loop)]
 fn likelihood(stats: &Distribution, row: &[f32; 64]) -> f32 {
     let mut sum = 0.0;
     for j in 0..64 {
@@ -88,12 +89,14 @@ impl Correction {
         }
         Ok(result)
     }
+    #[expect(clippy::needless_range_loop)]
     fn metadata(&self, row: &mut [f32; 64], i: usize, old: bool) {
         let weight = if old { self.old[i] } else { self.next[i] };
         for j in 0..64 {
             row[j] += (f64::from(self.delta[j]) * weight) as f32;
         }
     }
+    #[expect(clippy::needless_range_loop)]
     pub fn apply(&self, row: &mut Row, i: usize, old: bool, nyquist: f32) -> Result<()> {
         let weight = if old { self.old[i] } else { self.next[i] };
         let delta: [f32; 64] = std::array::from_fn(|j| (f64::from(self.delta[j]) * weight) as f32);

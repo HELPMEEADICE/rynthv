@@ -28,6 +28,7 @@ fn take(mut outputs: HashMap<u32, Tensor>, tag: u32) -> Result<Tensor> {
         .remove(&tag)
         .ok_or_else(|| format!("Instrument output {tag} absent"))
 }
+#[expect(clippy::too_many_arguments)]
 pub(super) fn prepare_member(
     settings: &InstrumentSettings,
     entry: &Entry,
@@ -118,11 +119,11 @@ pub(super) fn prepare_member(
     }
     if protocol.explicit_vibrato() {
         for (row, record) in recs.iter().enumerate() {
-            if let Some(index) = record.note {
-                if let Some((hz, phase)) = super::features::vibrato(&timing, row, &notes[index]) {
-                    effective_controls[index].vibrato_hz = Some(hz);
-                    effective_controls[index].vibrato_phase = Some(phase);
-                }
+            if let Some(index) = record.note
+                && let Some((hz, phase)) = super::features::vibrato(&timing, row, &notes[index])
+            {
+                effective_controls[index].vibrato_hz = Some(hz);
+                effective_controls[index].vibrato_phase = Some(phase);
             }
         }
     }

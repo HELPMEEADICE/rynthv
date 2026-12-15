@@ -163,7 +163,7 @@ pub fn commands(app: &mut App, ui: &mut Ui) {
         create(app, RetakeComponent::All);
         ui.close();
     } else if let Some(reason) = reason {
-        response.on_disabled_hover_text(crate::i18n::message(&reason));
+        response.on_disabled_hover_text(crate::i18n::message(reason));
     }
     let can_prune = app
         .editor
@@ -198,7 +198,7 @@ pub fn choices_at(app: &mut App, ui: &mut Ui, selection: &RetakeSelection, targe
             create_at(app, RetakeComponent::All, target);
             ui.close();
         } else if let Some(reason) = reason {
-            response.on_disabled_hover_text(crate::i18n::message(&reason));
+            response.on_disabled_hover_text(crate::i18n::message(reason));
         }
     }
     if ui

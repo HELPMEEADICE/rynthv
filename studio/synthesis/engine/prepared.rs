@@ -71,13 +71,7 @@ impl OwnerSynthesis {
                     })
                     .sum::<usize>(),
             )
-            .saturating_add(
-                phrase
-                    .phone_sources
-                    .iter()
-                    .map(|p| vector_bytes(p))
-                    .sum::<usize>(),
-            )
+            .saturating_add(phrase.phone_sources.iter().map(vector_bytes).sum::<usize>())
             .saturating_add(vector_bytes(&phrase.retake_seeds))
             .saturating_add(vector_bytes(&prepared.phones));
         if let Some(controls) = &phrase.performance_controls {

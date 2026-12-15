@@ -22,6 +22,7 @@ impl Editor {
             self.capture_note_selection(parameters)
         }
     }
+    #[allow(dead_code)]
     pub fn paste_content(&mut self, data: Content, at: i64) -> Result<usize, String> {
         self.paste_content_checked(data, at, &|_, _, _| Ok(()))
     }

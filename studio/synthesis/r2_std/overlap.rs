@@ -154,11 +154,11 @@ pub(super) fn blend(a: Row, b: Row, w0: f32, w1: f32, w2: Option<f32>) -> Result
     if let Some(existing) = &mut output.0.noise_wave {
         existing.gain *= 1.0 - weight;
     }
-    if let Some(mut incoming) = incoming {
-        if output.0.noise_wave.is_none() || weight > 0.5 {
-            incoming.gain *= weight;
-            output.0.noise_wave = Some(incoming);
-        }
+    if let Some(mut incoming) = incoming
+        && (output.0.noise_wave.is_none() || weight > 0.5)
+    {
+        incoming.gain *= weight;
+        output.0.noise_wave = Some(incoming);
     }
     if output
         .0

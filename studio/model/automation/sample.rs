@@ -23,7 +23,7 @@ impl Automation {
         let t = (i128::from(position) - i128::from(x0)) as f32 / span;
         if self.mode != "cubic" || n <= 2 {
             let t = if self.mode == "cosine" {
-                ((1.0 - (f64::from(t) * 3.1415926535).cos()) * 0.5) as f32
+                ((1.0 - (f64::from(t) * std::f64::consts::PI).cos()) * 0.5) as f32
             } else {
                 t
             };

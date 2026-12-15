@@ -108,8 +108,10 @@ pub(super) fn prepare(
         }
         for ((name, _), row) in catalog.iter().zip(raw.chunks_exact(length.max(1) * 4)) {
             let values: Vec<_> = row
-                .chunks_exact(4)
-                .map(|v| f32::from_le_bytes(v.try_into().unwrap()))
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|v| f32::from_le_bytes(*v))
                 .collect();
             if values.iter().any(|v| !v.is_finite()) {
                 return Err("Nonfinite microphone correction".into());

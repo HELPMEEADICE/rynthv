@@ -9,6 +9,7 @@ pub(crate) struct Resources {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PitchMode {
+    #[allow(dead_code)]
     NativeDefault,
     SharedAutomatic,
     HostComplete,
@@ -89,6 +90,7 @@ pub(crate) struct NoteFailure {
     pub note_index: usize,
     pub message: String,
 }
+#[allow(dead_code)]
 pub(crate) struct RenderedPhrase {
     pub samples: Vec<f32>,
     pub sample_rate: u32,
@@ -163,6 +165,7 @@ impl NativeRenderer {
             release,
         })
     }
+    #[allow(dead_code)]
     pub fn profile(&self) -> &super::BankProfile {
         &self.bank.profile
     }

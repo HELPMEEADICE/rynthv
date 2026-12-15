@@ -31,7 +31,7 @@ impl Parameters {
         let normalized = (self.frequency / (sample_rate as f32 * 0.5)).clamp(0.001, 0.999);
         let mut g = (std::f32::consts::FRAC_PI_2 * normalized).tan();
         let amplitude = if self.gain > -60.0 {
-            (0.16609640419483185_f32 * self.gain).exp2()
+            (0.166_096_4_f32 * self.gain).exp2()
         } else {
             0.0
         };

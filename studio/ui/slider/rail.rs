@@ -34,6 +34,7 @@ impl Range {
     }
 }
 
+#[expect(clippy::too_many_arguments)]
 pub(crate) fn rail(
     ui: &mut Ui,
     id: Id,

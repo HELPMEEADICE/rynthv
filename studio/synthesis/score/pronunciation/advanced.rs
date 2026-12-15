@@ -133,6 +133,7 @@ pub(super) struct Plan {
     pub manual: bool,
 }
 
+#[expect(clippy::too_many_arguments)]
 pub(super) fn plan(
     notes: &[&NoteInput],
     languages: &mut [Language],
@@ -252,14 +253,14 @@ pub(super) fn plan(
                     )
                     .map(Some)
                 });
-            if matches!(picked, Ok(None)) {
-                if let Some(lang) = model.target_language().filter(|&l| {
+            if matches!(picked, Ok(None))
+                && let Some(lang) = model.target_language().filter(|&l| {
                     l != preferred
                         && available.contains(&l)
                         && frontend.resolve_for_model(l, text, european, tree).is_ok()
-                }) {
-                    languages[index] = lang;
-                }
+                })
+            {
+                languages[index] = lang;
             }
             picked.clone()
         })();

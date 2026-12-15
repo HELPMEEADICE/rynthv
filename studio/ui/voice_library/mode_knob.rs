@@ -25,6 +25,7 @@ fn arc(painter: &Painter, center: Pos2, radius: f32, value: f64, color: Color32)
     );
 }
 
+#[expect(clippy::too_many_arguments)]
 pub(super) fn show(
     ui: &mut Ui,
     rect: Rect,

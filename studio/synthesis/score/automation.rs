@@ -28,7 +28,7 @@ impl PreparedAutomation {
                 || curve
                     .points
                     .iter()
-                    .any(|(_, v)| !((low as f64)..=(high as f64)).contains(v))
+                    .any(|(_, v)| !({ low }..={ high }).contains(v))
             {
                 return Err(VoiceError::new("Invalid growl curve"));
             }
@@ -36,8 +36,7 @@ impl PreparedAutomation {
                 curve.insert(0, f64::from(constant));
             } else {
                 for (_, value) in &mut curve.points {
-                    *value =
-                        (*value + f64::from(constant - default)).clamp(low as f64, high as f64);
+                    *value = (*value + f64::from(constant - default)).clamp(low, high);
                 }
             }
             curves.insert(key.into(), curve);

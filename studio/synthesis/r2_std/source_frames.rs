@@ -29,6 +29,7 @@ impl SourceFrames {
             stored_crops: Vec::new(),
         }
     }
+    #[expect(clippy::too_many_arguments)]
     pub fn prepare(
         &mut self,
         bank: &StdBank,
@@ -65,16 +66,15 @@ impl SourceFrames {
             if cancel.load(Ordering::Relaxed) {
                 return Err(Error::Cancelled);
             }
-            if !self.encoded.contains_key(&handle.unit) {
-                self.encoded
-                    .insert(handle.unit, bank.read_acoustic_frames(handle.unit)?);
+            if let std::collections::hash_map::Entry::Vacant(e) = self.encoded.entry(handle.unit) {
+                e.insert(bank.read_acoustic_frames(handle.unit)?);
             }
             if !bank.profile.encoder_only && !self.stored.contains_key(&handle.unit) {
                 self.stored
                     .insert(handle.unit, bank.read_stored_frames(handle.unit)?);
             }
-            if let Some(directions) = directions.as_mut() {
-                if let Some(value) = super::source_adaptation::adapt(
+            if let Some(directions) = directions.as_mut()
+                && let Some(value) = super::source_adaptation::adapt(
                     bank,
                     model,
                     handle,
@@ -84,9 +84,9 @@ impl SourceFrames {
                     directions,
                     rng,
                     cancel,
-                )? {
-                    self.adapted.insert(job, value);
-                }
+                )?
+            {
+                self.adapted.insert(job, value);
             }
             let n = self.counts[job];
             self.coordinates.push(super::source_coordinates::side(
@@ -251,6 +251,7 @@ impl SourceFrames {
         }
         Ok(row)
     }
+    #[expect(clippy::needless_range_loop)]
     pub fn sample(
         &mut self,
         bank: &StdBank,
@@ -258,8 +259,8 @@ impl SourceFrames {
         unit: usize,
         time: f32,
     ) -> Result<(DecodedFrame, [f32; 64])> {
-        if !self.encoded.contains_key(&unit) {
-            self.encoded.insert(unit, bank.read_acoustic_frames(unit)?);
+        if let std::collections::hash_map::Entry::Vacant(e) = self.encoded.entry(unit) {
+            e.insert(bank.read_acoustic_frames(unit)?);
         }
         let rows = &self.encoded[&unit];
         let (i, w) = position(time, bank.profile.source_period, rows.len())?;
@@ -272,8 +273,8 @@ impl SourceFrames {
         if bank.profile.encoder_only {
             Ok((decoder.decode(&AcousticFrame(row))?, sp))
         } else {
-            if !self.stored.contains_key(&unit) {
-                self.stored.insert(unit, bank.read_stored_frames(unit)?);
+            if let std::collections::hash_map::Entry::Vacant(e) = self.stored.entry(unit) {
+                e.insert(bank.read_stored_frames(unit)?);
             }
             let data = &self.stored[&unit];
             let (i, w) = position(time, f64::from(data.hop_seconds), data.frames.len())?;
@@ -330,6 +331,7 @@ pub(super) fn mix(
     }
     out
 }
+#[expect(clippy::needless_range_loop)]
 pub(super) fn stored(left: &StoredFrame, right: &StoredFrame, weight: f32) -> Result<DecodedFrame> {
     let (left, right, weight) = if f64::from(weight) < 0.01 {
         (left, left, 0.0)

@@ -32,6 +32,7 @@ fn snap_enabled(ctx: &Context) -> bool {
         .unwrap_or(true)
 }
 
+#[expect(clippy::too_many_arguments)]
 pub(super) fn show(
     ui: &mut Ui,
     voice_key: &str,

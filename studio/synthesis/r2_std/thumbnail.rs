@@ -157,6 +157,7 @@ impl Join {
         }
         Ok(Self { floor, radius })
     }
+    #[expect(clippy::neg_cmp_op_on_partial_ord)]
     pub fn cost(&self, a: &Window<'_>, b: &Window<'_>) -> Result<f64> {
         let (a, b) = if b.rows.len() > a.rows.len() {
             (b, a)

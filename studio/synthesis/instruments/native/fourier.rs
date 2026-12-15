@@ -60,7 +60,7 @@ pub fn inverse_rows(re: &[f32], im: &[f32], width: usize) -> Vec<f32> {
         for j in 0..bins {
             b[j] = Complex::new(r[j] as f64, i[j] as f64);
         }
-        for j in 1..(width + 1) / 2 {
+        for j in 1..width.div_ceil(2) {
             b[width - j] = b[j].conj();
         }
         fft.process_with_scratch(b, work);
@@ -149,6 +149,7 @@ pub fn istft(x: &Tensor, w: &Tensor, hop: usize) -> Result<Tensor> {
     }
     Ok(Tensor::new(vec![x.shape[0], samples - size, 1], out))
 }
+#[expect(clippy::needless_range_loop)]
 pub fn harmonics(x: &Tensor, rate: usize, hop: usize) -> Result<Tensor> {
     if x.shape.len() != 3 || x.shape[2] != 1 || rate == 0 || hop == 0 {
         return fail("Instrument harmonic source shape");

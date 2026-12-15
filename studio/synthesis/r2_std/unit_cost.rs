@@ -25,13 +25,15 @@ const CATEGORIES: &[&str] = &[
     "coda",
     "silence",
 ];
+type DistanceKey = ([usize; 5], [usize; 5], bool);
+
 pub(crate) struct UnitCostModel {
     members: Vec<Member>,
     ids: HashMap<String, usize>,
     japanese: bool,
     categories: Vec<u8>,
     cache: Mutex<HashMap<[usize; 5], Arc<[f32]>>>,
-    distances: Mutex<HashMap<([usize; 5], [usize; 5], bool), f64>>,
+    distances: Mutex<HashMap<DistanceKey, f64>>,
 }
 struct Tensor {
     rows: usize,

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 use super::{Result, directional_model::finite, lf::fast_sin};
+#[expect(clippy::needless_range_loop)]
 pub(super) fn repair(rows: &mut [Vec<f32>]) -> Result<()> {
     let threshold = (0.15 * std::f64::consts::PI) as f32;
     for i in 1..rows.len().saturating_sub(1) {

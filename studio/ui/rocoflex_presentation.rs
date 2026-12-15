@@ -127,7 +127,7 @@ fn mesh<'a>(
     textures: &BTreeMap<u64, [usize; 2]>,
 ) -> Option<(ClippedPrimitive, &'a [u8])> {
     if !textures.contains_key(&part.id)
-        || part.indices % 3 != 0
+        || !part.indices.is_multiple_of(3)
         || !part.clip.into_iter().all(f32::is_finite)
     {
         return None;
@@ -137,7 +137,7 @@ fn mesh<'a>(
     let mut mesh = Mesh::with_texture(TextureId::Managed(part.id));
     mesh.vertices.reserve(part.vertices);
     mesh.indices.reserve(part.indices);
-    for v in vertices.chunks_exact(20) {
+    for v in vertices.as_chunks::<20>().0 {
         let at = |index: usize| f32::from_le_bytes(v[index..index + 4].try_into().unwrap());
         let (x, y, u, w) = (at(0), at(4), at(8), at(12));
         if ![x, y, u, w].into_iter().all(f32::is_finite) {
@@ -150,8 +150,8 @@ fn mesh<'a>(
             color,
         });
     }
-    for word in indices.chunks_exact(4) {
-        let index = u32::from_le_bytes(word.try_into().unwrap());
+    for word in indices.as_chunks::<4>().0 {
+        let index = u32::from_le_bytes(*word);
         if index as usize >= part.vertices {
             return None;
         }

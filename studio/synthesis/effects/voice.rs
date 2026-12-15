@@ -55,7 +55,7 @@ impl VoiceProcessor {
                 v[3] * 0.0
             };
             let second = z + v[2] * 0.0;
-            [second + (v[1] * (-1.0) + v[0]), second + (v[1] + v[0])]
+            [second + (-v[1] + v[0]), second + (v[1] + v[0])]
         };
         let p = decode(primary);
         let a = decode(aspiration);

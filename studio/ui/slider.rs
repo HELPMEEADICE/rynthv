@@ -202,6 +202,7 @@ impl<'a> Slider<'a> {
     }
 }
 
+#[expect(clippy::too_many_arguments)]
 pub(crate) fn value<N: emath::Numeric>(
     ui: &mut Ui,
     label: &str,

@@ -61,36 +61,34 @@ pub(super) fn show(app: &mut App, ui: &Ui, response: &Response, canvas: Rect, ce
                 .rev()
                 .find(|c| c.editable && c.rect.contains(p) && p.y >= canvas.top() + 32.0)
         })
+        && let Some(reference) = app.editor.active_ref().cloned()
+        && !app.editor.is_editing()
+        && app.gesture.is_none()
+        && c.input
+            .notes
+            .iter()
+            .find(|n| n.id == c.phone.source.unwrap().note_id)
+            .zip(app.editor.phoneme_note(c.phone.source.unwrap().note_id))
+            .is_some_and(|(snapshot, note)| {
+                snapshot.phonemes == note.phonemes && snapshot.lyrics == note.lyrics
+            })
     {
-        if let Some(reference) = app.editor.active_ref().cloned()
-            && !app.editor.is_editing()
-            && app.gesture.is_none()
-            && c.input
-                .notes
-                .iter()
-                .find(|n| n.id == c.phone.source.unwrap().note_id)
-                .zip(app.editor.phoneme_note(c.phone.source.unwrap().note_id))
-                .is_some_and(|(snapshot, note)| {
-                    snapshot.phonemes == note.phonemes && snapshot.lyrics == note.lyrics
-                })
-        {
-            app.editor.begin(crate::i18n::t("重置音素力度"));
-            let result = ["strength", "activity", "position"]
-                .into_iter()
-                .try_for_each(|key| {
-                    app.editor.set_phoneme_attribute(
-                        &reference.group_id,
-                        c.phone.source.unwrap(),
-                        key,
-                        (key == "strength").then_some(0.0),
-                    )
-                });
-            if let Err(error) = result {
-                app.error = Some(error);
-                app.editor.cancel();
-            } else {
-                app.editor.finish();
-            }
+        app.editor.begin(crate::i18n::t("重置音素力度"));
+        let result = ["strength", "activity", "position"]
+            .into_iter()
+            .try_for_each(|key| {
+                app.editor.set_phoneme_attribute(
+                    &reference.group_id,
+                    c.phone.source.unwrap(),
+                    key,
+                    (key == "strength").then_some(0.0),
+                )
+            });
+        if let Err(error) = result {
+            app.error = Some(error);
+            app.editor.cancel();
+        } else {
+            app.editor.finish();
         }
     }
     if response.drag_started_by(PointerButton::Primary)

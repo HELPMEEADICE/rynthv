@@ -87,6 +87,7 @@ impl Hall {
         }
         Ok(output)
     }
+    #[expect(clippy::needless_range_loop)]
     pub fn process_microphones(
         &mut self,
         input: &[Vec<[f32; 4]>],

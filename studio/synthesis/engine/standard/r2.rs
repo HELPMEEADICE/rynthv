@@ -221,13 +221,12 @@ pub(super) fn render(
                 let points = pitch
                     .iter()
                     .enumerate()
-                    .filter_map(|(i, &hz)| {
-                        (hz.is_finite() && hz > 0.0).then(|| {
-                            (
-                                pitch_origin + offset + i as f64 * hop,
-                                69.0 + 12.0 * (f64::from(hz) / 440.0).log2(),
-                            )
-                        })
+                    .filter(|&(_i, &hz)| hz.is_finite() && hz > 0.0)
+                    .map(|(i, &hz)| {
+                        (
+                            pitch_origin + offset + i as f64 * hop,
+                            69.0 + 12.0 * (f64::from(hz) / 440.0).log2(),
+                        )
                     })
                     .collect::<Vec<_>>();
                 emit(E::Pitch(&points)).map_err(|e| r2_std::Error::Text(e.to_string()))?;
@@ -247,13 +246,12 @@ pub(super) fn render(
         .generated_pitch_hz
         .iter()
         .enumerate()
-        .filter_map(|(i, &hz)| {
-            (hz.is_finite() && hz > 0.0).then(|| {
-                (
-                    result.pitch_origin_seconds + offset + i as f64 * result.pitch_hop_seconds,
-                    69.0 + 12.0 * (f64::from(hz) / 440.0).log2(),
-                )
-            })
+        .filter(|&(_i, &hz)| hz.is_finite() && hz > 0.0)
+        .map(|(i, &hz)| {
+            (
+                result.pitch_origin_seconds + offset + i as f64 * result.pitch_hop_seconds,
+                69.0 + 12.0 * (f64::from(hz) / 440.0).log2(),
+            )
         })
         .collect();
     let phones = result

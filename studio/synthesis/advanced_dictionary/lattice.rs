@@ -118,6 +118,7 @@ impl DictionaryModel {
         }
         arcs
     }
+    #[expect(clippy::type_complexity)]
     pub(crate) fn select(
         &self,
         syllable: &Syllable,

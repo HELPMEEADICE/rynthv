@@ -74,7 +74,7 @@ pub(super) fn decode(iv: &[u8], input: &[u8]) -> Result<Vec<u8>> {
     let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<_>>();
     if iv.len() != 16
         || input.is_empty()
-        || input.len() % 16 != 0
+        || !input.len().is_multiple_of(16)
         || input.len() > 512 * 1024 * 1024
     {
         return Err(VoiceError::new("Invalid encrypted Flat archive"));

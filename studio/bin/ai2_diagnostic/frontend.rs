@@ -70,6 +70,7 @@ pub(super) fn duration(args: &[OsString]) -> Result<(), Box<dyn std::error::Erro
             .iter()
             .map(|r| r.iter().map(|&s| source(s)).collect::<Vec<_>>())
             .collect::<Vec<_>>();
+        #[cfg_attr(not(feature = "acoustic-diagnostic"), allow(unused_mut))]
         let mut row = json!({"owner":request.owner,"note_count":request.input.notes.len(),"start_seconds":phrase.start_seconds,"records":phrase.records,"source_note_ids":phrase.source_note_ids,"phone_sources":sources,"phones":rows,"duration":result,"runtime_ms":started.elapsed().as_secs_f64()*1000.0});
         #[cfg(feature = "acoustic-diagnostic")]
         {

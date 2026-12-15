@@ -15,6 +15,8 @@ use std::{
         mpsc::{self, Receiver},
     },
 };
+type PredictionResult = Result<Vec<(EntityId, Prediction)>, String>;
+
 pub struct Dialog {
     instance: EntityId,
     track: EntityId,
@@ -22,7 +24,7 @@ pub struct Dialog {
     front: f64,
     back: f64,
     model: Option<PathBuf>,
-    job: Option<Receiver<Result<Vec<(EntityId, Prediction)>, String>>>,
+    job: Option<Receiver<PredictionResult>>,
     cancel: Arc<AtomicBool>,
 }
 impl Drop for Dialog {

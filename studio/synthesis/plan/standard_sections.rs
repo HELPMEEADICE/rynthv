@@ -2,6 +2,7 @@
 //! Section identity is the first source note, so edits keep other phrases cached.
 use super::{GlobalBlick, OwnerInput};
 
+#[expect(clippy::needless_range_loop)]
 pub(super) fn sections(input: &OwnerInput) -> Vec<(Option<u64>, OwnerInput)> {
     let seconds = |local: i64| {
         input

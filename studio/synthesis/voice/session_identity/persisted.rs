@@ -55,40 +55,40 @@ pub(super) fn read_session_identity(
     if !bytes.0.len().is_multiple_of(8) {
         return Err(VoiceError::new("所选会话文件的长度无效。"));
     }
-    if let Ok(payload) = decode(&bytes.0, &[0; 8]) {
-        if evaluation::is_session(&payload.0) || evaluation::is_plaintext(&payload.0) {
-            return evaluation::identity(&payload.0, voice_name, model_version).map(|identity| {
-                SessionCondition {
-                    identity,
-                    protection: SessionProtection::ZeroKey,
-                }
-            });
-        }
+    if let Ok(payload) = decode(&bytes.0, &[0; 8])
+        && (evaluation::is_session(&payload.0) || evaluation::is_plaintext(&payload.0))
+    {
+        return evaluation::identity(&payload.0, voice_name, model_version).map(|identity| {
+            SessionCondition {
+                identity,
+                protection: SessionProtection::ZeroKey,
+            }
+        });
     }
     if let Ok(mut key) = smbios::session_key() {
         let result = decode(&bytes.0, &key);
         let zero_key = key == [0; 8];
         key.zeroize();
-        if let Ok(payload) = result {
-            if evaluation::is_session(&payload.0) || evaluation::is_plaintext(&payload.0) {
-                let identity = if zero_key {
-                    evaluation::identity(&payload.0, voice_name, model_version)?
+        if let Ok(payload) = result
+            && (evaluation::is_session(&payload.0) || evaluation::is_plaintext(&payload.0))
+        {
+            let identity = if zero_key {
+                evaluation::identity(&payload.0, voice_name, model_version)?
+            } else {
+                super::derive_local_identity(
+                    evaluation::descriptor(&payload.0, voice_name)?,
+                    voice_name,
+                    model_version,
+                )?
+            };
+            return Ok(SessionCondition {
+                identity,
+                protection: if zero_key {
+                    SessionProtection::ZeroKey
                 } else {
-                    super::derive_local_identity(
-                        evaluation::descriptor(&payload.0, voice_name)?,
-                        voice_name,
-                        model_version,
-                    )?
-                };
-                return Ok(SessionCondition {
-                    identity,
-                    protection: if zero_key {
-                        SessionProtection::ZeroKey
-                    } else {
-                        SessionProtection::MachineKey
-                    },
-                });
-            }
+                    SessionProtection::MachineKey
+                },
+            });
         }
     }
     if let Some(key) = manual_key {

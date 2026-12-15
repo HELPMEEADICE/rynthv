@@ -188,6 +188,8 @@ impl Pitch {
                     let t = i as f64 * hop - residual - begin;
                     let remaining = end - begin - t;
                     let envelope = 1_f64.min(remaining / 0.15).min(t / 0.15);
+                    // The R1 pitch envelope uses the rounded coefficient.
+                    #[allow(clippy::approx_constant)]
                     let factor = ((2. * t * 3.14159 * 5.5).sin() * envelope) * 0.025 + 1.;
                     *out = factor.ln();
                 }

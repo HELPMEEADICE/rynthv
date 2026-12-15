@@ -41,12 +41,10 @@ pub(super) fn validate_track_mixer(track: &Track) -> Result<(), String> {
 }
 pub(super) fn validate_instrument_mixer(mixer: &Extra) -> Result<(), String> {
     let mut rest = mixer.clone();
-    if let Some(value) = rest.get("fxParams") {
-        if super::effects::Configuration::read(value)?.room.is_some() {
-            return Err(
-                "Room Sound is a voice effect; instruments use their microphone room".into(),
-            );
-        }
+    if let Some(value) = rest.get("fxParams")
+        && super::effects::Configuration::read(value)?.room.is_some()
+    {
+        return Err("Room Sound is a voice effect; instruments use their microphone room".into());
     }
     if let Some(value) = rest.remove("micParams") {
         super::instruments::microphones::Configuration::parse(&value)?;

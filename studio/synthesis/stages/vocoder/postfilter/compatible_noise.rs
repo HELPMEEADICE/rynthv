@@ -83,7 +83,7 @@ impl CompatibleNoise {
             self.remaining = self.rows_per_frame;
         }
         self.remaining -= 1;
-        for pair in output.chunks_exact_mut(2) {
+        for pair in output.as_chunks_mut::<2>().0 {
             pair.copy_from_slice(&self.pair());
         }
         Ok(())

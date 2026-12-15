@@ -94,24 +94,32 @@ impl<'a> ParameterStream<'a> {
         }
         self.metadata.extend(metadata);
 
-        self.reference_shapes
-            .extend(physical.values.chunks_exact(CHANNELS).map(|frame| frame[2]));
+        self.reference_shapes.extend(
+            physical
+                .values
+                .as_chunks::<CHANNELS>()
+                .0
+                .iter()
+                .map(|frame| frame[2]),
+        );
         self.physical.push(physical.clone())?;
         self.normalized.push(normalized.clone())?;
         let recurrent = if let Some(model) = &self.stage.positional {
-                let positions = (self.input_frames..input_frames)
-                    .map(|position| {
-                        u32::try_from(position)
-                            .map_err(|_| VoiceError::new("Vocoder frame position exceeds u32"))
-                    })
-                    .collect::<Result<Vec<_>>>()?;
-                let recurrent = model.execute(
-                    &normalized,
-                    &positions,
-                    self.positional.as_mut().expect("prepared positional state"),
-                )?;
-                Some(recurrent)
-            } else { None };
+            let positions = (self.input_frames..input_frames)
+                .map(|position| {
+                    u32::try_from(position)
+                        .map_err(|_| VoiceError::new("Vocoder frame position exceeds u32"))
+                })
+                .collect::<Result<Vec<_>>>()?;
+            let recurrent = model.execute(
+                &normalized,
+                &positions,
+                self.positional.as_mut().expect("prepared positional state"),
+            )?;
+            Some(recurrent)
+        } else {
+            None
+        };
         let (spectra, harmonic) = self.network(&normalized, recurrent.as_ref(), final_batch)?;
         self.input_frames = input_frames;
         for (queue, spectrum) in self.spectra.iter_mut().zip(spectra) {

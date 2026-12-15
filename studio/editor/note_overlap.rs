@@ -142,14 +142,15 @@ pub fn resolve_move(
         }
         blocked = Some((start, end));
     }
-    if let Some((a, b)) = blocked {
-        if a < 0 && b > 0 {
-            correction = if delta > 0 || (delta == 0 && a.unsigned_abs() <= b.unsigned_abs()) {
-                a
-            } else {
-                b
-            };
-        }
+    if let Some((a, b)) = blocked
+        && a < 0
+        && b > 0
+    {
+        correction = if delta > 0 || (delta == 0 && a.unsigned_abs() <= b.unsigned_abs()) {
+            a
+        } else {
+            b
+        };
     }
     if correction != 0 {
         for note in notes.iter_mut().filter(|n| ids.contains(&n.id)) {

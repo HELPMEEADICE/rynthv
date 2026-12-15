@@ -20,7 +20,6 @@ pub(super) struct Guide {
     pub silence_b: bool,
     pub window: Window,
     pub width: f32,
-    pub onset: bool,
     pub phone_index: usize,
 }
 pub(super) fn create(
@@ -31,17 +30,17 @@ pub(super) fn create(
     let n = selected.len();
     ensure(n == score.phones.len(), "Incomplete R1 selected path")?;
     let mut groups: Vec<(f32, Vec<usize>)> = Vec::new();
-    let mut onset = vec![false; n];
     let mut begin = 0;
     for record in &score.records {
         let mut nucleus = record
             .phones
             .iter()
             .position(|p| matches!(bank.category(*p), "vowel" | "diphthong"));
-        if let Some(p) = nucleus {
-            if p >= 2 && bank.category(record.phones[p - 1]) == "semivowel" {
-                nucleus = Some(p - 1);
-            }
+        if let Some(p) = nucleus
+            && p >= 2
+            && bank.category(record.phones[p - 1]) == "semivowel"
+        {
+            nucleus = Some(p - 1);
         }
         for p in 0..record.phones.len() {
             let i = begin + p;
@@ -51,7 +50,6 @@ pub(super) fn create(
                         groups.push((0., Vec::new()));
                     }
                     groups.last_mut().unwrap().1.push(i);
-                    onset[i] = true;
                 } else if p == v {
                     groups.push((record.duration, vec![i]));
                 } else {
@@ -249,7 +247,6 @@ pub(super) fn create(
             silence_b: i + 1 == n || score.phone(i + 1) == bank.silence,
             window,
             width,
-            onset: onset[i],
             phone_index: i,
         });
         cursor += durations[i];

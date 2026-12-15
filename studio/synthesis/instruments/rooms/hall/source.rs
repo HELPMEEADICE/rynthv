@@ -105,6 +105,7 @@ impl Direction {
         unsafe { (self.kernel)(self, input, early, injection) };
     }
     #[inline(always)]
+    #[expect(clippy::needless_range_loop)]
     fn process(&mut self, input: f32, early: &mut [[f32; 7]; 2], injection: &mut [f32; 64]) {
         self.original.push(input);
         for c in 0..2 {

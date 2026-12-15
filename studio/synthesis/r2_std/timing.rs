@@ -14,6 +14,7 @@ pub(super) struct Packet {
 }
 pub(super) struct PhoneTiming {
     pub duration: f64,
+    #[allow(dead_code)]
     pub next_source_duration: f64,
 }
 pub(super) fn allocate(
@@ -118,7 +119,7 @@ pub(super) fn allocate(
     Ok(output)
 }
 fn midpoint(bank: &StdBank, h: Handle, cache: &mut HashMap<usize, Vec<f64>>) -> Result<f64> {
-    if !cache.contains_key(&h.unit) {
+    if let std::collections::hash_map::Entry::Vacant(entry) = cache.entry(h.unit) {
         let unit = &bank.units[h.unit];
         let mut name = unit.directory.clone();
         name.extend_from_slice(b"\x82\xa1\x82");
@@ -129,31 +130,31 @@ fn midpoint(bank: &StdBank, h: Handle, cache: &mut HashMap<usize, Vec<f64>>) -> 
         });
         name.extend_from_slice(b"\x81txtp");
         let mut ends = Vec::new();
-        if let Some(bytes) = bank.archive.named_optional(&name)? {
-            if !bytes.is_empty() {
-                let mut reader = Reader::new(bytes);
-                if reader.u32()? != 0xfcfc {
-                    return Err(Error::Format("secondary timeline header"));
-                }
-                let count = reader.u32()? as usize;
-                if count > reader.remaining() / 11 || count != 0 && count != unit.timeline.len() {
-                    return Err(Error::Format("secondary timeline extent"));
-                }
-                let mut last = 0.0;
-                for _ in 0..count {
-                    let end = reader.f64()?;
-                    reader.u8()?;
-                    reader.string_bytes()?;
-                    if !end.is_finite() || end < last {
-                        return Err(Error::Format("secondary timeline endpoint"));
-                    }
-                    ends.push(end);
-                    last = end;
-                }
-                reader.end()?;
+        if let Some(bytes) = bank.archive.named_optional(&name)?
+            && !bytes.is_empty()
+        {
+            let mut reader = Reader::new(bytes);
+            if reader.u32()? != 0xfcfc {
+                return Err(Error::Format("secondary timeline header"));
             }
+            let count = reader.u32()? as usize;
+            if count > reader.remaining() / 11 || count != 0 && count != unit.timeline.len() {
+                return Err(Error::Format("secondary timeline extent"));
+            }
+            let mut last = 0.0;
+            for _ in 0..count {
+                let end = reader.f64()?;
+                reader.u8()?;
+                reader.string_bytes()?;
+                if !end.is_finite() || end < last {
+                    return Err(Error::Format("secondary timeline endpoint"));
+                }
+                ends.push(end);
+                last = end;
+            }
+            reader.end()?;
         }
-        cache.insert(h.unit, ends);
+        entry.insert(ends);
     }
     let ends = &cache[&h.unit];
     let (start, end) = bounds(bank, h);

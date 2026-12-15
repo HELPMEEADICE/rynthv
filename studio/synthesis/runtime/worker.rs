@@ -52,6 +52,7 @@ pub(super) enum Event {
         elapsed: Duration,
     },
     Ready,
+    #[allow(dead_code)]
     ContextRequired {
         error: String,
     },
@@ -105,6 +106,7 @@ pub(super) struct Worker {
 }
 
 impl Worker {
+    #[expect(clippy::too_many_arguments)]
     pub fn spawn(
         path: PathBuf,
         dictionaries: PathBuf,

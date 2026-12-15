@@ -3,6 +3,7 @@ use crate::model::singer_database;
 use serde_json::Value;
 
 impl OwnerInput {
+    #[expect(clippy::needless_range_loop)]
     pub fn sections(&self) -> Vec<(Option<u64>, Self)> {
         let db = singer_database(&self.voice.track_default_database, &self.voice.database);
         if db

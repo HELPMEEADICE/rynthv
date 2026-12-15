@@ -39,6 +39,7 @@ struct NativeAudio {
     phones: Vec<NativePhone>,
     note_errors: std::collections::BTreeMap<u64, String>,
 }
+#[expect(clippy::large_enum_variant)]
 enum Backend {
     R1(crate::synthesis::r1_std::pipeline::StdBank),
     R2(crate::synthesis::r2_std::NativeRenderer),

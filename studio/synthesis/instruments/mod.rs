@@ -130,7 +130,7 @@ pub fn preview_with_pitch(
     )?;
     let mut source = native::prepare(settings, entry, notes, 0, 1, cancel.clone(), None)?;
     let preparation_seconds = started.elapsed().as_secs_f64();
-    let gain = 10f32.powf(0.45000001788139343);
+    let gain = 10f32.powf(0.450_000_02);
     let model_gain = performance::model_gain(entry.gain_db);
     let mut pcm = Vec::new();
     let mut first_pcm_seconds = None;

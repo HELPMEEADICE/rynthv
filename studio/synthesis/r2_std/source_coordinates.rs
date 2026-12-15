@@ -5,6 +5,7 @@ use super::{
     warp,
 };
 
+#[expect(clippy::too_many_arguments)]
 pub(super) fn side(
     bank: &StdBank,
     model: &UnitCostModel,

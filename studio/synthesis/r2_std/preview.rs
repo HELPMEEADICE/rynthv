@@ -6,6 +6,7 @@ use super::{
 use std::sync::atomic::{AtomicBool, Ordering};
 const RATE: usize = 44100;
 impl NativeRenderer {
+    #[allow(dead_code)]
     pub fn render_source_preview(
         &mut self,
         phrase: &Phrase,
@@ -14,6 +15,7 @@ impl NativeRenderer {
     ) -> Result<RenderedPhrase> {
         self.render_source_stream(phrase, controls, cancel, &mut |_| Ok(()))
     }
+    #[expect(clippy::needless_range_loop)]
     pub fn render_source_stream(
         &mut self,
         phrase: &Phrase,
@@ -84,10 +86,10 @@ impl NativeRenderer {
             let control = controls.sample(global)?;
             control.validate(controls.pitch_mode())?;
             let mut midi = baseline.as_ref().map(|p| p.sample(global)).unwrap_or(0.0);
-            if let Some(curve) = &automatic {
-                if midi != 0.0 {
-                    midi += f64::from(curve.sample(global));
-                }
+            if let Some(curve) = &automatic
+                && midi != 0.0
+            {
+                midi += f64::from(curve.sample(global));
             }
             midi = control.midi_pitch.unwrap_or(midi) + control.pitch_deviation_semitones;
             Ok((control, (440.0 * 2.0f64.powf((midi - 69.0) / 12.0)) as f32))

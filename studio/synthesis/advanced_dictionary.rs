@@ -238,8 +238,10 @@ impl DictionaryModel {
                 .tensor(&spec.shape, librnni::DType::F32)
                 .map_err(|e| e.to_string())?;
             let values = data
-                .chunks_exact(4)
-                .map(|v| f32::from_le_bytes(v.try_into().unwrap()))
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|v| f32::from_le_bytes(*v))
                 .collect::<Vec<_>>();
             if values.iter().any(|v| !v.is_finite()) {
                 return Err("Invalid dictionary model weights".into());
@@ -451,7 +453,7 @@ impl DictionaryModel {
     fn score(&self, x: [f32; 6], max: f32, mean: f32) -> Result<f32, String> {
         let x = [x[0], x[1], x[2], x[3], x[4], x[5], max, mean];
         let mut score = self.b2;
-        for (i, row) in self.w1.chunks_exact(8).enumerate() {
+        for (i, row) in self.w1.as_chunks::<8>().0.iter().enumerate() {
             let h = row
                 .iter()
                 .zip(x)

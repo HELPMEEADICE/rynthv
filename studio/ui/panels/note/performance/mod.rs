@@ -155,7 +155,7 @@ pub(super) fn expression(app: &mut App, ui: &mut Ui) {
         }
     }
     if let Err(error) = &selection {
-        ui.weak(crate::i18n::message(&error));
+        ui.weak(crate::i18n::message(error));
     } else if selected.is_none() {
         ui.weak(crate::i18n::t("在钢琴卷帘中选择音符"));
     }

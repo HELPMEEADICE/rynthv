@@ -38,6 +38,7 @@ struct Track {
     gains: [f32; 2],
     error: Option<String>,
 }
+#[expect(clippy::large_enum_variant)]
 enum Event {
     Audio(Arc<RenderedAudio>),
     Done(VoiceProcessor, usize),
@@ -261,15 +262,14 @@ impl Runtime {
 
     pub(super) fn update_effects(&mut self) {
         for track in self.effects.tracks.values_mut() {
-            if track.error.is_none() {
-                if let Some((_, error)) = self
+            if track.error.is_none()
+                && let Some((_, error)) = self
                     .failures
                     .iter()
                     .find(|(id, _)| track.sources.contains_key(id))
-                {
-                    track.error = Some(error.clone());
-                    track.layer.reset(0..0);
-                }
+            {
+                track.error = Some(error.clone());
+                track.layer.reset(0..0);
             }
         }
         if self

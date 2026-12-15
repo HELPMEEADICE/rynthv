@@ -161,11 +161,11 @@ fn body(app: &mut App, ui: &mut Ui, state: &mut State) {
                     .font(section_title_font())
                     .size(16.),
             );
-            if !state.query.is_empty() || state.available_only {
-                if ui.button(crate::i18n::t("清除搜索与筛选")).clicked() {
-                    state.query.clear();
-                    state.available_only = false;
-                }
+            if (!state.query.is_empty() || state.available_only)
+                && ui.button(crate::i18n::t("清除搜索与筛选")).clicked()
+            {
+                state.query.clear();
+                state.available_only = false;
             }
         });
     } else {

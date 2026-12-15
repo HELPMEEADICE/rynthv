@@ -48,6 +48,7 @@ impl Target {
 }
 pub(super) struct Selection {
     pub handles: Vec<Handle>,
+    #[allow(dead_code)]
     pub total_cost: f64,
 }
 pub(super) struct Selector {

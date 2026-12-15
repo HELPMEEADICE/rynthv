@@ -236,10 +236,10 @@ impl Phonetics {
             } else {
                 "ax"
             };
-            if let Decoded::Word(units) = &mut decoded[i] {
-                if let Some(last) = units.first_mut().and_then(|u| u.last_mut()) {
-                    *last = vowel.to_owned();
-                }
+            if let Decoded::Word(units) = &mut decoded[i]
+                && let Some(last) = units.first_mut().and_then(|u| u.last_mut())
+            {
+                *last = vowel.to_owned();
             }
         }
     }
@@ -336,12 +336,11 @@ impl Phonetics {
         if let Some(phones) = self.direct.get(value) {
             return Ok(vec![phones.clone()]);
         }
-        if let Some(reading) = self.kana.get(value) {
-            if reading.len() == 1 {
-                if let Some(phones) = self.direct.get(&reading[0]) {
-                    return Ok(vec![phones.clone()]);
-                }
-            }
+        if let Some(reading) = self.kana.get(value)
+            && reading.len() == 1
+            && let Some(phones) = self.direct.get(&reading[0])
+        {
+            return Ok(vec![phones.clone()]);
         }
         if value.bytes().all(|b| b.is_ascii_lowercase()) {
             return self.japanese_romaji(value);

@@ -33,7 +33,7 @@ pub(crate) fn prepare_members(
     }
     let notes = &phrase.unison_notes;
     let n = notes.len();
-    if n != phrase.notes.len() || n < 2 || n > 1_000_000 || seating.count > 16 {
+    if n != phrase.notes.len() || !(2..=1_000_000).contains(&n) || seating.count > 16 {
         return Err(VoiceError::new("Invalid central ensemble note timeline"));
     }
     let input = features(notes)?;
@@ -54,7 +54,9 @@ pub(crate) fn prepare_members(
         let prediction = runtime.execute(index, &input, true)?;
         let mut coefficients = prediction
             .values
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|r| [r[0], r[1], r[2], r[3]])
             .collect::<Vec<_>>();
         if coefficients.len() != n {

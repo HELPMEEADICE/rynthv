@@ -26,7 +26,7 @@ pub struct Source {
 impl Source {
     pub fn append(&mut self, at: usize, samples: Arc<[f32]>) -> Result<(), String> {
         let width = 8 * self.players.max(1);
-        if at != self.frames || samples.len() % width != 0 {
+        if at != self.frames || !samples.len().is_multiple_of(width) {
             return Err("Discontinuous instrument source stream".into());
         }
         self.frames += samples.len() / width;

@@ -89,10 +89,9 @@ pub(super) fn distribute(
                     if reattack
                         && let (Some(owner), Some(tail)) =
                             (previous_tail_owner, previous_tail.as_ref())
+                        && let Some(last) = rows[owner].syllables.last_mut()
                     {
-                        if let Some(last) = rows[owner].syllables.last_mut() {
-                            last.truncate(last.len().saturating_sub(tail.len().saturating_sub(1)));
-                        }
+                        last.truncate(last.len().saturating_sub(tail.len().saturating_sub(1)));
                     }
                     rows[index].syllables = if reattack {
                         vec![previous_tail.clone().unwrap_or_else(|| vec!["a".into()])]
@@ -139,10 +138,11 @@ pub(super) fn distribute(
                 }
             }
         }
-        if reattack && rows[index].kind == 0 {
-            if let Some(first) = rows[index].syllables.first_mut() {
-                first.insert(0, "cl".into());
-            }
+        if reattack
+            && rows[index].kind == 0
+            && let Some(first) = rows[index].syllables.first_mut()
+        {
+            first.insert(0, "cl".into());
         }
         if rows[index].kind != 2 && rows[index].error.is_none() {
             validate(&mut rows[index], tree, frontend)?;

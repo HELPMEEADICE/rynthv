@@ -76,8 +76,8 @@ impl CompatibleDispatch {
             .input_frames
             .checked_add(physical.frames)
             .ok_or_else(|| VoiceError::new("Compatible vocoder timeline overflows"))?;
-        for row in physical.values.chunks_exact(72) {
-            self.pending.push_back(row.try_into().unwrap());
+        for row in physical.values.as_chunks::<72>().0 {
+            self.pending.push_back(*row);
         }
         let mut primary = Vec::new();
         let mut secondary = Vec::new();
@@ -154,6 +154,7 @@ impl CompatibleDispatch {
         })
     }
 
+    #[expect(clippy::too_many_arguments)]
     fn batch(
         &mut self,
         neural: &mut NeuralStream<'_>,

@@ -176,7 +176,9 @@ impl Audio2ScoreModel {
             .normalize(features, &mut normalized, true)
             .map_err(message)?;
         let mean = normalized
-            .chunks_exact(72)
+            .as_chunks::<72>()
+            .0
+            .iter()
             .map(|frame| frame[..70].iter().sum::<f32>() / 70.)
             .collect();
         let input = Sequence::from_values(72, normalized).map_err(message)?;
@@ -261,7 +263,7 @@ impl Audio2ScoreModel {
         context: &[f32],
         observations: &[f32],
     ) -> Result<(Vec<f32>, Vec<f32>), String> {
-        if context.len() % 10 != 0 || observations.len() != context.len() / 5 {
+        if !context.len().is_multiple_of(10) || observations.len() != context.len() / 5 {
             return Err("Invalid note refinement inputs".into());
         }
         let raw = self

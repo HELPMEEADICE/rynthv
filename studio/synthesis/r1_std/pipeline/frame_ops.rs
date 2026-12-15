@@ -23,18 +23,16 @@ fn angle(a: f32, b: f32, r: f32) -> f32 {
 pub(super) fn log2(value: f32) -> f32 {
     let bits = value.to_bits();
     let m = f32::from_bits((bits & 0x7fffff) + 0x3f000000);
-    ((bits as f32 * 1.1920928955078125e-7 - 124.22551727294922) - 1.4980303049087524 * m)
-        - 1.7258800268173218 / (m + 0.35208871960639954)
+    ((bits as f32 * 1.192_092_9e-7 - 124.225_52) - 1.498_030_3 * m) - 1.725_88 / (m + 0.352_088_72)
 }
 pub(super) fn fade(r: f32) -> f32 {
-    ((log2(r.max(1e-10)) * 0.6931471824645996) as f64 * 8.685889611636938) as f32
+    ((log2(r.max(1e-10)) * std::f32::consts::LN_2) as f64 * 8.685889611636938) as f32
 }
 fn power(v: f32) -> f32 {
-    let x = (v / 10. * 1.4426950216293335).max(-126.);
+    let x = (v / 10. * std::f32::consts::LOG2_E).max(-126.);
     let fraction = (x - x.trunc()) + if x < 0. { 1. } else { 0. };
     f32::from_bits(
-        (((x + 121.27405548095703) + 27.728023529052734 / (4.842525482177734 - fraction)
-            - fraction * 1.4901291131973267)
+        (((x + 121.274_055) + 27.728_024 / (4.842_525_5 - fraction) - fraction * 1.490_129_1)
             * 8388608.) as i32 as u32,
     )
 }
@@ -58,7 +56,7 @@ pub(super) fn noise(a: &Noise, b: &Noise, r: f32, join: bool, av: bool, bv: bool
         .psd
         .iter()
         .zip(&b.psd)
-        .map(|(a, b)| log2(mix(power(*a), power(*b), r)) * 6.931471824645996)
+        .map(|(a, b)| log2(mix(power(*a), power(*b), r)) * 6.931_472)
         .collect();
     let bands = a
         .bands

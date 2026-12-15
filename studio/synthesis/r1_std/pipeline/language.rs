@@ -13,6 +13,7 @@ pub(super) struct Language {
     default_lyric: String,
 }
 
+#[expect(clippy::large_enum_variant)]
 enum Frontend {
     Japanese(Japanese),
     Other(Option<BankLanguage>, Box<StandardLexicon>),
@@ -109,6 +110,7 @@ impl Language {
     }
 }
 
+#[expect(clippy::needless_range_loop)]
 fn english_array(phones: &[usize], categories: &[(String, String)]) -> Vec<Vec<usize>> {
     let class = |i: usize| categories[phones[i]].1.as_str();
     let vowel = |i| matches!(class(i), "vowel" | "diphthong");

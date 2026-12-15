@@ -84,6 +84,7 @@ pub(super) fn uniform(values: &[f32], top: f32, q: f32) -> f32 {
         q,
     )
 }
+#[expect(clippy::needless_range_loop)]
 fn minimum_phase(magnitude: &[f32]) -> Result<Vec<f32>> {
     let count = magnitude.len();
     let n = (count * 4).next_power_of_two().max(64);

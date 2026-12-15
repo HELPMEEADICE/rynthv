@@ -1,3 +1,4 @@
+#[expect(clippy::needless_range_loop)]
 pub(crate) fn split(phones: Vec<String>, classes: &[Option<&str>]) -> Vec<Vec<String>> {
     if phones.is_empty() {
         return Vec::new();
@@ -46,7 +47,8 @@ pub(crate) fn split(phones: Vec<String>, classes: &[Option<&str>]) -> Vec<Vec<St
             roles[i - 1] = 1;
         }
     }
-    let mut ranges = vec![0..1];
+    let mut ranges = Vec::with_capacity(phones.len());
+    ranges.push(0..1);
     for i in 1..phones.len() {
         if roles[i] != -10
             && roles[i - 1] != -10

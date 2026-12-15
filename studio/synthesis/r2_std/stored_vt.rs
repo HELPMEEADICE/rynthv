@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 use super::{Error, Result};
 
+#[expect(clippy::needless_range_loop)]
 pub(super) fn expand(step: f32, compact: &[f32]) -> Result<Vec<f32>> {
     const N: usize = 1025;
     if !step.is_finite()

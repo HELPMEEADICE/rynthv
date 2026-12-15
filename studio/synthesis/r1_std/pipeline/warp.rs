@@ -1,4 +1,5 @@
 use super::{Result, ensure};
+#[expect(clippy::needless_range_loop)]
 pub(super) fn create(source: [f32; 3], target: [f32; 3]) -> Result<Vec<f32>> {
     ensure(
         source[0] >= 0.

@@ -59,7 +59,8 @@ pub(super) fn clip(
             output.samples[first..stop].to_vec(),
         )
         .map_err(|error| VoiceError::new(error.to_string()))?;
-        let audio = if audio.sample_rate() != input.sample_rate {
+
+        if audio.sample_rate() != input.sample_rate {
             crate::synthesis::audio::conversion::convert_with_checkpoint(
                 &audio,
                 input.sample_rate,
@@ -69,8 +70,7 @@ pub(super) fn clip(
             .map_err(|error| VoiceError::new(error.to_string()))?
         } else {
             audio
-        };
-        audio
+        }
     };
     let pitch = pitch_track(
         &output.pitch,

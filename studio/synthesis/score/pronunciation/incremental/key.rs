@@ -51,6 +51,7 @@ struct Note {
     duration: Option<i64>,
 }
 impl Key {
+    #[expect(clippy::too_many_arguments)]
     pub fn new(
         notes: &[&NoteInput],
         joined: &[NoteInput],

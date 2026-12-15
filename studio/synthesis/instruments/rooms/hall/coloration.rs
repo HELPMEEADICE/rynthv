@@ -10,10 +10,7 @@ impl Model {
             return Err("Invalid Hall playable polygon".into());
         }
         let vertices = self.p.values(0x108, shape)?;
-        let polygon: Vec<[f64; 2]> = vertices
-            .chunks_exact(2)
-            .map(|v| v.try_into().unwrap())
-            .collect();
+        let polygon: Vec<[f64; 2]> = vertices.as_chunks::<2>().0.to_vec();
         let mut low = [f64::INFINITY; 2];
         let mut high = [f64::NEG_INFINITY; 2];
         let mut inside = true;
@@ -67,7 +64,7 @@ impl Model {
             for mic in 0..7 {
                 let at = ((bank * 4 + direction) * 7 + mic) * (width - 2) * 6;
                 let mut controls = Vec::with_capacity(width);
-                for row in values[at..at + (width - 2) * 6].chunks_exact(6) {
+                for row in values[at..at + (width - 2) * 6].as_chunks::<6>().0 {
                     let sum = row[0] + 0.;
                     let sum = sum + row[1] * x;
                     let sum = sum + row[2] * y;

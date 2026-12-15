@@ -15,7 +15,7 @@ pub mod extent;
 pub(crate) mod frame_queue;
 #[path = "../../../src/synthesis/inference/gpu/mod.rs"]
 mod gpu;
-pub(crate) use gpu::{VocoderBranches,VocoderBand,VocoderBandState};
+pub(crate) use gpu::{VocoderBand, VocoderBandState, VocoderBranches};
 pub mod matrix;
 pub mod noise;
 pub mod ops;

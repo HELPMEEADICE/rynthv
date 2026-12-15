@@ -37,6 +37,7 @@ fn metric(time: i64, weight: f32) -> f32 {
     (f64::from((f64::from(weight) * 0.5) as f32) * factor) as f32
 }
 
+#[expect(clippy::needless_range_loop)]
 pub fn optimize(intervals: &mut [(i64, i64)], weight: f32) -> Result<(), String> {
     if intervals.is_empty() {
         return Ok(());

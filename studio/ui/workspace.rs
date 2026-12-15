@@ -52,23 +52,20 @@ pub fn show(app: &mut App, ui: &mut Ui, seeked: bool) {
         }
         if let Some(payload) = DragAndDrop::payload::<DragPayload>(ui.ctx())
             && let DragPayload::Column(source) = *payload
+            && ui.input(|i| i.pointer.hover_pos().is_some_and(|p| r.contains(p)))
+            && source != *column
         {
-            if ui.input(|i| i.pointer.hover_pos().is_some_and(|p| r.contains(p)))
-                && source != *column
-            {
-                let before =
-                    ui.input(|i| i.pointer.hover_pos().is_some_and(|p| p.x < r.center().x));
-                let target = if before { r.left() } else { r.right() };
-                ui.painter().vline(
-                    target,
-                    r.y_range(),
-                    Stroke::new(3.0, crate::ui::theme::accent(ui)),
-                );
-                if ui.input(|i| i.pointer.any_released()) {
-                    DragAndDrop::take_payload::<DragPayload>(ui.ctx());
-                    let target = app.view.columns.iter().position(|c| c == column).unwrap();
-                    drop = Some((source, target + usize::from(!before)));
-                }
+            let before = ui.input(|i| i.pointer.hover_pos().is_some_and(|p| p.x < r.center().x));
+            let target = if before { r.left() } else { r.right() };
+            ui.painter().vline(
+                target,
+                r.y_range(),
+                Stroke::new(3.0, crate::ui::theme::accent(ui)),
+            );
+            if ui.input(|i| i.pointer.any_released()) {
+                DragAndDrop::take_payload::<DragPayload>(ui.ctx());
+                let target = app.view.columns.iter().position(|c| c == column).unwrap();
+                drop = Some((source, target + usize::from(!before)));
             }
         }
         x += width + 5.0;

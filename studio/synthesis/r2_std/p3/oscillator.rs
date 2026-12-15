@@ -36,17 +36,18 @@ fn direct(amplitude: &[f32], phase: &[f32], normalized: f32, n: usize) -> Result
         let coefficient = (2.0 * f64::from(omega).cos()) as f32;
         let mut a = (f64::from(-(n as f32 / 2.0) * omega + ph).cos() * f64::from(amp)) as f32;
         let mut b = (f64::from((1.0 - n as f32 / 2.0) * omega + ph).cos() * f64::from(amp)) as f32;
-        output[0] = a + output[0];
-        output[1] = b + output[1];
+        output[0] += a;
+        output[1] += b;
         for value in &mut output[2..] {
             let c = b * coefficient - a;
-            *value = c + *value;
+            *value += c;
             a = b;
             b = c;
         }
     }
     Ok(output)
 }
+#[expect(clippy::needless_range_loop)]
 pub(super) fn power(frame: &DecodedFrame, window: &[f32]) -> Result<[Vec<f32>; 4]> {
     let mut values = std::array::from_fn(|_| Vec::new());
     for c in 0..4 {

@@ -17,7 +17,7 @@ impl IntervalTrie {
         while offset < table.0.len() {
             let branch = table.at(offset).ok_or("Invalid pitch interval table")?;
             let end = branch.end;
-            if branch.edges.chunks_exact(5).any(|edge| {
+            if branch.edges.as_chunks::<5>().0.iter().any(|edge| {
                 let child = u32::from_le_bytes(edge[1..].try_into().unwrap()) as usize;
                 child < end || child >= table.0.len()
             }) {
@@ -54,7 +54,12 @@ impl IntervalTrie {
             return 0.;
         };
         let lookup = |branch: &Branch<'_>, key: u8| -> Option<Branch<'_>> {
-            let edge = branch.edges.chunks_exact(5).find(|e| e[0] == key)?;
+            let edge = branch
+                .edges
+                .as_chunks::<5>()
+                .0
+                .iter()
+                .find(|e| e[0] == key)?;
             self.at(u32::from_le_bytes(edge[1..].try_into().unwrap()) as usize)
         };
         let root = self.at(0).unwrap();

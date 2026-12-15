@@ -130,6 +130,8 @@ pub struct FrameParameters {
 pub fn frame(phrase: &crate::synthesis::score::PreparedPhrase, seconds: f64) -> FrameParameters {
     sample(phrase.voice_parameters, phrase.automation.as_ref(), seconds)
 }
+// Match the rounded tone-ratio limits used by the voice models.
+#[allow(clippy::approx_constant)]
 pub fn sample(
     p: VoiceParameters,
     curves: Option<&crate::synthesis::score::PreparedAutomation>,

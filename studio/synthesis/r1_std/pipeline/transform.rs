@@ -6,6 +6,7 @@ use rayon::prelude::*;
 use std::sync::atomic::AtomicBool;
 mod fp;
 
+#[expect(clippy::too_many_arguments)]
 pub(super) fn apply(
     frames: &mut [Frame],
     guide: &Guide,
@@ -55,7 +56,7 @@ pub(super) fn apply(
         if frame.f0 > 0. {
             let original = frame.f0;
             let spectrum = s::expand(frame, config)?;
-            let mut before = s::uniform(&spectrum, config.nyquist, &axis);
+            let mut before = s::uniform(&spectrum, config.nyquist, axis);
             let mut shifted = s::pitch_warp(&spectrum, original, target, config.nyquist)?;
             let desired = frame.phases.len().max((config.nyquist / target) as usize);
             if desired > frame.phases.len() {
@@ -73,7 +74,7 @@ pub(super) fn apply(
                     rd,
                     &mut shifted,
                     &mut frame.noise.psd,
-                    &axis,
+                    axis,
                     expression_scale,
                     config,
                 )?;
@@ -81,8 +82,8 @@ pub(super) fn apply(
                 shifted = s::warp_expression(&shifted, target, expression_scale, config)?;
             }
             let amplitude = 10_f64.powf((-tension * 6. - breath.max(0.) * 5.5) / 20.) as f32;
-            let gain = ((f::log2(amplitude) * 0.6931471824645996) as f64 * 8.685889611636938
-                + (f::log2(original / target) * 0.6931471824645996) as f64 * 8.685889611636938)
+            let gain = ((f::log2(amplitude) * std::f32::consts::LN_2) as f64 * 8.685889611636938
+                + (f::log2(original / target) * std::f32::consts::LN_2) as f64 * 8.685889611636938)
                 as f32;
             for v in &mut shifted {
                 *v += gain;
@@ -90,7 +91,7 @@ pub(super) fn apply(
             for v in &mut before {
                 *v += gain;
             }
-            let after = s::uniform(&shifted, config.nyquist, &axis);
+            let after = s::uniform(&shifted, config.nyquist, axis);
             for j in 0..frame.noise.psd.len() {
                 frame.noise.psd[j] =
                     (frame.noise.psd[j] as f64 + ((after[j] - before[j]) as f64).min(3.)) as f32;
@@ -113,8 +114,8 @@ pub(super) fn apply(
             frame.rd = rd;
         }
         if noise_amplitude != 1. {
-            let gain =
-                ((f::log2(noise_amplitude) * 0.6931471824645996) as f64 * 8.685889611636938) as f32;
+            let gain = ((f::log2(noise_amplitude) * std::f32::consts::LN_2) as f64
+                * 8.685889611636938) as f32;
             for (j, v) in frame.noise.psd.iter_mut().enumerate() {
                 *v += (axis[j] / 3000.).min(1.) * gain;
             }

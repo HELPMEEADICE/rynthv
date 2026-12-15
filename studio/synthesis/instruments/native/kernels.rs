@@ -29,7 +29,9 @@ impl Gru {
         }
         let start = if zero { 8 + weights as usize * 4 } else { 8 };
         let values = bytes[start..]
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|b| f32::from_bits(u32at(b, 0)))
             .collect();
         Ok(Self {
@@ -107,7 +109,7 @@ pub fn execute(n: &Node, a: &[Tensor]) -> Result<Tensor> {
         0x406 => x.map(f32::sin),
         0x407 => x.map(f32::cos),
         0x409 => x.map(f32::floor),
-        0x500 => binary(|_, _| 0.).and_then(|mut out| {
+        0x500 => binary(|_, _| 0.).map(|mut out| {
             let data = (0..out.len())
                 .map(|i| {
                     let c = Tensor::coords(&out.shape, i);
@@ -123,7 +125,7 @@ pub fn execute(n: &Node, a: &[Tensor]) -> Result<Tensor> {
                 })
                 .collect();
             out.data = std::sync::Arc::new(data);
-            Ok(out)
+            out
         })?,
         0x501 => binary(f32::min)?,
         0x502 => binary(f32::max)?,

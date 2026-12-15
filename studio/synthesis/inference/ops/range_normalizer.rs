@@ -99,6 +99,7 @@ impl RangeNormalizer {
         Ok(())
     }
 
+    #[expect(clippy::neg_cmp_op_on_partial_ord)]
     pub fn normalize_native(
         &self,
         input: &[f32],

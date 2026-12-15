@@ -133,6 +133,7 @@ pub(super) fn warp_expression(
         .collect::<Vec<_>>();
     Ok(uniform(spectrum, 2. * grid[1024] - grid[1023], &query))
 }
+#[expect(clippy::too_many_arguments)]
 pub(super) fn timbre(
     t: &Timbre,
     original: f32,

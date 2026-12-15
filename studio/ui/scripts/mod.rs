@@ -109,10 +109,11 @@ fn start_job(app: &mut App, state: &mut State, entry: &Entry, ctx: &Context, met
 }
 pub fn poll(app: &mut App, ctx: &Context) {
     let mut state = std::mem::take(&mut app.scripts);
-    if state.language != Some(crate::i18n::language()) && state.scan.is_none() {
-        if let Err(e) = state.scan() {
-            app.error = Some(e);
-        }
+    if state.language != Some(crate::i18n::language())
+        && state.scan.is_none()
+        && let Err(e) = state.scan()
+    {
+        app.error = Some(e);
     }
     if state.project.as_deref() != Some(&app.editor.project.uuid) {
         state.abort();
@@ -286,10 +287,11 @@ fn entry_button(ui: &mut Ui, state: &State, entry: &Entry) -> bool {
 }
 pub fn menu(app: &mut App, ui: &mut Ui) {
     let mut state = std::mem::take(&mut app.scripts);
-    if state.language != Some(crate::i18n::language()) && state.scan.is_none() {
-        if let Err(e) = state.scan() {
-            app.error = Some(e);
-        }
+    if state.language != Some(crate::i18n::language())
+        && state.scan.is_none()
+        && let Err(e) = state.scan()
+    {
+        app.error = Some(e);
     }
     if ui.button(crate::i18n::t("Rescan")).clicked() {
         if let Err(e) = state.scan() {
@@ -377,10 +379,9 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
                     Button::new(crate::i18n::t("Open Scripts Folder")),
                 )
                 .clicked()
+                && let Err(e) = actions::open_folder()
             {
-                if let Err(e) = actions::open_folder() {
-                    app.error = Some(e);
-                }
+                app.error = Some(e);
             }
             ui.add_space(4.);
             if ui
@@ -389,10 +390,9 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
                     Button::new(crate::i18n::t("Rescan Scripts")),
                 )
                 .clicked()
+                && let Err(e) = state.scan()
             {
-                if let Err(e) = state.scan() {
-                    app.error = Some(e);
-                }
+                app.error = Some(e);
             }
         });
     }

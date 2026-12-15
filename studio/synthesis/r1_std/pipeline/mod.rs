@@ -141,7 +141,6 @@ pub(crate) struct StdPhoneme {
     pub start_seconds: f64,
     pub duration_seconds: f64,
     pub note_index: usize,
-    pub leading: bool,
 }
 #[derive(Clone, Debug)]
 pub(crate) struct StdNoteFailure {

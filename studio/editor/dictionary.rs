@@ -31,10 +31,6 @@ impl Editor {
         }
     }
 
-    pub fn create_dictionary(&mut self, name: &str, language: Language) -> Result<(), String> {
-        self.create_target_dictionary(name, language, None)
-    }
-
     pub fn create_target_dictionary(
         &mut self,
         name: &str,

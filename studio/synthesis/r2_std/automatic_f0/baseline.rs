@@ -2,6 +2,7 @@ use super::{
     super::{Error, Result},
     Record,
 };
+#[expect(clippy::needless_range_loop)]
 pub(super) fn build(records: &[Record], hop: f64, count: usize) -> Result<Vec<f32>> {
     let mut result = vec![0.0; count];
     let mut origin = 0.0;

@@ -280,7 +280,9 @@ pub(super) fn inspect(path: &Path) -> Result<Option<Discovered>> {
                 && mappings.len() <= 4096
                 && mappings.len() % 3 == 0
                 && mappings
-                    .chunks_exact(3)
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
                     .all(|v| !v[0].is_empty() && !v[1].is_empty()),
             "Unsupported R2 STD source-directory geometry",
         )?;

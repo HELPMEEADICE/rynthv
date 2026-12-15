@@ -125,6 +125,7 @@ pub(crate) fn vocoder_picker(
     }
 }
 
+#[expect(clippy::too_many_arguments)]
 fn voice_picker(
     anchor: &Response,
     catalog: Option<&VoiceCatalog>,

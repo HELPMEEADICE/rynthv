@@ -10,6 +10,7 @@ use std::{
 
 const SENTINEL: f64 = 1e10;
 
+#[expect(clippy::neg_cmp_op_on_partial_ord, clippy::too_many_arguments)]
 pub(super) fn refine(
     bank: &StdBank,
     model: &UnitCostModel,
@@ -122,7 +123,7 @@ fn duration_penalty(
     prepared: f64,
     handle: Handle,
 ) -> Result<f64> {
-    if !cache.contains_key(&handle.unit) {
+    if let std::collections::hash_map::Entry::Vacant(entry) = cache.entry(handle.unit) {
         let labels = &bank.units[handle.unit].timeline;
         let mut values = vec![0.0; labels.len()];
         let mut start = 0;
@@ -135,11 +136,11 @@ fn duration_penalty(
                 total = 0.0;
             }
             let delta = phone.end_seconds - previous;
-            total = delta + total;
+            total += delta;
             previous = phone.end_seconds;
         }
         values[start..].fill(total);
-        cache.insert(handle.unit, values);
+        entry.insert(values);
     }
     let source = cache[&handle.unit]
         .get(handle.phone)

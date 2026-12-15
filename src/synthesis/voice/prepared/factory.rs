@@ -261,6 +261,11 @@ fn validate_conditional(
             "Conditional branch lists must have the same nonzero length",
         ));
     }
+    if config.prunable_layers >= lists[0].len() {
+        return Err(VoiceError::new(
+            "Conditional pruning count would remove the complete stack",
+        ));
+    }
     let mut input_channels = config.input_channels;
     for ((&gate_node, &skip), &residual) in lists[0].iter().zip(lists[1]).zip(lists[2]) {
         let PreparedModule::Gated(gate) = node(nodes, gate_node)?.module else {

@@ -198,10 +198,7 @@ pub fn synthesize(
             }
             let target_voice = member.as_ref().unwrap_or(&source.prepared);
             let identity = if target_voice.family.requires_identity() {
-                Some(match source.identity_override {
-                    Some(v) => v,
-                    None => 0,
-                })
+                Some(source.identity_override.unwrap_or_default())
             } else {
                 None
             };
@@ -331,6 +328,7 @@ pub(super) fn weight_at(
     (target.weight + curves.map_or(0.0, |c| c.value(&key, time, 0.0))).clamp(0.0, 1.0)
 }
 
+#[expect(clippy::needless_range_loop)]
 fn mix_rendered(
     primary: &mut RenderResult,
     phrase: &PreparedPhrase,
@@ -390,11 +388,11 @@ fn mix_rendered(
                 weight(index - 1, time) / total.max(1.0)
             };
             let sample = first + i as i64 - (pcm.start_seconds * rate).round() as i64;
-            if let Ok(sample) = usize::try_from(sample) {
-                if sample < pcm.primary.len() {
-                    result[0][i] += pcm.primary[sample] * weight;
-                    result[1][i] += pcm.secondary[sample] * weight;
-                }
+            if let Ok(sample) = usize::try_from(sample)
+                && sample < pcm.primary.len()
+            {
+                result[0][i] += pcm.primary[sample] * weight;
+                result[1][i] += pcm.secondary[sample] * weight;
             }
         }
     }

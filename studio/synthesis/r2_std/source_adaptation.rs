@@ -23,6 +23,7 @@ impl Adapted {
             .min(self.working.len() - 1)]
         .0
     }
+    #[expect(clippy::needless_range_loop)]
     pub fn sample(&self, time: f32, hop: f64) -> Result<(DecodedFrame, [f32; 64])> {
         let (i, w) =
             source_frames::cropped_position(time, hop, self.working.len(), self.working_begin)?;
@@ -44,6 +45,7 @@ impl Adapted {
         ))
     }
 }
+#[expect(clippy::too_many_arguments)]
 pub(super) fn adapt(
     bank: &StdBank,
     model: &UnitCostModel,
@@ -183,6 +185,7 @@ impl Condition {
     }
 }
 
+#[expect(clippy::needless_range_loop)]
 fn conditions(
     bank: &StdBank,
     model: &UnitCostModel,

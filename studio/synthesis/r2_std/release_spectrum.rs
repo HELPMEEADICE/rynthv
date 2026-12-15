@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 use super::{Error, Result, lf::Pulse};
 
+#[expect(clippy::needless_range_loop)]
 pub(super) fn remap(values: &[f32], old: f32, next: f32, nyquist: f32) -> Result<Vec<f32>> {
     let endpoint = old.max(next) + 500.0;
     let source = [0.0, old, endpoint, nyquist];
@@ -113,6 +114,7 @@ pub(super) fn envelope(rd: f32, pitch: f32, count: usize, nyquist: f32) -> Resul
         .collect())
 }
 
+#[expect(clippy::needless_range_loop)]
 pub(super) fn equalize(values: &mut [f32], points: &[f64], nyquist: f32) {
     let n = values.len();
     let bin = |f: f64| {

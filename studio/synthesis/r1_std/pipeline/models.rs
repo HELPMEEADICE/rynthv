@@ -61,7 +61,7 @@ impl Qsa {
         for v in &mut d {
             let n = r.f32()?;
             ensure(
-                n >= 1. && n <= 4096. && n == n.trunc(),
+                (1. ..=4096.).contains(&n) && n == n.trunc(),
                 "Invalid R1 QSA dimension",
             )?;
             *v = n as usize;
@@ -143,7 +143,10 @@ impl Kg {
         let i = r.f32()?;
         let h = r.f32()?;
         ensure(
-            i >= 1. && i <= 4096. && h >= 1. && h <= 4096. && i == i.trunc() && h == h.trunc(),
+            (1. ..=4096.).contains(&i)
+                && (1. ..=4096.).contains(&h)
+                && i == i.trunc()
+                && h == h.trunc(),
             "Invalid R1 KG dimensions",
         )?;
         let out = Self {

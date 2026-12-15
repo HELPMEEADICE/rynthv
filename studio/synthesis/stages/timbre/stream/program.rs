@@ -225,7 +225,13 @@ impl<'network, 'tree> Program<'network, 'tree> {
         self.timbre_rows = timbre_range.end;
         #[cfg(feature = "acoustic-diagnostic")]
         super::super::probe::capture("0x1d4184", &data, &condition)?;
-        let latent = runtime.execute_conditioned_projected(children[4],children[5],&data,&condition,final_batch)?;
+        let latent = runtime.execute_conditioned_projected(
+            children[4],
+            children[5],
+            &data,
+            &condition,
+            final_batch,
+        )?;
         let decoded = runtime.execute(decoder, &latent, final_batch)?;
         let decoded = self
             .decoder_hold
@@ -236,7 +242,8 @@ impl<'network, 'tree> Program<'network, 'tree> {
         #[cfg(feature = "acoustic-diagnostic")]
         super::super::probe::capture("0x1f66b2", &refined, &decoded)?;
         let spectral = runtime.execute_conditioned_projected(
-            layout.spectral_network, layout.spectral_head,
+            layout.spectral_network,
+            layout.spectral_head,
             &refined,
             &decoded,
             final_batch,
@@ -251,7 +258,8 @@ impl<'network, 'tree> Program<'network, 'tree> {
         #[cfg(feature = "acoustic-diagnostic")]
         super::super::probe::capture("0x1f6b29", &refined, &spectral)?;
         let auxiliary = runtime.execute_conditioned_projected(
-            layout.auxiliary_network, layout.auxiliary_head,
+            layout.auxiliary_network,
+            layout.auxiliary_head,
             &refined,
             &spectral,
             final_batch,

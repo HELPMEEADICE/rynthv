@@ -29,6 +29,7 @@ struct VoiceContext {
     session_file: Option<PathBuf>,
 }
 
+#[allow(dead_code)]
 pub(super) fn read(voice_name: &str, model_version: u8) -> Result<Option<u64>> {
     let Some(context) = storage::load_saved(&context_path()?)? else {
         return Ok(None);

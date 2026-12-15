@@ -97,12 +97,11 @@ impl Editor {
         if let Some(n) = self
             .group_mut()
             .and_then(|g| g.notes.iter_mut().find(|n| n.id == id))
+            && n.lyrics != lyric
         {
-            if n.lyrics != lyric {
-                n.lyrics = lyric;
-                n.phonemes.clear();
-                n.attributes.remove("phonemes");
-            }
+            n.lyrics = lyric;
+            n.phonemes.clear();
+            n.attributes.remove("phonemes");
         }
         self.finish();
     }
@@ -111,11 +110,10 @@ impl Editor {
         if let Some(note) = self
             .group_mut()
             .and_then(|g| g.notes.iter_mut().find(|n| n.id == id))
+            && note.phonemes != phonemes
         {
-            if note.phonemes != phonemes {
-                note.phonemes = phonemes;
-                note.attributes.remove("phonemes");
-            }
+            note.phonemes = phonemes;
+            note.attributes.remove("phonemes");
         }
         self.finish();
     }

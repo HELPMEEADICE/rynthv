@@ -53,7 +53,9 @@ impl Model {
         let scale = self.p.values(base + 4, &[])?[0];
         let normal = self.p.values(base + 5, &[])?[0];
         let input: Vec<_> = waves
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .zip(phase)
             .map(|(v, p)| ((v[1] * position[1] + v[0] * position[0]) + p).cos())
             .collect();

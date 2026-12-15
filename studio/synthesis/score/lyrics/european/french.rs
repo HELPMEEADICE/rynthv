@@ -40,8 +40,7 @@ pub(super) fn link(
         {
             last.push(phone.into())
         }
-        if last.last().is_some_and(|p| !vowel(p)) {
-            let phone = last.pop().expect("nonempty last syllable");
+        if let Some(phone) = last.pop_if(|p| !vowel(p)) {
             next[0].insert(0, phone);
         }
     }

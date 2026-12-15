@@ -25,15 +25,13 @@ fn bank_id(bank: &str) -> Result<String, String> {
     if let Some(tail) = bank
         .strip_prefix("sv1:")
         .or_else(|| bank.strip_prefix("flat:"))
+        && !tail.is_empty()
+        && tail.len() <= 1024
+        && !tail
+            .chars()
+            .any(|c| c.is_control() || matches!(c, '/' | '\\'))
     {
-        if !tail.is_empty()
-            && tail.len() <= 1024
-            && !tail
-                .chars()
-                .any(|c| c.is_control() || matches!(c, '/' | '\\'))
-        {
-            return Ok(bank.to_owned());
-        }
+        return Ok(bank.to_owned());
     }
     uuid::Uuid::parse_str(bank)
         .map(|v| v.to_string())

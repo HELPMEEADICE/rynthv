@@ -27,6 +27,7 @@ fn coefficient(distance: f32) -> f32 {
         / distance as f64) as f32
 }
 
+#[expect(clippy::needless_range_loop)]
 fn prefilter(input: &[f32], ratio: f32) -> Vec<f32> {
     let mut frequency = [0f32; 32];
     let cutoff = ratio * 16.;
@@ -39,7 +40,7 @@ fn prefilter(input: &[f32], ratio: f32) -> Vec<f32> {
     }
     let mut impulse = [0f32; 32];
     for (i, value) in impulse.iter_mut().enumerate() {
-        let step = i as f32 * 0.19634954631328583;
+        let step = i as f32 * 0.196_349_55;
         let mut lanes = [0f32; 4];
         for block in 0..8 {
             for lane in 0..4 {

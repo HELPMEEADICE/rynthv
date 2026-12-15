@@ -127,25 +127,24 @@ impl Planner {
                 let mut input =
                     OwnerInput::new(project, track, reference, group, identity.as_deref());
                 input.experiments.settings = self.experiments.settings;
-                if self.experiments.settings.enabled {
-                    if let Ok(controls) =
+                if self.experiments.settings.enabled
+                    && let Ok(controls) =
                         crate::synthesis::experiments::ExperimentControls::from_extra(
                             &reference.extra,
                         )
-                    {
-                        input.experiments.sources = self
-                            .experiments
-                            .sources
-                            .iter()
-                            .filter(|source| {
-                                (self.experiments.settings.voice_blending
-                                    && controls.voices.iter().any(|v| v.voice == source.voice))
-                                    || (self.experiments.settings.dds_controls
-                                        && controls.dds.vocoder.as_ref() == Some(&source.voice))
-                            })
-                            .cloned()
-                            .collect();
-                    }
+                {
+                    input.experiments.sources = self
+                        .experiments
+                        .sources
+                        .iter()
+                        .filter(|source| {
+                            (self.experiments.settings.voice_blending
+                                && controls.voices.iter().any(|v| v.voice == source.voice))
+                                || (self.experiments.settings.dds_controls
+                                    && controls.dds.vocoder.as_ref() == Some(&source.voice))
+                        })
+                        .cloned()
+                        .collect();
                 }
                 for (section, mut input) in input.sections() {
                     if self.auto_pronunciation_adjustments

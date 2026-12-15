@@ -13,7 +13,7 @@ pub fn show(app: &App, ui: &Ui, r: Rect, pitch: bool) {
         return;
     }
     let p = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
-    for (_id, output) in &app.synthesis.instruments.outputs {
+    for output in app.synthesis.instruments.outputs.values() {
         if output.track != app.editor.track {
             continue;
         }

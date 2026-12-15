@@ -27,6 +27,7 @@ pub(super) fn shape(source: &NoiseWave) -> Result<(f32, usize)> {
     }
     Ok((ratio, count))
 }
+#[expect(clippy::needless_range_loop)]
 fn design(cutoff: f32) -> [f32; 32] {
     let q = f64::from(cutoff * 32.0);
     let lo = q.floor() as usize;

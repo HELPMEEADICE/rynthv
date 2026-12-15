@@ -109,6 +109,7 @@ fn run_tool(mut command: Command, work: &Path, cancel: &AtomicBool) -> Result<()
 
 type Word = (f64, f64, String);
 
+#[expect(clippy::too_many_arguments)]
 pub fn extract(
     settings: &Settings,
     audio: &RenderedAudio,
@@ -319,6 +320,7 @@ fn game_notes(csv: &str, duration: f64) -> Result<Vec<PitchedInterval>, String> 
     Ok(notes)
 }
 
+#[expect(clippy::needless_range_loop)]
 fn align_lyrics(
     spans: &[PitchedInterval],
     notes: &mut [ExtractedNote],

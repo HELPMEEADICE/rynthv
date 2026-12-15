@@ -152,10 +152,11 @@ impl Editor {
             if clips.iter().any(|c| c.reference.id == other.id) {
                 continue;
             }
-            if let Some(other) = Clip::read(&self.project, other) {
-                if other.start < end && other.end > begin {
-                    return None;
-                }
+            if let Some(other) = Clip::read(&self.project, other)
+                && other.start < end
+                && other.end > begin
+            {
+                return None;
             }
         }
         Some((begin, end))
@@ -192,10 +193,10 @@ impl Editor {
         let mut gaps = Vec::new();
         let mut occupied_until = None;
         for (onset, release) in ranges {
-            if let Some(previous) = occupied_until {
-                if onset >= previous {
-                    gaps.push((previous, onset));
-                }
+            if let Some(previous) = occupied_until
+                && onset >= previous
+            {
+                gaps.push((previous, onset));
             }
             occupied_until = Some(occupied_until.unwrap_or(release).max(release));
         }

@@ -116,7 +116,7 @@ fn first<'a>(row: &'a [String], _key: &str) -> Result<&'a str> {
         .first()
         .filter(|_| row.len() == 1)
         .filter(|s| !s.is_empty() && s.len() <= 256 && s.bytes().all(|b| (33..=126).contains(&b)))
-        .ok_or_else(|| Error::Format("Japanese kana dictionary unit"))?;
+        .ok_or(Error::Format("Japanese kana dictionary unit"))?;
     Ok(value)
 }
 fn combine(previous: &str, vowel: &str) -> String {

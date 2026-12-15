@@ -22,7 +22,6 @@ pub(super) struct Syllable {
     pub phones: Vec<usize>,
     pub start: Vec<f32>,
     pub end: Vec<f32>,
-    pub onset_start: Vec<f32>,
     pub onset_end: Vec<f32>,
     pub blend: Vec<f32>,
     pub enabled: Vec<bool>,
@@ -454,7 +453,7 @@ fn syllables(
             ids.iter().all(|i| *i < phones),
             "R1 stored phone outside dictionary",
         )?;
-        let (start, end, onset_start, onset_end, blend) = (
+        let (start, end, _onset_start, onset_end, blend) = (
             r.floats(n)?,
             r.floats(n)?,
             r.floats(n)?,
@@ -480,7 +479,6 @@ fn syllables(
             phones: ids,
             start,
             end,
-            onset_start,
             onset_end,
             blend,
             enabled,

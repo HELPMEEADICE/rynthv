@@ -17,24 +17,24 @@ pub(super) fn show(app: &mut App, ui: &mut Ui, lane: &mut Lane) {
         .unwrap_or_default();
     let settings = app.synthesis.library.settings.experiments;
     let mut extra = Vec::new();
-    if settings.active(settings.dds_controls) {
-        if let Ok((_, controls)) = app.editor.experiment_controls() {
-            if controls.dds.default_as_style {
-                extra.push(Parameter::Experimental {
-                    key: "ddsDefaultStyle".into(),
-                    label: "Default vocal mode offset".into(),
-                });
-            }
-            for (index, slot) in controls.dds.phonemes.iter().enumerate() {
-                extra.push(Parameter::Experimental {
-                    key: format!("ddsPhoneMix_{}", slot.id),
-                    label: format!(
-                        "{} · {}",
-                        index + 1,
-                        crate::ui::phoneme_text::label(&slot.token)
-                    ),
-                });
-            }
+    if settings.active(settings.dds_controls)
+        && let Ok((_, controls)) = app.editor.experiment_controls()
+    {
+        if controls.dds.default_as_style {
+            extra.push(Parameter::Experimental {
+                key: "ddsDefaultStyle".into(),
+                label: "Default vocal mode offset".into(),
+            });
+        }
+        for (index, slot) in controls.dds.phonemes.iter().enumerate() {
+            extra.push(Parameter::Experimental {
+                key: format!("ddsPhoneMix_{}", slot.id),
+                label: format!(
+                    "{} · {}",
+                    index + 1,
+                    crate::ui::phoneme_text::label(&slot.token)
+                ),
+            });
         }
     }
     if settings.active(settings.growl) {
@@ -70,21 +70,21 @@ pub(super) fn show(app: &mut App, ui: &mut Ui, lane: &mut Lane) {
             }
         }
     }
-    if settings.active(settings.voice_blending) {
-        if let Ok((_, controls)) = app.editor.experiment_controls() {
-            for target in controls.voices {
-                let name = app.synthesis.library.entry(&target.voice).map_or_else(
-                    || target.voice.revision.to_string(),
-                    |e| format!("{} · {}", e.display_name, e.revision),
-                );
-                extra.push(Parameter::Experimental {
-                    key: format!(
-                        "voiceBlend_{}:{}",
-                        target.voice.database_id, target.voice.revision
-                    ),
-                    label: format!("{} · {name}", crate::i18n::t("歌声混合")),
-                });
-            }
+    if settings.active(settings.voice_blending)
+        && let Ok((_, controls)) = app.editor.experiment_controls()
+    {
+        for target in controls.voices {
+            let name = app.synthesis.library.entry(&target.voice).map_or_else(
+                || target.voice.revision.to_string(),
+                |e| format!("{} · {}", e.display_name, e.revision),
+            );
+            extra.push(Parameter::Experimental {
+                key: format!(
+                    "voiceBlend_{}:{}",
+                    target.voice.database_id, target.voice.revision
+                ),
+                label: format!("{} · {name}", crate::i18n::t("歌声混合")),
+            });
         }
     }
     if !settings.enabled
@@ -204,7 +204,7 @@ fn selector(
                     .chain([crate::i18n::t("基本参数"), crate::i18n::t("唱法")].map(str::to_owned))
                     .map(|label| {
                         ui.painter()
-                            .layout_no_wrap(label.into(), font.clone(), TEXT())
+                            .layout_no_wrap(label, font.clone(), TEXT())
                             .size()
                             .x
                     })

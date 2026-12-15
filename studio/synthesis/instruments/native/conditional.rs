@@ -272,10 +272,8 @@ impl Conditional {
                 for b in 0..batch {
                     for t in 0..frames {
                         let s = t as isize + (j * layer.d) as isize - pad as isize;
-                        if s < 0 || s >= frames as isize {
-                            if !self.edge {
-                                continue;
-                            }
+                        if (s < 0 || s >= frames as isize) && !self.edge {
+                            continue;
                         }
                         let s = s.clamp(0, frames as isize - 1) as usize;
                         q[(b * frames + t) * layer.input..(b * frames + t + 1) * layer.input]

@@ -262,21 +262,21 @@ impl Score {
             }
         }
         flush(false, &mut owner, &mut pending, &mut records, &inputs)?;
-        if !pending.is_empty() {
-            if let Some(i) = last_plus {
-                if let Some(record) = records.iter_mut().find(|r| r.input == i) {
-                    record.phones = vec![bank.silence];
-                    record.pitch = 0.;
-                }
-                for input in &mut inputs[i..] {
-                    input.silence = true;
-                    input.pitch = 0;
-                    if let Some(note_index) = input.owner {
-                        note_failures.push(StdNoteFailure {
-                            note_index,
-                            message: "The + sequence needs more notes".into(),
-                        });
-                    }
+        if !pending.is_empty()
+            && let Some(i) = last_plus
+        {
+            if let Some(record) = records.iter_mut().find(|r| r.input == i) {
+                record.phones = vec![bank.silence];
+                record.pitch = 0.;
+            }
+            for input in &mut inputs[i..] {
+                input.silence = true;
+                input.pitch = 0;
+                if let Some(note_index) = input.owner {
+                    note_failures.push(StdNoteFailure {
+                        note_index,
+                        message: "The + sequence needs more notes".into(),
+                    });
                 }
             }
         }

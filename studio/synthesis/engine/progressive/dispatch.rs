@@ -10,10 +10,12 @@ use crate::synthesis::{
 };
 use std::ops::Range;
 
+#[expect(clippy::large_enum_variant)]
 pub enum PreparedRender {
     Single(SingleRender),
     Ensemble(EnsembleRender),
 }
+#[expect(clippy::large_enum_variant)]
 pub enum Cursor<'network, 'tree> {
     Single(SingleCursor<'network, 'tree>),
     Ensemble(EnsembleCursor<'network, 'tree>),

@@ -5,12 +5,13 @@ pub(crate) fn show(app: &mut App, ctx: &Context) {
         app.preset_library = state;
         return;
     };
-    let valid = app.voice_selection().is_some_and(|s| {
-        s.database_id.to_string() == naming.bank && s.revision.to_string() == naming.revision
-    }) && app
-        .editor
-        .voice_preset(&naming.revision)
-        .is_ok_and(|s| s.0 == naming.reference);
+    let valid = app
+        .voice_selection()
+        .is_some_and(|s| s.database_id == naming.bank && s.revision.to_string() == naming.revision)
+        && app
+            .editor
+            .voice_preset(&naming.revision)
+            .is_ok_and(|s| s.0 == naming.reference);
     if !valid {
         app.preset_library = state;
         return;
