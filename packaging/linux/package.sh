@@ -31,6 +31,9 @@ for name in rynthv rynthv-synth; do
     install -m 755 "$binary_dir/$name" "$appdir/usr/bin/$name"
 done
 install -m 644 "$root/assets/branding/app-icon.png" "$icon"
+doc="$appdir/usr/share/doc/rynthv"
+mkdir -p "$doc"
+install -m 644 "$root"/assets/{ciglet-LICENSE,project-import-LICENSE,project-import-NOTICE.md} "$doc/"
 cat > "$desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application

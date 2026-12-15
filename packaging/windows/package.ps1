@@ -44,6 +44,8 @@ $binaries = foreach ($name in 'rynthv.exe', 'rynthv-synth.exe') {
 
 $artifact = Join-Path $output "rynthv-windows-$Arch"
 $documents = (Join-Path $root 'README.md'), (Join-Path $root 'LICENSE')
+$assets = Join-Path $root 'assets'
+$documents += (Join-Path $assets 'ciglet-LICENSE'), (Join-Path $assets 'project-import-LICENSE'), (Join-Path $assets 'project-import-NOTICE.md')
 Compress-Archive -LiteralPath ($binaries + $documents) -DestinationPath "$artifact.zip" -CompressionLevel Optimal -Force
 
 $manifest = Get-Content (Join-Path $root 'Cargo.toml') -Raw
@@ -52,7 +54,7 @@ if (-not $version) { throw 'Could not read the package version from Cargo.toml' 
 
 $msi = "$artifact.msi"
 & $Wix build "$PSScriptRoot/RynthV.wxs" -arch $wixArch -d "ProductVersion=$version" `
-    -d "ProductUpgradeCode=$upgradeCode" -d "BinaryDir=$BinaryDir" -pdbtype none -o $msi
+    -d "ProductUpgradeCode=$upgradeCode" -d "BinaryDir=$BinaryDir" -d "AssetsDir=$assets" -pdbtype none -o $msi
 if ($LASTEXITCODE -ne 0) { throw 'WiX MSI packaging failed' }
 
 $installer = New-Object -ComObject WindowsInstaller.Installer

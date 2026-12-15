@@ -18,6 +18,15 @@
       <Component Id="SynthesisExecutable" Guid="*">
         <File Id="SynthExe" Source="$(var.BinaryDir)\rynthv-synth.exe" KeyPath="yes" />
       </Component>
+      <Component Id="CigletLicense" Guid="*">
+        <File Source="$(var.AssetsDir)\ciglet-LICENSE" KeyPath="yes" />
+      </Component>
+      <Component Id="ImporterLicense" Guid="*">
+        <File Source="$(var.AssetsDir)\project-import-LICENSE" KeyPath="yes" />
+      </Component>
+      <Component Id="ImporterNotice" Guid="*">
+        <File Source="$(var.AssetsDir)\project-import-NOTICE.md" KeyPath="yes" />
+      </Component>
     </ComponentGroup>
     <Feature Id="Complete" Title="RynthV" Level="1">
       <ComponentGroupRef Id="RynthVFiles" />

@@ -17,6 +17,17 @@ rynthv -cli render song.svp --compute-backend cpu --output song.wav
 见 [CLI 制作指南](docs/cli.md)、[Linux Headless 构建与资源配置](docs/headless.md)、
 [Agent 集成](docs/agent-integration.md) 和 [机器接口](docs/cli-schema.md)。
 
+## 桌面编辑器
+
+默认的 `rynthv` 桌面窗口整合了 [aosumi-rena/rynthv 的 dev 分支（27651ee）](https://github.com/aosumi-rena/rynthv/tree/27651eee0aaa49b8acbf34d354d94b41d2c45c2e)。桌面代码位于 `studio/`。Android、Web 和原有 `-cli` 使用 `src/` 的跨平台编辑和合成模块。
+
+- 桌面可打开 SVP 113–204，保存 SVP 204。需要保留 Rocoflex 设置和高级词典模型时使用 RVP。另支持 IXP、TLP/TLPX、MIDI，以及通过内置转换器导入 VSQX、VPR、USTX、MusicXML 等格式。运行转换器需要在 PATH 中安装 Node.js 20 或更高版本。
+- 新增 R1/R2 Standard、RinstX 乐器、合唱、声线预设、效果器和脚本。R1 渲染由 Rust 实现。R2 Standard 还需要在可执行文件旁提供 `std-resources/r2/f0.dnni`。声库及对应版本的发音数据由使用者提供。部分导出格式依赖 FFmpeg，Rocoflex 需另行配置。
+- JavaScript 和 Lua 脚本分别使用 Rust 的 Boa 和 OmniLua 执行。脚本可以修改工程，请仅使用可信脚本。转换器的许可与依赖声明见 [LICENSE](assets/project-import-LICENSE) 和 [NOTICE](assets/project-import-NOTICE.md)，信号处理参考许可见 [ciglet](assets/ciglet-LICENSE)。
+- 桌面设置保存在配置目录的 `studio-workspace.json`、`studio-preferences.json` 和 `studio-synthesis.json`。CLI 与桌面的声库路径分别配置。桌面 WebGPU 加速用于支持的 R3 AI 2 模型，其余合成路径使用 CPU。
+
+原有 CLI、Android 和 Web 的原生工程版本为 SVP 196，不能直接使用桌面编辑器保存的 RVP 或 SVP 204。需跨端使用的工程请保留 SVP 196 原件。桌面合成工具可通过 `cargo run --release --locked -p rynthv-studio --bin rynthv-studio-synth -- --help` 查看。
+
 ## 构建与运行
 
 需要 Rust 1.99.0，版本由 `rust-toolchain.toml` 指定。
@@ -60,7 +71,7 @@ AppImage 在 Ubuntu 24.04 上构建。运行依赖系统的 glibc 和 `libgcc_s.
 
 ## 声库与配置
 
-在 **管理歌声** 或 **设置 → 歌声资源** 中，选择 **导入声库…** 可打开原生 SV1 AI 的 `.svpk` 或 Flat 的 `.sfpk`、`.sfpks`。在 **发音词典目录（clf-data）** 下选择 **导入词典压缩包…**，可直接导入 `clf-data.zip` 或 `clf-data.7z` 并启用词典。已有资源目录也可在设置中选择，或用 `rynthv -cli config set` 配置。
+在桌面设置的声库路径页面或移动端的 **设置 → 歌声资源** 中，选择 **导入声库…** 可打开原生 SV1 AI 的 `.svpk` 或 Flat 的 `.sfpk`、`.sfpks`。在 **发音词典目录（clf-data）** 下选择 **导入词典压缩包…**，可直接导入 `clf-data.zip` 或 `clf-data.7z` 并启用词典。已有资源目录也可在设置中选择，CLI 的资源路径用 `rynthv -cli config set` 配置。
 声库、词典和用户模型上下文由用户提供。
 
 | 声库类型 | Windows | Linux | Android | Web |
