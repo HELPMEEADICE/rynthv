@@ -17,12 +17,15 @@ impl Matrix {
                 } as f32;
             }
         }
-        let mut kernel: Kernel = portable;
+        let kernel: Kernel = portable;
         #[cfg(target_arch = "x86_64")]
-        if std::arch::is_x86_feature_detected!("avx2") && std::arch::is_x86_feature_detected!("fma")
+        let kernel: Kernel = if std::arch::is_x86_feature_detected!("avx2")
+            && std::arch::is_x86_feature_detected!("fma")
         {
-            kernel = hardware;
-        }
+            hardware
+        } else {
+            kernel
+        };
         Self {
             coefficients,
             kernel,

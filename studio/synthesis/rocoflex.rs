@@ -41,23 +41,26 @@ struct Capabilities {
 }
 
 pub fn background_command(executable: &Path) -> Command {
-    let mut command = command(executable);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x0800_4000);
-    }
-    command
+    process_command(executable, 0x0800_4000)
 }
 
 pub fn command(executable: &Path) -> Command {
-    let mut command = Command::new(executable);
+    process_command(executable, 0x0800_0000)
+}
+
+fn process_command(executable: &Path, flags: u32) -> Command {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        command.creation_flags(0x0800_0000);
+        let mut command = Command::new(executable);
+        command.creation_flags(flags);
+        command
     }
-    command
+    #[cfg(not(windows))]
+    {
+        let _ = flags;
+        Command::new(executable)
+    }
 }
 
 impl Settings {

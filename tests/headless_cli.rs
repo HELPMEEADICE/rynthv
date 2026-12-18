@@ -484,7 +484,7 @@ fn mixed_audio_and_stems_preserve_native_samples() {
     ]);
     let saved: Value = serde_json::from_slice(&fs::read(work.path("song.svp")).unwrap()).unwrap();
     assert_eq!(
-        saved["tracks"][1]["rynthvInstrumental"]["clip"]["path"],
+        saved["tracks"][1]["mainRef"]["audio"]["filename"],
         "tone.wav"
     );
     let rendered = work.args(&[

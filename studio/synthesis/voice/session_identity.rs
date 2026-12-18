@@ -1,14 +1,14 @@
 mod imported;
 mod online;
-#[cfg(windows)]
+#[cfg(all(windows, target_arch = "x86_64"))]
 mod persisted;
 mod platform;
 mod session;
 
-#[cfg(windows)]
+#[cfg(all(windows, target_arch = "x86_64"))]
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
-#[cfg(windows)]
+#[cfg(all(windows, target_arch = "x86_64"))]
 use zeroize::Zeroize;
 
 use super::{Result, VoiceError};
@@ -107,7 +107,7 @@ fn validate_voice_name(voice_name: &str) -> Result<()> {
     Ok(())
 }
 
-#[cfg(windows)]
+#[cfg(all(windows, target_arch = "x86_64"))]
 fn derive_local_identity(session_field: &[u8], voice_name: &str, model_version: u8) -> Result<u64> {
     if session_field.is_empty() {
         return Err(VoiceError::new(

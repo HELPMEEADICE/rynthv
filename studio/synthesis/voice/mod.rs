@@ -23,7 +23,7 @@ mod phonetic;
 mod preparation;
 mod prepared;
 mod revision;
-#[cfg(windows)]
+#[cfg(all(windows, target_arch = "x86_64"))]
 mod runtime_config;
 pub mod session_identity;
 pub(crate) mod speakers;
@@ -78,6 +78,7 @@ impl VoiceError {
         self.session_decryption_exhausted
     }
 
+    #[cfg(all(windows, target_arch = "x86_64"))]
     pub(crate) fn decryption_exhausted() -> Self {
         Self {
             message: "无法解密所选 session：自动解密方式均未成功。".into(),
@@ -85,6 +86,7 @@ impl VoiceError {
         }
     }
 
+    #[cfg(all(windows, target_arch = "x86_64"))]
     pub(crate) fn with_context(mut self, context: &str) -> Self {
         self.message = format!("{context}：{}", self.message);
         self

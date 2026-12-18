@@ -1,4 +1,4 @@
-pub(super) struct Guard(u32);
+pub(super) struct Guard(#[cfg(target_arch = "x86_64")] u32);
 impl Guard {
     pub fn enter() -> Self {
         #[cfg(target_arch = "x86_64")]
@@ -15,7 +15,7 @@ impl Guard {
         }
         #[cfg(not(target_arch = "x86_64"))]
         {
-            Self(0)
+            Self()
         }
     }
 }
